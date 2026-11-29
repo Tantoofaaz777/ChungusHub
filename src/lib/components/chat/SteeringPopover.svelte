@@ -11,6 +11,7 @@
 	 * It renders the dialog body only; InputArea owns the shared Dialog, open state, close
 	 * commit, trigger button and its active dot.
 	 */
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import { autoResize } from '#lib/actions/autoResize.ts';
@@ -19,7 +20,7 @@
 	import { steeringStore } from '#lib/stores/steering.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { bindingLabel } from '#lib/utils/steering-labels.ts';
-	import { noteLabel, steeringTargetForChat, type SteeringScope } from '#lib/types/steering.ts';
+	import { noteLabel, steeringTargetForChat, type SteeringNote, type SteeringScope } from '#lib/types/steering.ts';
 
 	let { onManageLibrary }: { onManageLibrary: () => void } = $props();
 
@@ -35,6 +36,8 @@
 	// lifetime picker and no commit button: repeated injection is configured in the library.
 	// Write, it fires once, and its text stays only in Recent.
 	let quickText = $state('');
+	let quickBox: HTMLTextAreaElement | undefined = $state();
+	let queueTask: Promise<void> | null = $state(null);
 	let recentOpen = $state(false);
 
 	// A chat switch discards guidance that belonged to the previous chat.
@@ -54,12 +57,17 @@
 	}
 
 	async function addQuick() {
-		const text = quickText.trim();
+		const draft = quickText;
+		const text = draft.trim();
 		if (!text) return;
 		// Always one-shot, always the inherited placement: this box exists to steer the next
 		// request, so the two knobs it could offer both belong to the editor instead.
-		await steeringStore.create({ text, ...freshScope(), mode: 'once', transient: true });
-		quickText = '';
+		try {
+			await steeringStore.create({ text, ...freshScope(), mode: 'once', transient: true });
+			if (quickText === draft) quickText = '';
+		} catch (error) {
+			toastStore.failed('queue steering', error);
+		}
 	}
 
 	/** Commit what is sitting in the quick box, called by InputArea's close before this
@@ -71,14 +79,36 @@
 		void addQuick();
 	}
 
+	export function pendingQueueChange(): Promise<void> | null {
+		return queueTask;
+	}
+
 	function handleQuickKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Enter' || event.shiftKey) return;
 		event.preventDefault();
-		void addQuick();
+		if (!queueTask) queueTask = addQuick().finally(() => { queueTask = null; });
 	}
-	async function removeQueued(id: string) {
-		try { await steeringStore.remove(id); }
-		catch (error) { toastStore.failed('remove queued steering', error); }
+
+	function changeQueued(note: SteeringNote, action: 'edit' | 'remove') {
+		if (queueTask || !steeringStore.getNote(note.id)) return;
+		if (action === 'edit') quickBox?.focus();
+		queueTask = applyQueueChange(note, action).finally(() => { queueTask = null; });
+	}
+
+	async function applyQueueChange(note: SteeringNote, action: 'edit' | 'remove') {
+		const chatId = chatStore.activeChatId;
+		try {
+			await steeringStore.remove(note.id);
+		} catch (error) {
+			toastStore.failed(`${action} queued steering`, error);
+			return;
+		}
+		if (action === 'remove' || chatStore.activeChatId !== chatId || !quickBox?.isConnected) return;
+		quickText = quickText.trim() ? `${quickText}\n\n${note.text}` : note.text;
+		await tick();
+		if (quickBox && document.activeElement === quickBox) {
+			quickBox.setSelectionRange(quickBox.value.length, quickBox.value.length);
+		}
 	}
 
 </script>
@@ -89,6 +119,7 @@
 		<textarea
 			class="quick-box"
 			rows="2"
+			bind:this={quickBox}
 			bind:value={quickText}
 			use:autoResize={{ maxHeight: 140, value: quickText, grip: false }}
 			onkeydown={handleQuickKeydown}
@@ -100,9 +131,12 @@
 				<div class="queued-list panel-scroll" aria-live="polite">
 					{#each queued as note (note.id)}
 						<div class="queued-row">
-							<span class="queued-text" title={note.text}>{note.text}</span>
+							<button type="button" class="queued-text" title="Edit queued steering"
+								aria-label={`Edit queued steering. ${note.text}`} disabled={queueTask !== null}
+								onclick={() => changeQueued(note, 'edit')}>{note.text}</button>
 							<button type="button" class="queued-remove" title="Remove queued steering"
-								aria-label="Remove queued steering" onclick={() => removeQueued(note.id)}><Icon name="x" class="w-3.5 h-3.5" /></button>
+								aria-label="Remove queued steering" disabled={queueTask !== null}
+								onclick={() => changeQueued(note, 'remove')}><Icon name="x" class="w-3.5 h-3.5" /></button>
 						</div>
 					{/each}
 				</div>
@@ -166,7 +200,20 @@
 	.queued { display:flex; flex-direction:column; gap:.3rem; margin-top:.5rem; }
 	.queued-list { max-height:6rem; overflow-y:auto; overscroll-behavior:contain; }
 	.queued-row { display:flex; align-items:center; gap:.4rem; padding:.2rem 0; }
-	.queued-text { flex:1; min-width:0; font-size:.75rem; color:var(--color-text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+	.queued-text {
+		flex: 1;
+		min-width: 0;
+		min-height: 1.8rem;
+		border-radius: var(--radius-sm);
+		text-align: left;
+		font-size: .75rem;
+		color: var(--color-text-secondary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.queued-text:is(:hover, :focus-visible) { color:var(--color-text-primary); background:var(--color-bg-tertiary); }
 	.queued-remove { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:1.8rem; height:1.8rem; border-radius:var(--radius-sm); color:var(--color-text-muted); cursor:pointer; }
 	.queued-remove:hover { color:var(--color-text-primary); background:var(--color-bg-tertiary); }
 	.steering-popover {

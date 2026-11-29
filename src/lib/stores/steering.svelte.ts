@@ -131,8 +131,8 @@ class SteeringStore {
 
 	async remove(id: string): Promise<void> {
 		this.writer.cancel(id);
-		this._notes = this._notes.filter((n) => n.id !== id);
 		await db.deleteSteeringNote(id);
+		this._notes = this._notes.filter((n) => n.id !== id);
 	}
 
 	async reorder(ids: string[]): Promise<void> {

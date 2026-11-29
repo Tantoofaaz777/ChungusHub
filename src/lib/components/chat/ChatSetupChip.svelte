@@ -505,7 +505,7 @@
 {#if chat}
 	<!-- flex, not a bare block: a block wrapper around the button would reserve baseline
 	     descender space under it and float the chip above the buttons it sits beside. -->
-	<div class="flex">
+	<div class="setup-chip-wrap">
 		<button
 			type="button"
 			class="setup-chip"
@@ -513,6 +513,7 @@
 			onclick={() => (open ? close() : (open = true))}
 			aria-haspopup="dialog"
 			aria-expanded={open}
+			aria-label={`Chat Setup · ${personaName} · ${modelName}`}
 			title={`Playing as ${personaName} on ${modelName}`}
 		>
 			<span class="setup-chip-face">
@@ -702,11 +703,17 @@
 {/if}
 
 <style>
+	.setup-chip-wrap {
+		display: flex;
+		min-width: var(--composer-control-size);
+	}
+
 	/* Height, border tier and radius are the composer's icon buttons' (InputArea), including
 	   their coarse-pointer size: this chip sits in that strip and any difference reads as a
 	   misalignment rather than as a different kind of control. */
 	.setup-chip {
-		height: 1.9rem;
+		height: var(--composer-control-size);
+		min-width: 100%;
 		max-width: 13rem;
 		/* Tighter on the portrait's side: a circle carries its own edge, so equal padding
 		   reads as a gap. */
@@ -750,10 +757,6 @@
 	}
 
 	@media (pointer: coarse) {
-		.setup-chip {
-			height: 2.4rem;
-		}
-
 		.setup-chip-face {
 			width: 1.8rem;
 			height: 1.8rem;
@@ -765,6 +768,16 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	@container composer-controls (width < 18rem) {
+		.setup-chip {
+			width: var(--composer-control-size);
+			justify-content: center;
+			padding: 0;
+		}
+
+		.setup-chip-label { display: none; }
 	}
 
 	/* One width for both levels: the panel's contents change, the panel does not, so a drill

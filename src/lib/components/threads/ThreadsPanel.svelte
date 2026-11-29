@@ -279,7 +279,7 @@
 				</section>
 			{/if}
 			{#if store.loaded}
-				{#key store.chatId}<ThreadsSummaries visible={store.tab === 'summaries'} labels={chapterLabels} />{/key}
+				{#key store.chatId}<ThreadsSummaries visible={store.tab === 'summaries'} labels={chapterLabels} model={previewModel} />{/key}
 			{/if}
 		{/if}
 	</div>

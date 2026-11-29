@@ -14,6 +14,8 @@ Feed shows one saved scene at a time. A native browser select below Feed / Make 
 
 ## Story summaries
 
+Summaries shows saved recaps in collapsible cards. Each card shows an estimated token count for the feed model. Review / edit opens the summary editor, including its existing conflict handling.
+
 Summarize older story rounds is off by default. When enabled, the full-text window is measured in rounds and includes the current scene. Older scenes on the same path are summarized individually from their saved source snapshots before feed generation. Cached summaries appear in chronological order in Previous Context. On regeneration, the same cutoff excludes the regenerated round and later rounds from previous context. In Connections, the Threads summaries route can use the same connection as Threads or a separate connection. Summary calls use that connection for generation, context limits, and token estimates. Story summary prompt presets live in Settings → Engines → Threads. Prompt changes apply to future summaries. The context preview uses cached summaries and identifies pending ones without making model calls. Pending summaries are excluded from its estimate until generated. Summaries live on the saved round and follow its deletion, reset, copying and sync behavior.
 
 ## Forks and copies

@@ -363,9 +363,15 @@
 	let steeringOpen = $state(false);
 	let steeringPopover = $state<SteeringPopover | null>(null);
 
-	function closeSteering() {
+	async function closeSteering() {
+		const panel = steeringPopover;
+		const queueChange = panel?.pendingQueueChange();
+		if (queueChange) {
+			await queueChange;
+			if (!steeringOpen || steeringPopover !== panel) return;
+		}
 		// Before the unmount, not after: the popover's quick box is component state.
-		steeringPopover?.commitQuick();
+		panel?.commitQuick();
 		steeringOpen = false;
 		void steeringStore.flush();
 	}
@@ -375,8 +381,8 @@
 		else steeringOpen = true;
 	}
 
-	function manageSteeringLibrary() {
-		closeSteering();
+	async function manageSteeringLibrary() {
+		await closeSteering();
 		uiStore.gotoSettingsPage('engines');
 		uiStore.settingsEngineId = 'steering';
 		uiStore.pendingSteeringLibrary = true;
@@ -1338,8 +1344,9 @@
 		color: var(--color-text-secondary);
 	}
 
-	/* The feature group handles its own wrapping on narrow screens. */
 	.composer-meta {
+		--composer-control-size: 1.9rem;
+		container: composer-controls / inline-size;
 		padding-top: 0.45rem;
 		border-top: 1px solid var(--color-border-raised);
 		display: flex;
@@ -1352,8 +1359,8 @@
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
+		width: 100%;
 		min-width: 0;
-		flex-wrap: wrap;
 	}
 
 	/* The button wrapper must be a flex box: a block wrapper around an inline-flex
@@ -1361,6 +1368,7 @@
 	   "one button sits lower" misalignment the old layout had. */
 	.composer-menu-wrap {
 		display: flex;
+		flex-shrink: 0;
 	}
 
 	/* Compact tool buttons (chat actions, steering) sized to the meta-row chips so the
@@ -1369,8 +1377,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 1.9rem;
-		height: 1.9rem;
+		width: var(--composer-control-size);
+		height: var(--composer-control-size);
+		flex-shrink: 0;
 		padding: 0;
 		/* Same raised tier as the rule and the pips beside it: on the composer's own
 		   surface `--color-border-subtle` measures ~1.2:1, so these outlines were a
@@ -1390,9 +1399,8 @@
 	}
 
 	@media (pointer: coarse) {
-		.composer-icon-btn {
-			width: 2.4rem;
-			height: 2.4rem;
+		.composer-meta {
+			--composer-control-size: 2.4rem;
 		}
 	}
 
@@ -1407,6 +1415,10 @@
 		margin: 0 0.2rem;
 		background: var(--color-border-raised);
 		flex-shrink: 0;
+	}
+
+	@container composer-controls (width < 18rem) {
+		.composer-feature-divider { display: none; }
 	}
 
 	/* A short screen may not have room for every optional action. The Dialog owns the
