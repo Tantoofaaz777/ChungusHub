@@ -20,6 +20,24 @@ test('unchanged blocks map around display rewrites without guessing at edited pa
  expect(map[0]).toBe(0); expect(map[source.indexOf('Changed')]).toBe(-1);
  expect(map[source.indexOf('Last')]).toBe(display.indexOf('Last'));
 });
+test('intact sentences map even when a display rule rewrites another sentence in the same paragraph', () => {
+ const source = 'The door was red. She looked back. The house was empty.';
+ const display = 'The door was blue. She looked back. The house was empty.';
+ const map = mapSpeechToDisplay(source, display);
+ expect(map[0]).toBe(-1);
+ for (const sentence of ['She looked back.', 'The house was empty.']) {
+  const start = source.indexOf(sentence);
+  expect([...map.slice(start, start + sentence.length)].map(index => display[index]).join('')).toBe(sentence);
+ }
+});
+test('sentence fallback leaves ambiguous matches unhighlighted', () => {
+ const source = 'Changed line. Again. Unique line. Again.';
+ const display = 'Rewritten line. Again. Unique line. Again.';
+ const map = mapSpeechToDisplay(source, display);
+ expect(map[source.indexOf('Again.')]).toBe(-1);
+ expect(map[source.lastIndexOf('Again.')]).toBe(-1);
+ expect(map[source.indexOf('Unique line.')]).toBe(display.indexOf('Unique line.'));
+});
 test('repeated identical sentences preserve occurrence positions, and ambiguous removed duplicates stay unmapped', () => {
  const source = 'Again.\nAgain.\nEnd.', identical = mapSpeechToDisplay(source, source);
  expect(identical[source.lastIndexOf('Again')]).toBe(source.lastIndexOf('Again'));

@@ -103,6 +103,26 @@ test('overlapping transport taps send one command and failures release the contr
 	expect(reader.busy).toBe(false);
 });
 
+test('a playback update arriving during a skip is read after the command completes', async () => {
+	let current: AndroidReadingState = { phase: 'idle' };
+	client({
+		readingHighlights: true,
+		readAloud: async (_text, _title, requestId) => {
+			current = { phase: 'playing', requestId, highlightSpeech: true, range: { start: 0, end: 6 } };
+		},
+		readingState: async () => current,
+		readingCommand: async () => {
+			const snapshot: AndroidReadingState = { ...current, phase: 'preparing', range: null };
+			current = { ...current, range: { start: 7, end: 14 } };
+			await reader.refresh();
+			return snapshot;
+		}
+	});
+	await reader.start('First. Second.', 'Story', 'story');
+	await reader.command('next');
+	expect(reader.highlight?.start).toBe(7);
+});
+
 
 test('native rule-load failures stop playback instead of reading unfiltered text', async () => {
  let starts = 0;

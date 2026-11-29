@@ -13,6 +13,7 @@ class ReadAloudStore {
 	/** Local durations only, never message text, titles, patterns or server telemetry. */
 	lastProcessingTiming = $state<(SpeechProcessingTiming & { rulesFetchMs: number }) | null>(null);
 	private revision = 0;
+	private refreshQueued = false;
 	private source = $state<{ key: string; requestId: string; original: string; text: string; offsets: number[] } | null>(null);
 	private browser = new BrowserSpeechPlayer(state => {
 		if (state.phase === 'idle' || state.phase === 'error') this.source = null;
@@ -35,7 +36,10 @@ class ReadAloudStore {
 		if (native && window.ChungusAndroidClient?.readingRules && window.ChungusAndroidClient.foreground !== false &&
 			(typeof document === 'undefined' || document.visibilityState !== 'hidden')) prepareSpeechProcessing();
 		else suspendSpeechProcessing();
-		if (!native || this.busy) return;
+		if (!native) return;
+		// A native notification can overtake the reply to the command that triggered it.
+		if (this.busy) { this.refreshQueued = true; return; }
+		this.refreshQueued = false;
 		const revision = this.revision;
 		const state = await window.ChungusAndroidClient!.readingState!();
 		if (revision === this.revision && !this.busy) {
@@ -51,6 +55,7 @@ class ReadAloudStore {
 		this.busy = true;
 		this.lastProcessingTiming = null;
 		this.revision++;
+		let started = false;
 		try {
 			const client = native ? window.ChungusAndroidClient : undefined;
 			const original = text;
@@ -78,7 +83,12 @@ class ReadAloudStore {
 			this.source = sourceKey && requestId && offsets.length === text.length ? { key: sourceKey, requestId, original, text, offsets } : null;
 			// Service startup is asynchronous; the next native snapshot confirms playback.
 			if (native) this.state = { phase: 'preparing', title };
-		} finally { this.busy = false; }
+			started = true;
+		} finally {
+			this.busy = false;
+			// Preprocessing can fail while a previous reading is still advancing.
+			if (!started && this.refreshQueued) await this.refresh().catch(() => {});
+		}
 		await this.refresh();
 	}
 	async command(command: ReadingCommand) {
@@ -87,7 +97,10 @@ class ReadAloudStore {
 		this.busy = true;
 		this.revision++;
 		try { this.state = await window.ChungusAndroidClient!.readingCommand!(command); if (command === 'stop') this.source = null; }
-		finally { this.busy = false; }
+		finally {
+			this.busy = false;
+			if (this.refreshQueued) await this.refresh().catch(() => {});
+		}
 	}
 }
 export const readAloudStore = new ReadAloudStore();

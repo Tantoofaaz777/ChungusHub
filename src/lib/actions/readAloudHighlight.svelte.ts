@@ -61,14 +61,19 @@ function rangesFor(chunks: Chunk[], map: Int32Array, offsets: number[], start: n
 export function readAloudHighlight(node: HTMLElement, initial: Options) {
  let options = $state(initial), changed = $state(0);
  let cache: { original: string; version: string; map: Int32Array; chunks: Chunk[] } | null = null;
+ const supported = typeof CSS !== 'undefined' && !!CSS.highlights && typeof Highlight !== 'undefined';
  const stop = $effect.root(() => {
+  $effect(() => {
+   // Keep watching between sentences, when the player briefly has no highlight to paint.
+   if (!supported || reader.sourceKey !== options.key) return;
+   const observer = new MutationObserver(() => { cache = null; changed++; });
+   observer.observe(node, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden', 'open'] });
+   return () => { observer.disconnect(); cache = null; };
+  });
   $effect(() => {
    const active = reader.highlight, settings = options;
    changed;
-   if (!active || active.key !== settings.key || typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') {
-    if (reader.sourceKey !== settings.key) cache = null;
-    return;
-   }
+   if (!supported || !active || active.key !== settings.key) return;
    // Edits, identity changes and swipe replacements must not inherit an earlier reading.
    const original = settings.text();
    if (original !== active.original) { cache = null; return; }
@@ -82,10 +87,7 @@ export function readAloudHighlight(node: HTMLElement, initial: Options) {
    const highlight = new Highlight(...rangesFor(cache.chunks, cache.map, active.offsets, active.start, active.end));
    highlight.priority = 10;
    CSS.highlights.set(NAME, highlight);
-   const observer = new MutationObserver(() => { cache = null; changed++; });
-   observer.observe(node, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden', 'open'] });
    return () => {
-    observer.disconnect();
     if (CSS.highlights.get(NAME) === highlight) CSS.highlights.delete(NAME);
     node.style.removeProperty('--tts-reading-bg'); node.style.removeProperty('--tts-reading-ink');
    };

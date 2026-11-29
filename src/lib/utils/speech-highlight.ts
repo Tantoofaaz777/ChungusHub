@@ -16,21 +16,28 @@ function normalize(text: string) {
  if (space) { offsets.pop(); chars.pop(); }
  return { text: chars.join(''), offsets };
 }
-function blocks(text: string) {
- const groups = new Map<string, { offsets: number[]; start: number }[]>();
+type TextGroups = Map<string, { offsets: number[]; start: number }[]>;
+
+function groupText(text: string, segmenter?: Intl.Segmenter): TextGroups {
+ const groups: TextGroups = new Map();
+ function add(text: string, start: number) {
+  const normalized = normalize(text);
+  if (!normalized.text) return;
+  const group = groups.get(normalized.text) ?? [];
+  group.push({ offsets: normalized.offsets, start });
+  groups.set(normalized.text, group);
+ }
  for (const match of text.matchAll(/[^\n]+/g)) {
-  const block = normalize(match[0]);
-  if (!block.text) continue;
-  const group = groups.get(block.text) ?? [];
-  group.push({ offsets: block.offsets, start: match.index }); groups.set(block.text, group);
+  if (segmenter) {
+   for (const sentence of segmenter.segment(match[0])) add(sentence.segment, match.index + sentence.index);
+  } else add(match[0], match.index);
  }
  return groups;
 }
 
 /** Map original speech text to displayed text without guessing at altered/repeated passages.
  * Formatting and whitespace may differ. Added tracker widgets do not affect speech.
- * Unchanged blocks still map if a display regex rewrites another block; ambiguous blocks
- * stay unmapped rather than highlighting the wrong duplicate. Linear memory and time. */
+ * Match intact blocks first, then unique intact sentences within changed blocks. */
 export function mapSpeechToDisplay(source: string, display: string): Int32Array {
  const result = new Int32Array(source.length).fill(-1);
  if (!source || source.length > 80000 || display.length > 250000) return result;
@@ -44,14 +51,26 @@ export function mapSpeechToDisplay(source: string, display: string): Int32Array 
   for (let i = 0; i < a.offsets.length; i++) result[a.offsets[i]] = b.offsets[full + i];
   return result;
  }
- const sourceBlocks = blocks(source), displayBlocks = blocks(display);
+ const sourceBlocks = groupText(source), displayBlocks = groupText(display);
+ let hasUnmatchedBlock = false;
  for (const [text, originals] of sourceBlocks) {
   const visible = displayBlocks.get(text);
-  if (!visible || visible.length !== originals.length) continue;
+  if (!visible || visible.length !== originals.length) { hasUnmatchedBlock = true; continue; }
   originals.forEach((original, occurrence) => {
    const target = visible[occurrence];
    for (let i = 0; i < original.offsets.length; i++) result[original.start + original.offsets[i]] = target.start + target.offsets[i];
   });
+ }
+ if (hasUnmatchedBlock && typeof Intl.Segmenter === 'function') {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' });
+  const displayedSentences = groupText(display, segmenter);
+  for (const [text, originals] of groupText(source, segmenter)) {
+   const visible = displayedSentences.get(text);
+   if (originals.length !== 1 || visible?.length !== 1) continue;
+   const [original] = originals, [target] = visible;
+   if (result[original.start + original.offsets[0]] >= 0) continue;
+   for (let i = 0; i < original.offsets.length; i++) result[original.start + original.offsets[i]] = target.start + target.offsets[i];
+  }
  }
  return result;
 }
