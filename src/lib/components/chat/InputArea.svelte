@@ -1161,8 +1161,6 @@
 						</button>
 					{/if}
 
-					<div class="composer-feature-divider" aria-hidden="true"></div>
-
 					<ChatSetupChip />
 				</div>
 
@@ -1407,18 +1405,6 @@
 	.composer-icon-btn:disabled {
 		opacity: 0.45;
 		cursor: not-allowed;
-	}
-
-	.composer-feature-divider {
-		width: 1px;
-		height: 1.15rem;
-		margin: 0 0.2rem;
-		background: var(--color-border-raised);
-		flex-shrink: 0;
-	}
-
-	@container composer-controls (width < 18rem) {
-		.composer-feature-divider { display: none; }
 	}
 
 	/* A short screen may not have room for every optional action. The Dialog owns the
