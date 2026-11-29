@@ -3,6 +3,7 @@
  import Button from '#lib/components/ui/Button.svelte';
  import Icon from '#lib/components/ui/Icon.svelte';
  import GenerationProgress from '#lib/components/ui/GenerationProgress.svelte';
+ import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
  import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
  import { memoryLabel } from '../../../../shared/memory-scenes';
  import { uiStore } from '#lib/stores/ui.svelte.ts';
@@ -12,6 +13,7 @@
  import { tokenEstimate } from '#lib/tokenizer/reactive.svelte.ts';
  import { liveTokenCount } from '#lib/utils/live-token-count.svelte.ts';
  let draft = $derived(memoryStore.draft);
+ const contentId = $props.id();
  const model = $derived(resolvePromptTarget(chatStore.activeChat).model);
  // Read only source text/model, so typing a title or content and stream progress do not recount it.
  const sources = $derived(memoryStore.draftSourceMessages?.map(message => ({ content: message.content })) ?? null);
@@ -33,11 +35,19 @@
 </script>
 <Dialog open={draft !== null} onClose={() => { if (!memoryStore.saving) memoryStore.cancelDraft(); }} title={draft ? memoryLabel(draft.level) : 'Memory'} size="xl" titleAlign="left" placement="center" dismissible={!memoryStore.saving}>
  {#if draft}
+  {@const currentDraft = draft}
   <div class="scene-draft">
    <label>Title<input class="input-base px-3 py-2 text-text-primary" bind:value={draft.title} maxlength="200" disabled={memoryStore.saving || draft.phase === 'generating'} /></label>
    <p>{draft.source.length} {draft.source.length === 1 ? 'message' : 'messages'} · <span class="source-tokens" title={`Estimated original message text tokens, before summarizing${model ? ` · ${model}` : ''}. Excludes reasoning and prompt instructions.`}>{sources === null ? '-' : sourceTokens === null ? '…' : `~${sourceTokens.toLocaleString()}`} tokens</span>{#if draft.level !== 'chapter'} · {draft.children.length} {draft.level === 'arc' ? 'chapters' : 'arcs'}{/if}</p>
    {#if draft.phase === 'generating'}<div class="scene-progress"><GenerationProgress label={`Generating ${draft.level}`} progress={{ reasoning: memoryStore.generation?.reasoning ? reasoning.value : null, response: memoryStore.generation?.response ? response.value : null }} /></div>{/if}
-   <label>Content<textarea class="input-base px-3 py-2 text-text-primary" rows="10" bind:value={draft.content} disabled={memoryStore.saving || draft.phase === 'generating'} placeholder={`Review the generated ${draft.level} or write your own.`}></textarea></label>
+   <div class="scene-content">
+    <label for={contentId}>Content</label>
+    <ExpandableTextarea id={contentId} value={currentDraft.content} onValueChange={(value) => { currentDraft.content = value; }}
+     dialogTitle={`${memoryLabel(currentDraft.level)} content`} macroScope="none" rows={10}
+     disabled={memoryStore.saving || currentDraft.phase === 'generating'}
+     class="input-base px-3 py-2 text-text-primary scene-content-input"
+     placeholder={`Review the generated ${currentDraft.level} or write your own.`} />
+   </div>
    {#if draft.error}<p class="scene-error" role="alert">{draft.error}</p>{/if}
    <div class="scene-draft-actions">
     <Button variant="ghost" size="sm" onclick={reselect} disabled={memoryStore.saving || draft.phase === 'generating'}>{draft.level === 'chapter' ? 'Reselect range' : 'Reselect sources'}</Button>
@@ -51,8 +61,9 @@
 <style>
  .scene-draft { font-family:var(--font-ui); display:flex; flex-direction:column; gap:.8rem; }
  label { display:flex; flex-direction:column; gap:.4rem; font-size:.85rem; font-weight:600; }
- input,textarea { width:100%; font-weight:400; line-height:1.5; outline:none; }
- textarea { resize:vertical; min-height:10rem; max-height:45dvh; font-size:1rem; }
+ input, .scene-content :global(.scene-content-input) { width:100%; font-weight:400; line-height:1.5; outline:none; }
+ .scene-content { display:flex; flex-direction:column; gap:.4rem; }
+ .scene-content :global(.scene-content-input) { min-height:10rem; max-height:45dvh; overflow-y:auto!important; font-size:1rem; }
  p { color:var(--color-text-muted); font-size:.75rem; }
  .scene-error { color:var(--color-error); }
  .source-tokens { font-variant-numeric:tabular-nums; }
