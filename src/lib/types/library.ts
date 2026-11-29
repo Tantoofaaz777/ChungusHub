@@ -113,7 +113,7 @@ export interface LibraryEntry {
 	defaultVersionId?: string;
 	defaultConnectionId?: string;
 	defaultAndroidVoice?: AndroidVoiceChoice;
-	/** Private note shared by all chats with this character, outside card/version data. */
+	/** Private note for an unversioned character. */
 	characterAuthorsNote?: CharacterAuthorsNote;
 	isFavorite: boolean;
 	createdAt: number;
@@ -138,6 +138,8 @@ export interface CharacterVersion {
 	entryId: string;
 	name: string;
 	data: LibraryEntryData;
+	/** Private note for this character version, separate from the exported card data. */
+	characterAuthorsNote?: CharacterAuthorsNote;
 	createdAt: number;
 	updatedAt: number;
 }

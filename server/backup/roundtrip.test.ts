@@ -48,7 +48,8 @@ test('snapshot, portable ZIP import and restore preserve the complete current da
 		created_at: 2, sibling_index: sibling, thinking: 'Thought', reasoning_ms: 17000, excluded_from_prompt: id === 'reply' ? 1 : 0,
 		attachments_json: JSON.stringify([{ path: 'images/chat/shared.png' }]) });
 	insert('character_library', { id: 'character', type: 'character', data_json: JSON.stringify({ identity: { name: 'Character' }, data: { traits: { description: 'Description' } } }), created_at: 1, updated_at: 2 });
-	insert('character_versions', { id: 'version', entry_id: 'character', name: 'Variant', data_json: '{"traits":{"description":"Variant"}}', created_at: 1, updated_at: 2 });
+	insert('character_versions', { id: 'version', entry_id: 'character', name: 'Variant', data_json: '{"traits":{"description":"Variant"}}',
+		authors_note_json: '{"text":"Private version guidance","enabled":true,"position":"after"}', created_at: 1, updated_at: 2 });
 	insert('lorebooks', { id: 'book', data_json: JSON.stringify({ name: 'World', entries: [{ id: 'outlet-entry', position: 7, outletName: 'places', content: 'Castle', key: ['castle'] }] }), created_at: 1, updated_at: 2 });
 	insert('steering_notes', { id: 'steer', scope: 'chat', scope_id: 'chat', data_json: '{"text":"Direction","enabled":true,"mode":"once"}', created_at: 1, updated_at: 2 });
 	for (const [id, level, children] of [['chapter', 'chapter', []], ['arc', 'arc', [{ id: 'chapter', revision: 1 }]], ['volume', 'volume', [{ id: 'arc', revision: 1 }]]] as const) {

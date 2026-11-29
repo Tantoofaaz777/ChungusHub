@@ -6,19 +6,26 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../../../../shared/character-authors-note';
+	import { characterNoteVersionId, normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../../../../shared/character-authors-note';
 
 	let { chatId, onClose }: { chatId: string; onClose: () => void } = $props();
 
-	// Capture the owning chat so navigation cannot send a pending edit to another story.
+	// Capture both owners so a pending edit follows the chat and card version it began on.
 	const targetChatId = untrack(() => chatId);
 	const targetCharacterId = untrack(() => chatStore.activeChat?.id === targetChatId
 		? chatStore.activeChat.characterId : null);
 	let character = $derived(characterLibraryStore.entries.find(entry =>
 		entry.id === targetCharacterId && entry.type === 'character') ?? null);
+	const targetVersionId = untrack(() => targetCharacterId
+		? characterNoteVersionId(character, chatStore.activeChat?.characterVersionId)
+		: null);
+	const targetVersion = $derived(targetVersionId ? characterLibraryStore.getVersion(targetVersionId) : null);
+	const savedCharacterNote = $derived(targetVersionId
+		? characterLibraryStore.authorsNoteForVersion(character, targetVersionId)
+		: character?.characterAuthorsNote);
 	const initial = untrack(() => chatStore.featureState(targetChatId).authorsNote);
 	let text = $state(initial.text);
-	let characterNote = $state(normalizeCharacterAuthorsNote(untrack(() => character?.characterAuthorsNote)));
+	let characterNote = $state(normalizeCharacterAuthorsNote(untrack(() => savedCharacterNote)));
 	let characterDirty = $state(false);
 	let pendingWrites = $state(0);
 	let closing = $state(false);
@@ -26,10 +33,10 @@
 	let dirty = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let lastWrite: Promise<void> = Promise.resolve();
-	// Another chat/device can update the shared note while this dialog is open.
+	// A second chat using the same version may update its note while this dialog is open.
 	// Refresh idle editors, preserving text this editor has not saved yet.
 	$effect(() => {
-		const saved = character?.characterAuthorsNote;
+		const saved = savedCharacterNote;
 		if (!characterDirty && pendingWrites === 0) characterNote = normalizeCharacterAuthorsNote(saved);
 	});
 
@@ -49,7 +56,7 @@
 			const writes: Promise<unknown>[] = [];
 			if (saveChat) writes.push(chatStore.updateChatFeatureState(targetChatId, { authorsNote: { text: chatText } })
 				.catch(error => { dirty = true; throw error; }));
-			if (saveCharacter && targetCharacterId) writes.push(characterLibraryStore.updateCharacterAuthorsNote(targetCharacterId, privateNote)
+			if (saveCharacter && targetCharacterId) writes.push(characterLibraryStore.updateCharacterAuthorsNote(targetCharacterId, privateNote, targetVersionId)
 				.catch(error => { characterDirty = true; throw error; }));
 			const results = await Promise.allSettled(writes);
 			const failed = results.find(result => result.status === 'rejected');
@@ -131,7 +138,11 @@
 		{#if character}
 			<section class="notes-section character-notes" aria-labelledby="character-notes-heading">
 				<h3 id="character-notes-heading">Character Author's Note <span>(Private)</span></h3>
-				<p>Shared by all chats with {character.identity.name}. Not included in character card exports.</p>
+				<p>
+					{#if targetVersion}Used by chats on {targetVersion.name}.
+					{:else}Used by chats with {character.identity.name}.{/if}
+					This note stays private in Chungus.
+				</p>
 				<label class="sr-only" for="character-authors-note">Character Author's Note</label>
 				<ExpandableTextarea
 					id="character-authors-note" value={characterNote.text}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { deflateRawSync } from 'node:zlib';
 import type { CharacterCardV3 } from '#lib/types/character-card.ts';
-import type { LibraryEntry } from '#lib/types/library.ts';
+import type { CharacterVersion, LibraryEntry } from '#lib/types/library.ts';
 import { buildCharacterCardV3, buildSillyTavernCard, buildCharx, embedCardInPng } from './sillyTavernExport';
 import { importSillyTavernCard } from './sillyTavernImport';
 import { buildTextChunk, insertTextChunk, encodeBase64Utf8, readTextChunk } from './pngText';
@@ -38,12 +38,14 @@ describe('Character Card V3 interchange', () => {
 		const entry = entryFrom(await imported());
 		entry.characterAuthorsNote = { text: 'PRIVATE_DO_NOT_EXPORT', enabled: true, position: 'after' };
 		entry.activeVersionId = 'v';
-		const versions = [{ id: 'v', entryId: entry.id, name: 'Version', data: entry.data, createdAt: 1, updatedAt: 1 }];
+		const versions: CharacterVersion[] = [{ id: 'v', entryId: entry.id, name: 'Version', data: entry.data,
+			characterAuthorsNote: { text: 'PRIVATE_VERSION_DO_NOT_EXPORT', enabled: true, position: 'before' }, createdAt: 1, updatedAt: 1 }];
 		for (const selection of ['all', 'v']) {
 			for (const build of [buildSillyTavernCard, buildCharacterCardV3]) {
 				const card = build(entry, versions, selection);
 				const json = JSON.stringify(card);
 				expect(json).not.toContain(entry.characterAuthorsNote.text);
+				expect(json).not.toContain('PRIVATE_VERSION_DO_NOT_EXPORT');
 				expect(json).not.toContain('characterAuthorsNote');
 				const roundTrip = await imported(card as CharacterCardV3);
 				expect(roundTrip.character).not.toHaveProperty('characterAuthorsNote');

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, expect, mock, spyOn, test } from 'bun:test';
 import { createEmptyLorebook } from '#lib/lorebook/types.ts';
 import { createSteeringNote } from '#lib/types/steering.ts';
-import { createEmptyPersona, type LibraryEntry } from '#lib/types/library.ts';
+import { createEmptyPersona, type CharacterVersion, type LibraryEntry } from '#lib/types/library.ts';
 import { imageService } from '#lib/services/imageService.ts';
 
 const identity = <T>(value: T) => value;
@@ -11,10 +11,11 @@ const realDb = { ...await import('#lib/services/database.ts') };
 afterAll(() => { mock.module('#lib/services/database.ts', () => realDb); });
 let reads: { kind: string; resolve: (rows: any[]) => void }[] = [];
 let writes: string[] = [];
+let versions: CharacterVersion[] = [];
 let refuseDelete = false;
 mock.module('#lib/services/database.ts', () => ({ ...realDb, db: new Proxy({}, { get: (_, method: string) => {
 	if (['getAllLorebooks', 'getAllSteeringNotes', 'getAllLibraryEntries'].includes(method)) return () => new Promise(resolve => reads.push({ kind: method, resolve }));
-	if (method === 'getAllCharacterVersions') return async () => [];
+	if (method === 'getAllCharacterVersions') return async () => structuredClone(versions);
 	if (method === 'getAllChats') return async () => [];
 	return async (...args: unknown[]) => { writes.push(method); if (method === 'deleteLibraryEntry' && refuseDelete) throw new Error('Last persona');
 		if (method === 'updateCharacterAuthorsNote') return args[1]; };
@@ -24,7 +25,7 @@ const { steeringStore } = await import('./steering.svelte');
 const { characterLibraryStore } = await import('./characterLibrary.svelte');
 const instantiate = <T extends object>(store: T): T => new (store.constructor as { new(): T })();
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-beforeEach(() => { reads = []; writes = []; refuseDelete = false; });
+beforeEach(() => { reads = []; writes = []; versions = []; refuseDelete = false; });
 
 test('private-note sync reaches a character while local card typing is retained', async () => {
 	const store = instantiate(characterLibraryStore), seed = createEmptyPersona();
@@ -51,6 +52,22 @@ test('a stale reload cannot replace a private note just saved by this client', a
 	reads[0].resolve([stale]); await read;
 	expect(store.entries[0].characterAuthorsNote).toEqual(note);
 	expect(writes).toEqual(['updateCharacterAuthorsNote']);
+});
+
+test('a stale library reload preserves the note saved to a parked version', async () => {
+	const store = instantiate(characterLibraryStore), seed = createEmptyPersona();
+	const root = { text: 'Former shared note.', enabled: true, position: 'after' as const };
+	const row: LibraryEntry = { id: seed.id, type: 'character', identity: { name: 'Character' }, data: { traits: seed.traits },
+		activeVersionId: 'active', characterAuthorsNote: root, isFavorite: false, createdAt: 1, updatedAt: 1 };
+	versions = ['active', 'parked'].map(id => ({ id, entryId: row.id, name: id, data: row.data, createdAt: 1, updatedAt: 1 }));
+	(store as any)._entries = [row];
+	(store as any)._versions = structuredClone(versions);
+	const read = store.refresh(); await settle();
+	const note = { text: 'Parked guidance.', enabled: false, position: 'before' as const };
+	await store.updateCharacterAuthorsNote(row.id, note, 'parked');
+	reads[0].resolve([structuredClone(row)]); await read;
+	expect(store.authorsNoteForVersion(store.entries[0], 'parked')).toEqual(note);
+	expect(store.authorsNoteForVersion(store.entries[0], 'active')).toBeUndefined();
 });
 
 for (const kind of ['lorebook', 'steering', 'library'] as const) {

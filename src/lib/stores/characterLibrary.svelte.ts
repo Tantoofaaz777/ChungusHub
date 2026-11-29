@@ -16,7 +16,7 @@ import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 import type { BookIndex } from '#lib/lorebook/identity.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
 import { DebouncedWriter } from '#lib/utils/debounced-write.ts';
-import { normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../../../shared/character-authors-note';
+import { characterNoteVersionId, normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../../../shared/character-authors-note';
 import { personaVersionData, readPersonaVersionClaim, type PersonaPortrait } from '#shared/persona-version.ts';
 import { captureEditorRows, retainEditorChanges } from '#lib/utils/retain-local-changes.ts';
 import {
@@ -46,6 +46,22 @@ export interface ResolvedLibraryEntity {
 	traits: LibraryEntryData['traits'];
 	traitLabels?: LibraryEntryData['traitLabels'];
 	hiddenTraits?: LibraryEntryData['hiddenTraits'];
+}
+
+type PrivateNoteRow = { id: string; characterAuthorsNote?: CharacterAuthorsNote };
+
+function snapshotNotes(rows: PrivateNoteRow[]) {
+	return new Map(rows.map(row => [row.id, row.characterAuthorsNote]));
+}
+
+/** Refresh private notes even when the rest of a row was retained for a local card edit. */
+function refreshNotes(rows: PrivateNoteRow[], incoming: PrivateNoteRow[], before: ReturnType<typeof snapshotNotes>) {
+	const notes = snapshotNotes(incoming);
+	for (const row of rows) {
+		if (notes.has(row.id) && row.characterAuthorsNote === before.get(row.id)) {
+			row.characterAuthorsNote = notes.get(row.id);
+		}
+	}
 }
 
 class CharacterLibraryStore {
@@ -242,7 +258,7 @@ class CharacterLibraryStore {
 	async refresh(): Promise<void> {
 		const ticket = ++this.refreshTicket;
 		const beforeEntries = captureEditorRows(this._entries), beforeVersions = captureEditorRows(this._versions);
-		const beforeNotes = new Map(this._entries.map(entry => [entry.id, entry.characterAuthorsNote]));
+		const beforeNotes = snapshotNotes(this._entries), beforeVersionNotes = snapshotNotes(this._versions);
 		this._loading = true;
 		try {
 			// Commit what this device has typed but not yet sent, so the refetch can't hand
@@ -252,6 +268,7 @@ class CharacterLibraryStore {
 			const rows = await db.getAllLibraryEntries();
 			if (ticket !== this.refreshTicket) return;
 			this._versions = retainEditorChanges(versions, beforeVersions, this._versions);
+			refreshNotes(this._versions, versions, beforeVersionNotes);
 			// Typing carries on through those awaits, and an entry with a write still pending
 			// is one that was touched since the flush, so the copy on screen is the newer one.
 			// Keep it; its own pending write carries it to the server a moment later.
@@ -259,12 +276,7 @@ class CharacterLibraryStore {
 			// A card's pending trait edits must not hide another chat's private-note update.
 			// Keep a note edited DURING this read, but refresh untouched note fields even
 			// when the rest of the entry was retained to protect local card typing.
-			const remoteNotes = new Map(rows.map(entry => [entry.id, entry.characterAuthorsNote]));
-			for (const entry of this._entries) {
-				if (remoteNotes.has(entry.id) && entry.characterAuthorsNote === beforeNotes.get(entry.id)) {
-					entry.characterAuthorsNote = remoteNotes.get(entry.id);
-				}
-			}
+			refreshNotes(this._entries, rows, beforeNotes);
 		} finally {
 			if (ticket === this.refreshTicket) this._loading = false;
 		}
@@ -510,10 +522,16 @@ class CharacterLibraryStore {
 	}
 
 	/** Independent patch: a private note must not flush/overwrite a card being edited. */
-	async updateCharacterAuthorsNote(id: string, note: CharacterAuthorsNote): Promise<void> {
+	async updateCharacterAuthorsNote(id: string, note: CharacterAuthorsNote, versionId: string | null = null): Promise<void> {
 		const entry = this.getEntryById(id);
 		if (!entry || entry.type !== 'character') throw new Error('That character no longer exists.');
-		const saved = await db.updateCharacterAuthorsNote(id, normalizeCharacterAuthorsNote(note));
+		const saved = await db.updateCharacterAuthorsNote(id, normalizeCharacterAuthorsNote(note), versionId);
+		if (versionId) {
+			this._versions = this._versions.map(version => version.id === versionId && version.entryId === id
+				? { ...version, characterAuthorsNote: saved, updatedAt: Math.max(Date.now(), version.updatedAt + 1) }
+				: version);
+			return;
+		}
 		const current = this.getEntryById(id);
 		if (!current) return;
 		current.characterAuthorsNote = saved;
@@ -736,6 +754,14 @@ class CharacterLibraryStore {
 		return this._versions.find((v) => v.id === versionId) ?? null;
 	}
 
+	authorsNoteForVersion(entry: LibraryEntry | null | undefined, pinnedVersionId?: string | null): CharacterAuthorsNote | undefined {
+		if (entry?.type !== 'character') return;
+		const id = characterNoteVersionId(entry, pinnedVersionId);
+		if (!id) return entry.characterAuthorsNote;
+		const version = this.getVersion(id);
+		return version?.entryId === entry.id ? version.characterAuthorsNote : undefined;
+	}
+
 	/** The data a chat pinned to `versionId` plays against: that row's content, full
 	 *  stop. Being the active variant earns it no shortcut, so which variant a chat
 	 *  uses never depends on where the library's active pointer happens to sit. Null
@@ -789,47 +815,20 @@ class CharacterLibraryStore {
 		if (!entry) return null;
 		// Send any pending editor keystrokes first, so the fork captures what the user sees.
 		await this.flushEntry(entryId);
-		if (entry.type === 'persona') {
-			const added = await db.forkPersonaVersion(entryId, name, entry.activeVersionId ?? null);
-			const fork = added.at(-1)!;
-			entry.activeVersionId = fork.id;
-			entry.data = { ...entry.data, traits: { ...entry.data.traits, description: fork.data.traits.description } };
-			entry.updatedAt = fork.updatedAt;
-			const existing = new Set(added.map(version => version.id));
-			this._versions = [...this._versions.filter(version => !existing.has(version.id)), ...added];
-			this._entries = [...this._entries];
-			return fork;
-		}
-		const now = Date.now();
-
-		if (!entry.activeVersionId) {
-			const baseline: CharacterVersion = {
-				id: crypto.randomUUID(),
-				entryId,
-				name: 'Original',
-				data: this.clone(entry.data),
-				createdAt: now,
-				updatedAt: now
-			};
-			await db.insertCharacterVersion(baseline);
-			await db.pinUnpinnedChatsToVersion(entryId, baseline.id);
-			this._versions = [...this._versions, baseline];
-			entry.activeVersionId = baseline.id;
-		}
-
-		const version: CharacterVersion = {
-			id: crypto.randomUUID(),
-			entryId,
-			name,
-			data: this.clone(entry.data),
-			createdAt: now + 1,
-			updatedAt: now + 1
-		};
-		await db.insertCharacterVersion(version);
-		this._versions = [...this._versions, version];
-		entry.activeVersionId = version.id;
-		await this.persistEntry(entry);
-		return version;
+		const expectedActive = entry.activeVersionId ?? null;
+		const added = entry.type === 'persona'
+			? await db.forkPersonaVersion(entryId, name, expectedActive)
+			: await db.forkCharacterVersion(entryId, name, expectedActive);
+		const fork = added.at(-1)!;
+		const addedIds = new Set(added.map(version => version.id));
+		this._versions = [...this._versions.filter(version => !addedIds.has(version.id)), ...added];
+		entry.activeVersionId = fork.id;
+		entry.data = entry.type === 'persona'
+			? { ...entry.data, traits: { ...entry.data.traits, description: fork.data.traits.description } }
+			: this.clone(fork.data);
+		entry.updatedAt = fork.updatedAt;
+		this._entries = [...this._entries];
+		return fork;
 	}
 
 	/** Switch which variant the entry's live data is. Pending edits are parked into the

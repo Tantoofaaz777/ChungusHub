@@ -29,42 +29,37 @@ function seed(type = 'character') {
 }
 const note = { text: 'Private shared guidance.', enabled: true, position: 'after' as const };
 
-test('a private note survives reopening the database and stays outside character/version data', () => {
+test('a version note survives reopening the database and stays outside exported card data', () => {
 	const entry = seed();
-	const version = { id: crypto.randomUUID(), entryId: entry.id, name: 'Version', data: entry.data, createdAt: 1, updatedAt: 1 };
-	serverDb.insertCharacterVersion(version);
-	serverDb.updateLibraryEntry({ ...entry, activeVersionId: version.id });
 	expect(serverDb.updateCharacterAuthorsNote(entry.id, note)).toEqual(note);
+	const [original, fork] = serverDb.forkCharacterVersion(entry.id, 'A variation', null);
+	const privateNote = { ...note, text: 'Fork only.', enabled: false, position: 'before' as const };
+	expect(serverDb.updateCharacterAuthorsNote(entry.id, privateNote, fork.id)).toEqual(privateNote);
 	serverDb.closeForTests();
-	const read = serverDb.getLibraryEntry(entry.id) as typeof entry & { characterAuthorsNote: typeof note };
-	expect(read.characterAuthorsNote).toEqual(note);
-	expect(read.data).toEqual(entry.data);
-	expect(serverDb.getAllCharacterVersions().find((row: any) => row.id === version.id)).toMatchObject({ data: entry.data });
+	expect(serverDb.getLibraryEntry(entry.id)).toMatchObject({ activeVersionId: fork.id, data: entry.data });
+	expect(serverDb.getCharacterVersion(original.id)).toMatchObject({ characterAuthorsNote: note, data: entry.data });
+	expect(serverDb.getCharacterVersion(fork.id)).toMatchObject({ characterAuthorsNote: privateNote, data: entry.data });
 });
 
-test('two chats of one character share the private note while keeping their own chat notes and version pins', () => {
+test('first fork pins existing chats and later forks copy only the note of the active source version', () => {
 	const entry = seed();
-	const chats = ['First story.', 'Second story.'].map((text, index) => {
-		const version = { id: crypto.randomUUID(), entryId: entry.id, name: `Version ${index}`,
-			data: entry.data, createdAt: index + 1, updatedAt: index + 1 };
-		serverDb.insertCharacterVersion(version);
-		const chat = { id: crypto.randomUUID(), title: text, createdAt: 1, updatedAt: 1,
-			rootMessageId: null, activeLeafId: null, settings: null,
-			characterId: entry.id, characterVersionId: version.id,
-			featureState: JSON.stringify({ authorsNote: { text } }) };
-		serverDb.insertChat(chat);
-		return chat;
-	});
-	serverDb.updateCharacterAuthorsNote(entry.id, note);
-	for (const chat of chats) {
-		const saved = serverDb.getChat(chat.id) as Record<string, any>;
-		expect(saved.featureState).toBe(chat.featureState);
-		expect(saved.characterVersionId).toBe(chat.characterVersionId);
-		expect(serverDb.getLibraryEntry(saved.characterId)).toMatchObject({ characterAuthorsNote: note });
-	}
-	serverDb.updateCharacterAuthorsNote(entry.id, { ...note, text: 'Updated in either chat.' });
-	for (const chat of chats) expect(serverDb.getLibraryEntry(chat.characterId))
-		.toMatchObject({ characterAuthorsNote: { ...note, text: 'Updated in either chat.' } });
+	const chat = { id: crypto.randomUUID(), title: 'Existing chat', createdAt: 1, updatedAt: 1,
+		rootMessageId: null, activeLeafId: null, settings: null, characterId: entry.id,
+		featureState: JSON.stringify({ authorsNote: { text: 'This chat note.' } }) };
+	serverDb.insertChat(chat);
+	serverDb.updateCharacterAuthorsNote(entry.id, note, null);
+	const [original, variant] = serverDb.forkCharacterVersion(entry.id, 'New version', null);
+	expect(serverDb.getChat(chat.id)).toMatchObject({ characterVersionId: original.id, featureState: chat.featureState });
+	expect(variant.characterAuthorsNote).toEqual(note);
+	const alternate = { text: 'Guidance just for this version.', enabled: false, position: 'replace' as const };
+	serverDb.updateCharacterAuthorsNote(entry.id, alternate, variant.id);
+	const [fork] = serverDb.forkCharacterVersion(entry.id, 'Third version', variant.id);
+	expect(fork.characterAuthorsNote).toEqual(alternate);
+	serverDb.updateCharacterAuthorsNote(entry.id, { ...alternate, text: '' }, fork.id);
+	expect(serverDb.getCharacterVersion(variant.id)).toMatchObject({ characterAuthorsNote: alternate });
+	expect(serverDb.getCharacterVersion(original.id)).toMatchObject({ characterAuthorsNote: note });
+	expect(() => serverDb.forkCharacterVersion(entry.id, 'Stale request', original.id)).toThrow('editing version changed');
+	expect(() => serverDb.updateCharacterAuthorsNote(entry.id, alternate, null)).toThrow('now has versions');
 });
 
 test('a stale full card save cannot overwrite or erase a newer private note', () => {
@@ -88,7 +83,19 @@ test('editing a private note preserves the latest card data and other characters
 	expect(serverDb.getLibraryEntry(other.id)).not.toHaveProperty('characterAuthorsNote');
 });
 
+test('a normal card write cannot clobber a version note', () => {
+	const entry = seed();
+	const [, fork] = serverDb.forkCharacterVersion(entry.id, 'Fork', null);
+	const stale = serverDb.getLibraryEntry(entry.id) as Record<string, unknown>;
+	serverDb.updateCharacterAuthorsNote(entry.id, note, fork.id);
+	const edited = { traits: { description: 'Edited card description' } };
+	serverDb.updateLibraryEntry({ ...stale, data: edited });
+	expect(serverDb.getCharacterVersion(fork.id)).toMatchObject({ characterAuthorsNote: note, data: edited });
+});
+
 test('private-note mutations refuse deleted characters and personas', () => {
 	expect(() => serverDb.updateCharacterAuthorsNote('missing', note)).toThrow('character');
 	expect(() => serverDb.updateCharacterAuthorsNote(seed('persona').id, note)).toThrow('character');
+	const entry = seed(), [, foreign] = serverDb.forkCharacterVersion(seed().id, 'Foreign version', null);
+	expect(() => serverDb.updateCharacterAuthorsNote(entry.id, note, foreign.id)).toThrow('character version');
 });

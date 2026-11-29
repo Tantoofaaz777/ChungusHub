@@ -15,6 +15,7 @@ import type { PromptPreset } from '#lib/types/database.ts';
 import type { Lorebook, LorebookTrace, LorebookTrigger } from '#lib/lorebook/types.ts';
 import { resolveLorebookLinks } from '#lib/lorebook/types.ts';
 import type { MemoryScene } from '#shared/memory-scenes.ts';
+import { characterNoteVersionId } from '#shared/character-authors-note.ts';
 import { db } from '#lib/services/database.ts';
 import { presetService } from '#lib/services/presets.svelte.ts';
 import { readPresetControlValues } from '#lib/stores/presetControls.svelte.ts';
@@ -104,13 +105,19 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 		? db.getCharacterVersion(personaVersionClaim).then(row => row ? [row] : [])
 		: libraryRead.then(entries => entries.some(entry => entry.id === personaClaim && entry.type === 'persona' && entry.activeVersionId)
 			? db.getCharacterVersionsByEntry(personaClaim!) : []);
+	const characterVersionRead = chat?.characterId && chat.characterVersionId
+		? db.getCharacterVersion(chat.characterVersionId)
+		: libraryRead.then(entries => {
+			const entry = entries.find(row => row.id === chat?.characterId && row.type === 'character');
+			return entry?.activeVersionId ? db.getCharacterVersion(entry.activeVersionId) : null;
+		});
 	const [libraryEntries, allLorebooks, recall, steeringNotes, customFields, version, personaVersions] = await Promise.all([
 		libraryRead,
 		db.getAllLorebooks(),
 		recallRead,
 		featurePromptsStore.steeringEnabled ? db.getAllSteeringNotes() : Promise.resolve([]),
 		readPresetControlValues(preset?.id ?? null),
-		chat?.characterId && chat.characterVersionId ? db.getCharacterVersion(chat.characterVersionId) : Promise.resolve(null),
+		characterVersionRead,
 		personaVersionsRead
 	]);
 	let character = chat?.characterId
@@ -182,7 +189,9 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 
 	const { messages, lorebook, continuationSent } = await withTokenizers(() => assemblePrompt({
 		authorsNote: chatAuthorsNote(chat),
-		characterAuthorsNote: character?.characterAuthorsNote,
+		characterAuthorsNote: characterNoteVersionId(character, chat?.characterVersionId)
+			? (version?.entryId === character?.id ? version?.characterAuthorsNote : undefined)
+			: character?.characterAuthorsNote,
 		preset,
 		resolvedCharacters: character ? [toPromptCharacter(character)!] : [],
 		resolvedPersona: toPromptCharacter(personaEntry),

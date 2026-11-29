@@ -166,6 +166,25 @@ interface NewChatRow {
 	isFavorite?: boolean;
 }
 
+interface NewCharacterVersion {
+	id: string;
+	entryId: string;
+	name: string;
+	data: unknown;
+	createdAt: number;
+	updatedAt: number;
+}
+
+interface CharacterVersionRow {
+	id: string;
+	entry_id: string;
+	name: string;
+	data_json: string;
+	authors_note_json: string | null;
+	created_at: number;
+	updated_at: number;
+}
+
 /**
  * The whole schema as one baseline. Every change from here is a migration appended after
  * it, and a database already carrying the baseline runs only what is newer than itself.
@@ -567,7 +586,16 @@ const MIGRATIONS: Migration[] = [
 	},
 	{ version: 52, name: 'conversation_turn_variants', sql: CONVERSATION_SCHEMA },
 	{ version: 53, name: 'chat_draft_revisions', sql: "ALTER TABLE chat_drafts ADD COLUMN revision TEXT NOT NULL DEFAULT 'legacy';" },
-	{ version: 54, name: 'message_persona_portrait', sql: 'ALTER TABLE messages ADD COLUMN persona_portrait_json TEXT;' }
+	{ version: 54, name: 'message_persona_portrait', sql: 'ALTER TABLE messages ADD COLUMN persona_portrait_json TEXT;' },
+	{
+		version: 55,
+		name: 'character_version_authors_notes',
+		sql: `ALTER TABLE character_versions ADD COLUMN authors_note_json TEXT;
+			UPDATE character_versions SET authors_note_json = (
+				SELECT CASE WHEN json_valid(data_json) THEN data_json -> '$.characterAuthorsNote' END
+				FROM character_library WHERE id = character_versions.entry_id AND type = 'character'
+			);`
+	}
 ];
 
 /** The newest schema this build can produce. A snapshot recording a higher one was written
@@ -2689,8 +2717,8 @@ class ServerDatabase {
 		});
 	}
 
-	/** Patch only private character state, without rewriting traits or active version data. */
-	updateCharacterAuthorsNote(id: string, raw: unknown): CharacterAuthorsNote {
+	/** Patch private state on the version the notes editor opened, or the unversioned entry. */
+	updateCharacterAuthorsNote(id: string, raw: unknown, versionId: string | null = null): CharacterAuthorsNote {
 		return this.inTransaction(() => {
 			const stored = this.select<{ type: string; data_json: string }[]>(
 				'SELECT type, data_json FROM character_library WHERE id = ?', [id]
@@ -2698,6 +2726,16 @@ class ServerDatabase {
 			if (!stored || stored.type !== 'character') throw new Error('That character no longer exists.');
 			const note = normalizeCharacterAuthorsNote(raw);
 			const payload = JSON.parse(stored.data_json) as Record<string, unknown>;
+			const activeVersionId = typeof payload.activeVersionId === 'string' ? payload.activeVersionId : null;
+			if (versionId !== null) {
+				const changed = this.execute(
+					'UPDATE character_versions SET authors_note_json = ?, updated_at = MAX(updated_at + 1, ?) WHERE id = ? AND entry_id = ?',
+					[JSON.stringify(note), Date.now(), versionId, id]
+				);
+				if (!changed) throw new Error('That character version no longer exists.');
+				return note;
+			}
+			if (activeVersionId) throw new Error("This character now has versions. Reopen Author's Notes before saving.");
 			payload.characterAuthorsNote = note;
 			this.execute('UPDATE character_library SET data_json = ?, updated_at = ? WHERE id = ?',
 				[JSON.stringify(payload), Date.now(), id]);
@@ -2922,26 +2960,29 @@ class ServerDatabase {
 
 	// ===== CHARACTER VERSIONS =====
 
-	private mapCharacterVersion(row: { id: string; entry_id: string; name: string; data_json: string; created_at: number; updated_at: number }) {
+	private mapCharacterVersion(row: CharacterVersionRow) {
 		return {
 			id: row.id,
 			entryId: row.entry_id,
 			name: row.name,
 			data: JSON.parse(row.data_json),
+			...(row.authors_note_json === null ? {} : {
+				characterAuthorsNote: normalizeCharacterAuthorsNote(parseJsonColumn(row.authors_note_json))
+			}),
 			createdAt: row.created_at,
 			updatedAt: row.updated_at
 		};
 	}
 
 	getAllCharacterVersions(): unknown[] {
-		const rows = this.select<{ id: string; entry_id: string; name: string; data_json: string; created_at: number; updated_at: number }[]>(
+		const rows = this.select<CharacterVersionRow[]>(
 			'SELECT * FROM character_versions ORDER BY created_at ASC'
 		);
 		return rows.map((r) => this.mapCharacterVersion(r));
 	}
 
 	getCharacterVersion(id: string): unknown {
-		const rows = this.select<{ id: string; entry_id: string; name: string; data_json: string; created_at: number; updated_at: number }[]>(
+		const rows = this.select<CharacterVersionRow[]>(
 			'SELECT * FROM character_versions WHERE id = ?',
 			[id]
 		);
@@ -2950,7 +2991,7 @@ class ServerDatabase {
 
 	/** All variant rows of one entry, oldest first. The entry delete cascades them away. */
 	getCharacterVersionsByEntry(entryId: string) {
-		const rows = this.select<{ id: string; entry_id: string; name: string; data_json: string; created_at: number; updated_at: number }[]>(
+		const rows = this.select<CharacterVersionRow[]>(
 			'SELECT * FROM character_versions WHERE entry_id = ? ORDER BY created_at ASC, rowid ASC',
 			[entryId]
 		);
@@ -2961,7 +3002,7 @@ class ServerDatabase {
 		const portrait = normalizePersonaPortrait(raw);
 		if (raw !== null && !portrait) throw new Error('Choose a valid persona portrait.');
 		const { version, previous } = this.inTransaction(() => {
-			const row = this.select<{ id: string; entry_id: string; name: string; data_json: string; created_at: number; updated_at: number }[]>(
+			const row = this.select<CharacterVersionRow[]>(
 				`SELECT v.* FROM character_versions v JOIN character_library p ON p.id = v.entry_id
 				 WHERE p.type = 'persona' AND p.id = ? AND v.id = ?`, [entryId, versionId]
 			)[0];
@@ -2980,12 +3021,49 @@ class ServerDatabase {
 		return version;
 	}
 
-	insertCharacterVersion(version: { id: string; entryId: string; name: string; data: unknown; createdAt: number; updatedAt: number }): void {
+	insertCharacterVersion(version: NewCharacterVersion): void {
+		this.writeCharacterVersion(version);
+	}
+
+	private writeCharacterVersion(version: NewCharacterVersion, note?: CharacterAuthorsNote): void {
 		this.execute(
-			`INSERT INTO character_versions (id, entry_id, name, data_json, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?)`,
-			[version.id, version.entryId, version.name, JSON.stringify(version.data), version.createdAt, version.updatedAt]
+			`INSERT INTO character_versions (id, entry_id, name, data_json, created_at, updated_at, authors_note_json)
+			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			[version.id, version.entryId, version.name, JSON.stringify(version.data), version.createdAt, version.updatedAt, note ? JSON.stringify(note) : null]
 		);
+	}
+
+	/** Snapshot the source card and private note along with the first chat pins. */
+	forkCharacterVersion(entryId: string, name: string, expectedActive: string | null) {
+		if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw new Error('Enter a version name up to 60 characters.');
+		return this.inTransaction(() => {
+			const stored = this.select<{ data_json: string }[]>(
+				"SELECT data_json FROM character_library WHERE id = ? AND type = 'character'", [entryId]
+			)[0];
+			if (!stored) throw new Error('That character no longer exists.');
+			const entry = JSON.parse(stored.data_json);
+			if ((entry.activeVersionId ?? null) !== expectedActive) throw new Error('The editing version changed. Reload the character and try again.');
+			const versions = this.getCharacterVersionsByEntry(entryId);
+			const source = versions.find(version => version.id === expectedActive);
+			if (expectedActive && !source) throw new Error('That character version no longer exists.');
+			const data = source ? source.data : entry.data;
+			const note = source ? source.characterAuthorsNote : entry.characterAuthorsNote;
+			const characterAuthorsNote = note === undefined ? undefined : normalizeCharacterAuthorsNote(note);
+			const now = Math.max(Date.now(), (versions.at(-1)?.createdAt ?? 0) + 1);
+			const makeVersion = (label: string, time: number) => ({
+				id: randomUUID(), entryId, name: label, data, characterAuthorsNote, createdAt: time, updatedAt: time
+			});
+			const baseline = source ? null : makeVersion('Original', now);
+			const fork = makeVersion(name.trim(), now + Number(!!baseline));
+			if (baseline) {
+				this.writeCharacterVersion(baseline, characterAuthorsNote);
+				this.pinUnpinnedChatsToVersion(entryId, baseline.id);
+			}
+			this.writeCharacterVersion(fork, characterAuthorsNote);
+			this.execute('UPDATE character_library SET data_json = ?, updated_at = ? WHERE id = ?',
+				[JSON.stringify({ ...entry, data, activeVersionId: fork.id }), fork.updatedAt, entryId]);
+			return baseline ? [baseline, fork] : [fork];
+		});
 	}
 
 	/** Create the baseline and the fork in the same transaction as the editor pointer. */
@@ -3613,6 +3691,7 @@ export const MUTATION_SCOPES: Record<string, SyncScope> = {
 	updateLibraryEntryFavorite: 'library',
 	deleteLibraryEntry: 'library',
 	insertCharacterVersion: 'library',
+	forkCharacterVersion: 'library',
 	forkPersonaVersion: 'library',
 	setPersonaVersionPortrait: 'library',
 	renameCharacterVersion: 'library',

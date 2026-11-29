@@ -177,7 +177,8 @@
 	let activePath = $derived(chatStore.currentChatState?.activePath ?? []);
 	let authorsNotesOpen = $state(false);
 	let authorsNotesActive = $derived(!!resolveAuthorsNote(
-		chatAuthorsNote(chatStore.activeChat), activeCharacterEntry?.characterAuthorsNote
+		chatAuthorsNote(chatStore.activeChat),
+		characterLibraryStore.authorsNoteForVersion(activeCharacterEntry, chatStore.activeChat?.characterVersionId)
 	).trim());
 
 	// The popover that edits the notes lives in its own component.

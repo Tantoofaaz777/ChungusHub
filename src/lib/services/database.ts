@@ -216,8 +216,8 @@ class DatabaseService {
 	 *  server/db.ts refreshSeededGreetings). The server announces those itself, on the
 	 *  `messages` scope and to every device, so nothing here has to act on the list. */
 	updateLibraryEntry(entry: LibraryEntry): Promise<string[]> { return this.call('updateLibraryEntry', entry); }
-	updateCharacterAuthorsNote(id: string, note: CharacterAuthorsNote): Promise<CharacterAuthorsNote> {
-		return this.call('updateCharacterAuthorsNote', id, note);
+	updateCharacterAuthorsNote(id: string, note: CharacterAuthorsNote, versionId: string | null = null): Promise<CharacterAuthorsNote> {
+		return this.call('updateCharacterAuthorsNote', id, note, versionId);
 	}
 	updateLibraryEntryFavorite(id: string, isFavorite: boolean): Promise<void> {
 		return this.call('updateLibraryEntryFavorite', id, isFavorite);
@@ -230,6 +230,9 @@ class DatabaseService {
 	// ===== CHARACTER VERSIONS =====
 	getAllCharacterVersions(): Promise<CharacterVersion[]> { return this.call('getAllCharacterVersions'); }
 	getCharacterVersionsByEntry(entryId: string): Promise<CharacterVersion[]> { return this.call('getCharacterVersionsByEntry', entryId); }
+	forkCharacterVersion(entryId: string, name: string, expectedActive: string | null): Promise<CharacterVersion[]> {
+		return this.call('forkCharacterVersion', entryId, name, expectedActive);
+	}
 	forkPersonaVersion(entryId: string, name: string, expectedActive: string | null): Promise<CharacterVersion[]> {
 		return this.call('forkPersonaVersion', entryId, name, expectedActive);
 	}

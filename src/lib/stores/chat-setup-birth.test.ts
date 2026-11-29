@@ -125,6 +125,24 @@ mock.module('#lib/services/database.ts', () => ({
 		},
 
 		getAllCharacterVersions: async () => server.versions.map(copy),
+		forkCharacterVersion: async (entryId: string, name: string, expectedActive: string | null) => {
+			const entry = server.entries.find(row => row.id === entryId)!;
+			if ((entry.activeVersionId ?? null) !== expectedActive) throw new Error('Stale editor');
+			const source = expectedActive ? server.versions.find(row => row.id === expectedActive)! : entry;
+			const names = expectedActive ? [name] : ['Original', name];
+			const added = names.map(name => copy({
+				id: crypto.randomUUID(), entryId, name, data: source.data,
+				characterAuthorsNote: source.characterAuthorsNote, createdAt: ++clock, updatedAt: clock
+			}));
+			if (!expectedActive) {
+				for (const chat of server.chats.values()) {
+					if (chat.characterId === entryId && !chat.characterVersionId) chat.characterVersionId = added[0].id;
+				}
+			}
+			entry.activeVersionId = added.at(-1)!.id;
+			server.versions.push(...added);
+			return copy(added);
+		},
 		forkPersonaVersion: async (entryId: string, name: string, expectedActive: string | null) => {
 			const entry = server.entries.find(row => row.id === entryId)!;
 			if ((entry.activeVersionId ?? null) !== expectedActive) throw new Error('Stale editor');

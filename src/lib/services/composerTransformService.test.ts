@@ -12,7 +12,7 @@ beforeAll(async () => {
 		'#lib/stores/featurePrompts.svelte.ts': `export const featurePromptsStore={promptFor:()=>fixture.template,spellcheckEnabled:true,impersonateEnabled:true};`,
 		'#lib/stores/promptHold.svelte.ts': `export const promptHoldStore={review:async(kind,messages,target)=>{fixture.reviewed.push({kind,messages,target});return fixture.approved??messages}};`,
 		'#lib/stores/chat.svelte.ts': `export const chatStore={get activeChat(){return fixture.chat},get currentChatState(){return {activePath:fixture.messages}}};`,
-		'#lib/stores/characterLibrary.svelte.ts': `export const characterLibraryStore={get entries(){return [fixture.character,fixture.persona]},dataForVersion:()=>fixture.character.data};`,
+		'#lib/stores/characterLibrary.svelte.ts': `export const characterLibraryStore={get entries(){return [fixture.character,fixture.persona]},dataForVersion:()=>fixture.character.data,authorsNoteForVersion:entry=>entry?.characterAuthorsNote};`,
 		'#lib/memory/scene-store.svelte.ts': `export const memoryStore={scenes:[]};`,
 		'#lib/lorebook/store.svelte.ts': `export const lorebookStore={booksForChat:()=>{fixture.access.push('lorebooks');return []}};`,
 		'#lib/lorebook/settings.svelte.ts': `export const lorebookSettingsStore={get settings(){fixture.access.push('lorebook-settings');return {budgetPercent:0}}};`,

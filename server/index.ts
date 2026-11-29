@@ -871,6 +871,9 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 		if (method === 'updateLibraryEntry' && Array.isArray(result) && result.length > 0) {
 			broadcastSync('messages', null);
 		}
+		if (method === 'forkCharacterVersion' && Array.isArray(result) && result.length > 1) {
+			broadcastSync('chats', null); // The first fork pins existing chats to Original.
+		}
 		// Deleting the active persona hands the role to a survivor (server/db.ts holds the
 		// one-persona floor), which is a settings write on top of a library one. Every client
 		// hears it, the writer included: its own copy of who "you" are is now wrong.

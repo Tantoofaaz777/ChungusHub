@@ -47,6 +47,7 @@ export interface LiveMacroContextOptions {
 }
 
 export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): MacroContext {
+	const characterVersionId = chatStore.activeChat?.characterVersionId ?? null;
 	const characterEntry = chatStore.activeChat?.characterId
 		? characterLibraryStore.entries.find(
 				(e) => e.id === chatStore.activeChat?.characterId && e.type === 'character'
@@ -55,7 +56,7 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 	// A pinned chat plays against its pinned variant's data, same rule as the meters
 	// and the generation path (prompt-builder swaps in the pinned version's data too).
 	const characterData = characterEntry
-		? characterLibraryStore.dataForVersion(characterEntry, chatStore.activeChat?.characterVersionId ?? null)
+		? characterLibraryStore.dataForVersion(characterEntry, characterVersionId)
 		: null;
 	const character = toPromptCharacter(characterEntry, characterData);
 	const chatMessages = sceneHistory(opts.chatMessages ?? chatStore.currentChatState?.activePath ?? [], memoryStore.scenes);
@@ -82,7 +83,8 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 			: undefined;
 	const base: MacroContext = {
 		...historyContext,
-		authorsNote: expandAuthorsNote(chatAuthorsNote(chatStore.activeChat), characterEntry?.characterAuthorsNote, historyContext),
+		authorsNote: expandAuthorsNote(chatAuthorsNote(chatStore.activeChat),
+			characterLibraryStore.authorsNoteForVersion(characterEntry, characterVersionId), historyContext),
 		cardLorePositions: cardLorePositions(preset?.items ?? []),
 		controls: preset?.controls ?? [],
 		customFields: presetControlsStore.valuesFor(preset?.id ?? null),

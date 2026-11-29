@@ -19,10 +19,33 @@ import { MIGRATIONS_FOR_TESTS } from './db';
 const DATA_MIGRATIONS: string[] = [
 	'44: backfill_chat_default_version',
 	'45: remove_chungus_assistant_storage',
-	'52: conversation_turn_variants'
+	'52: conversation_turn_variants',
+	'55: character_version_authors_notes'
 ];
 
 describe('migrations', () => {
+	test('existing character versions each receive a copy of the shared private note', () => {
+		const old = new Database(':memory:');
+		try {
+			old.exec('CREATE TABLE character_library (id TEXT PRIMARY KEY, type TEXT, data_json TEXT)');
+			old.exec('CREATE TABLE character_versions (id TEXT PRIMARY KEY, entry_id TEXT, data_json TEXT)');
+			const note = { text: 'Private guidance', enabled: false, position: 'before' };
+			old.run('INSERT INTO character_library VALUES (?, ?, ?)', ['card', 'character', JSON.stringify({ characterAuthorsNote: note })]);
+			old.run('INSERT INTO character_library VALUES (?, ?, ?)', ['persona', 'persona', JSON.stringify({ characterAuthorsNote: note })]);
+			old.run('INSERT INTO character_library VALUES (?, ?, ?)', ['untouched', 'character', '{}']);
+			old.run('INSERT INTO character_library VALUES (?, ?, ?)', ['malformed', 'character', '{old broken data']);
+			for (const [id, owner] of [['a', 'card'], ['b', 'card'], ['c', 'persona'], ['d', 'untouched'], ['e', 'malformed']]) {
+				old.run('INSERT INTO character_versions VALUES (?, ?, ?)', [id, owner, '{"traits":{}}']);
+			}
+			old.exec(MIGRATIONS_FOR_TESTS.find(m => m.version === 55)!.sql);
+			const versions = old.query<{ authors_note_json: string | null; data_json: string }, []>(
+				'SELECT authors_note_json, data_json FROM character_versions ORDER BY id'
+			).all();
+			expect(versions.map(row => row.authors_note_json === null ? null : JSON.parse(row.authors_note_json)))
+				.toEqual([note, note, null, null, null]);
+			expect(versions.every(row => row.data_json === '{"traits":{}}')).toBe(true);
+		} finally { old.close(); }
+	});
 	test('existing messages keep their legacy portrait lookup after upgrading', () => {
 		const old = new Database(':memory:');
 		try {

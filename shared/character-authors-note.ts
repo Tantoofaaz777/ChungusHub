@@ -1,4 +1,4 @@
-/** Private app state, shared by a character's chats. Never part of a card or version. */
+/** Private app state for a character or one saved version. Kept out of card exports. */
 export interface CharacterAuthorsNote {
 	text: string;
 	enabled: boolean;
@@ -12,6 +12,12 @@ export function normalizeCharacterAuthorsNote(raw: unknown): CharacterAuthorsNot
 		enabled: note.enabled === true,
 		position: note.position === 'before' || note.position === 'after' ? note.position : 'replace'
 	};
+}
+
+export function characterNoteVersionId(
+	character: { activeVersionId?: string } | null | undefined, pinnedVersionId?: string | null
+): string | null {
+	return pinnedVersionId ?? character?.activeVersionId ?? null;
 }
 
 /** Compose before macro expansion; the preset places the result through {{authorsNote}}. */

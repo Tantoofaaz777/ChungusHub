@@ -40,6 +40,8 @@ export function initSync(): void {
  * come first: `presets` must land the preset that `settings` then activates.
  */
 const HANDLERS: Record<SyncScope, () => Promise<void>> = {
+	// The first character fork creates library versions and pins existing chats in one write.
+	library: () => characterLibraryStore.refresh(),
 	chats: async () => {
 		await chatStore.syncReload();
 		await chatCastStore.load();
@@ -50,8 +52,6 @@ const HANDLERS: Record<SyncScope, () => Promise<void>> = {
 		// with; refresh the index so this device's chat lists stay in step.
 		await chatCastStore.load();
 	},
-	// Characters and personas (including their lorebook links) live here.
-	library: () => characterLibraryStore.refresh(),
 	lorebooks: () => lorebookStore.refresh(),
 	// Another device wrote a steering note. The whole list is small, so refetch it
 	// wholesale rather than diffing rows.
