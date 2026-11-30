@@ -3,17 +3,22 @@ import type { VertexLocation } from '../../shared/vertex';
 import { VERTEX_TOKEN_URL, type VertexServiceAccount } from '../vertex-credentials';
 import { CONTROL_TIMEOUT_MS, readJsonCapped, timedFetch } from './net';
 
-export function vertexBaseUrl(projectId: string, location: VertexLocation): string {
-	const host = location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com`;
-	return `https://${host}/v1/projects/${projectId}/locations/${location}/endpoints/openapi`;
+export function vertexOrigin(location: VertexLocation): string {
+	return location === 'global' ? 'https://aiplatform.googleapis.com' : `https://${location}-aiplatform.googleapis.com`;
 }
 
+export function vertexBaseUrl(projectId: string, location: VertexLocation): string {
+	return `${vertexOrigin(location)}/v1/projects/${projectId}/locations/${location}/endpoints/openapi`;
+}
+
+export const VERTEX_GEMINI_ID = /^gemini-[a-z0-9][a-z0-9._-]{0,126}$/;
+
 export function vertexModelId(value: unknown): string {
-	const model = typeof value === 'string' ? value.trim() : '';
-	if (!/^(?:google\/)?gemini-[a-z0-9][a-z0-9._-]{0,126}$/.test(model)) {
+	const model = typeof value === 'string' ? value.trim().replace(/^google\//, '') : '';
+	if (!VERTEX_GEMINI_ID.test(model)) {
 		throw new Error('Enter a Gemini model ID for Vertex AI.');
 	}
-	return model.startsWith('google/') ? model : `google/${model}`;
+	return `google/${model}`;
 }
 
 interface Token { value: string; expiresAt: number }

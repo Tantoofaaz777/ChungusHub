@@ -87,8 +87,6 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 		expect(calls.find(call => call.body.stream)?.body).toMatchObject({ model: `google/${model}`, stream: true, ...extra });
 		expect(calls.every(call => call.auth === 'Bearer test-token-1')).toBe(true);
 		expect(calls[0].url).toBe('https://europe-west4-aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/europe-west4/endpoints/openapi/chat/completions');
-		expect(await fetchAvailableModels('generation', 'vertexai')).toEqual([]);
-
 		serverDb.setVertexConnection('generation', { location: 'global', serviceAccountJson: json });
 		expect((await complete('generation', 'vertexai', { ...options, model: `google/${model}` })).content).toBe('OK');
 		expect(refreshes).toBe(2);
@@ -96,5 +94,46 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 			url: 'https://aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/global/endpoints/openapi/chat/completions',
 			auth: 'Bearer test-token-2', body: { model: `google/${model}`, stream: false, ...extra }
 		});
+	} finally { network.mockRestore(); }
+});
+
+test('Vertex lists Gemini chat models from every catalog page using the saved location and OAuth token', async () => {
+	const id = 'catalog';
+	await expect(fetchAvailableModels(id, 'vertexai')).rejects.toThrow('Upload a Vertex AI service account JSON');
+	serverDb.setVertexConnection(id, { location: 'global', serviceAccountJson: json });
+	const catalogRequests: string[] = [];
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		const url = new URL(String(input));
+		if (url.href === VERTEX_TOKEN_URL) return Response.json({ access_token: 'catalog-token', expires_in: 3600 });
+		catalogRequests.push(url.href);
+		expect(new Headers(init?.headers).get('authorization')).toBe('Bearer catalog-token');
+		expect(init?.redirect).toBe('error');
+		expect(url.pathname).toBe('/v1beta1/publishers/google/models');
+		if (url.hostname !== 'aiplatform.googleapis.com') return Response.json({}, { status: 403 });
+		const pageToken = url.searchParams.get('pageToken');
+		if (pageToken) {
+			expect(pageToken).toBe('page+2=');
+			return Response.json({ publisherModels: [
+				{ name: 'publishers/google/models/gemini-3.5-flash@001' },
+				{ name: 'publishers/google/models/gemini-3.1-pro-preview' }
+			] });
+		}
+		return Response.json({ publisherModels: [
+			{ name: 'publishers/google/models/gemini-3.5-flash' },
+			{ name: 'publishers/google/models/gemini-embedding-001' },
+			{ name: 'publishers/google/models/gemini-2.5-flash-preview-tts' },
+			{ name: 'publishers/google/models/gemini-live-2.5-flash-native-audio' },
+			{ name: 'publishers/google/models/gemma-4' },
+			null
+		], nextPageToken: 'page+2=' });
+	});
+	try {
+		expect(await fetchAvailableModels(id, 'vertexai')).toEqual([
+			{ id: 'gemini-3.5-flash' }, { id: 'gemini-3.1-pro-preview' }
+		]);
+		expect(catalogRequests).toHaveLength(2);
+		serverDb.setVertexConnection(id, { location: 'europe-west4' });
+		await expect(fetchAvailableModels(id, 'vertexai')).rejects.toThrow('model catalog (403)');
+		expect(new URL(catalogRequests.at(-1)!).host).toBe('europe-west4-aiplatform.googleapis.com');
 	} finally { network.mockRestore(); }
 });

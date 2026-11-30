@@ -23,6 +23,7 @@ import type { CachingPolicy, ChatProvider, MediaPolicy, ParamPolicy, ProfileReas
 import { serverDb } from '../db';
 import { vertexai } from './providers/vertexai';
 import { vertexAccessToken, vertexBaseUrl, vertexModelId } from './vertex-auth';
+import { listVertexModels } from './vertex-models';
 import { openVertexServiceAccount } from '../vertex-credentials';
 import { CONTROL_TIMEOUT_MS } from './net';
 
@@ -88,15 +89,20 @@ function configure(connectionId: string, name: ProviderName): ChatProvider {
 	return provider;
 }
 
-async function completeVertex(connectionId: string, options: LLMCompletionOptions): Promise<LLMCompletionResult> {
-	const model = vertexModelId(options.model);
+async function vertexRequestCredentials(connectionId: string, signal?: AbortSignal) {
 	const { location, sealed } = serverDb.vertexCredential(connectionId);
 	if (!sealed) throw new Error('Upload a Vertex AI service account JSON in Connections.');
 	const account = openVertexServiceAccount(sealed);
-	const apiKey = await vertexAccessToken(account, sealed, options.signal);
+	const accessToken = await vertexAccessToken(account, sealed, signal);
+	return { accessToken, location, projectId: account.projectId };
+}
+
+async function completeVertex(connectionId: string, options: LLMCompletionOptions): Promise<LLMCompletionResult> {
+	const model = vertexModelId(options.model);
+	const { accessToken, location, projectId } = await vertexRequestCredentials(connectionId, options.signal);
 	// Token exchange is asynchronous. Bind the result to this request's saved region and project.
 	const provider = new OpenAICompatibleProvider(vertexai);
-	provider.configure({ apiKey, baseUrl: vertexBaseUrl(account.projectId, location) });
+	provider.configure({ apiKey: accessToken, baseUrl: vertexBaseUrl(projectId, location) });
 	return provider.complete({ ...options, model });
 }
 
@@ -183,8 +189,13 @@ export async function validateCredentials(connectionId: string, name: ProviderNa
 	return configure(connectionId, name).validateCredentials();
 }
 
-export async function fetchAvailableModels(connectionId: string, name: ProviderName): Promise<ModelInfo[]> {
-	if (name === 'vertexai') return [];
+export async function fetchAvailableModels(connectionId: string, name: ProviderName, signal?: AbortSignal): Promise<ModelInfo[]> {
+	if (name === 'vertexai') {
+		const timeout = AbortSignal.timeout(CONTROL_TIMEOUT_MS);
+		const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
+		const { accessToken, location } = await vertexRequestCredentials(connectionId, deadline);
+		return listVertexModels(location, accessToken, deadline);
+	}
 	return configure(connectionId, name).fetchAvailableModels();
 }
 

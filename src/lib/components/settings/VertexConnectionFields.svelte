@@ -6,7 +6,9 @@
 	import { llmService } from '#lib/services/llm/provider.ts';
 	import { DEFAULT_VERTEX_LOCATION, isVertexLocation, MAX_VERTEX_CREDENTIAL_BYTES, VERTEX_LOCATIONS, type VertexConnectionStatus } from '#shared/vertex.ts';
 
-	let { connectionId, model }: { connectionId: string; model: string } = $props();
+	let { connectionId, model, onconfiguration }: {
+		connectionId: string; model: string; onconfiguration: (configured: boolean) => void;
+	} = $props();
 	const fieldId = $props.id();
 	let picker: HTMLInputElement;
 	let configuration = $state<VertexConnectionStatus>({ location: DEFAULT_VERTEX_LOCATION, projectId: null });
@@ -14,11 +16,20 @@
 	let actionError = $state('');
 	let result = $state<{ model: string; error?: string } | null>(null);
 	let visibleResult = $derived(result?.model === model ? result : null);
+	let active = false;
+
+	function applyConfiguration(value: VertexConnectionStatus) {
+		if (!active) return;
+		configuration = value;
+		onconfiguration(!!value.projectId);
+	}
 
 	onMount(() => {
-		void db.getVertexConnection(connectionId).then(value => { configuration = value; })
+		active = true;
+		void db.getVertexConnection(connectionId).then(applyConfiguration)
 			.catch(error => { actionError = error instanceof Error ? error.message : 'Could not load the Vertex connection.'; })
 			.finally(() => { busy = false; });
+		return () => { active = false; };
 	});
 
 	async function updateConfiguration(update: () => Promise<VertexConnectionStatus>) {
@@ -26,7 +37,7 @@
 		busy = true;
 		actionError = '';
 		result = null;
-		try { configuration = await update(); }
+		try { applyConfiguration(await update()); }
 		catch (error) { actionError = error instanceof Error ? error.message : 'Could not save the Vertex connection.'; }
 		finally { busy = false; }
 	}

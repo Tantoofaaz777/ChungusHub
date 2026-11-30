@@ -158,6 +158,7 @@ class LLMService {
 	}
 
 	getCachedModel(id: string, connectionId: string): ModelInfo | undefined {
+		if (connectionStore.get(connectionId)?.provider === 'vertexai') return undefined;
 		return this.modelsCache[connectionId]?.find((m) => m.id === id);
 	}
 
@@ -169,8 +170,10 @@ class LLMService {
 		};
 		if (data.error) throw new Error(data.error);
 		const list = data.models ?? [];
-		this.modelsCache[connectionId] = list;
-		this.resolvedBaseUrls[connectionId] = data.baseUrl ?? null;
+		if (provider !== 'vertexai') {
+			this.modelsCache[connectionId] = list;
+			this.resolvedBaseUrls[connectionId] = data.baseUrl ?? null;
+		}
 		return list;
 	}
 
@@ -185,7 +188,8 @@ class LLMService {
 
 	/** Cache a connection's model list if we haven't already (for capability-aware params). */
 	async ensureModelsLoaded(connectionId: string, provider: ProviderName): Promise<void> {
-		if (this.modelsCache[connectionId]) return;
+		// Vertex's catalog supplies IDs for the picker. It carries no generation capabilities.
+		if (provider === 'vertexai' || this.modelsCache[connectionId]) return;
 		try {
 			await this.fetchAvailableModels(connectionId, provider);
 		} catch (error) {
@@ -248,7 +252,8 @@ class LLMService {
 	 */
 	getGenerationParams(conn: Connection, model: string): Record<string, string | number> {
 		const meta = this.meta[conn.provider];
-		const policy = resolveParamPolicy(meta?.paramPolicy ?? 'base-only', conn.samplingParams);
+		const disabled = conn.provider === 'vertexai' ? conn.disabledSamplingParams : undefined;
+		const policy = resolveParamPolicy(meta?.paramPolicy ?? 'base-only', conn.samplingParams, disabled);
 		return buildGenerationParams(conn.generation, this.getCachedModel(model, conn.id), policy, model, meta?.serviceTier ?? false);
 	}
 

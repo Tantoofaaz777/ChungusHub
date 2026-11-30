@@ -1024,7 +1024,7 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 		if (!isProvider(provider)) return json({ error: 'Unknown provider' }, 400);
 		if (!connectionId) return json({ error: 'No connection specified' }, 400);
 		try {
-			const models = await fetchAvailableModels(connectionId, provider);
+			const models = await fetchAvailableModels(connectionId, provider, req.signal);
 			return json({ models, baseUrl: resolvedBaseUrl(connectionId, provider) });
 		} catch (e) {
 			return json({ error: e instanceof Error ? e.message : String(e) }, 502);

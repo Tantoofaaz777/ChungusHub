@@ -77,14 +77,17 @@ export function declaredSamplingParams(declared: string[], generation: Pick<Gene
 
 /**
  * Collapse a provider's declared policy into one the visibility helpers and param
- * builders can consume. Everything but 'declared' passes through untouched; for
+ * builders can consume. For
  * 'declared' (BYO OpenAI-compatible endpoints) the connection's own declaration
  * IS the allow-list, because the person who stood the endpoint up is the only
  * source of truth about what it accepts. An empty declaration therefore behaves
  * exactly like 'base-only': no branch needed, the allow-list code already does it.
+ * A known provider's allow-list can also be narrowed to omit optional fields.
  */
-export function resolveParamPolicy(policy: ParamPolicy, declared: string[]): ResolvedParamPolicy {
-	return policy === 'declared' ? declared : policy;
+export function resolveParamPolicy(policy: ParamPolicy, declared: string[], disabled?: string[]): ResolvedParamPolicy {
+	if (policy === 'declared') return declared;
+	if (Array.isArray(policy) && disabled?.length) return policy.filter(key => !disabled.includes(key));
+	return policy;
 }
 
 /**

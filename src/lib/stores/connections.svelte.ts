@@ -104,6 +104,9 @@ function normalizeConnection(raw: Partial<Connection> | null): Connection | null
 				: DEFAULT_PROMPT_PLACEHOLDER,
 		routing: raw.routing ?? null,
 		samplingParams: normalizeSamplingParams(raw.samplingParams),
+		disabledSamplingParams: provider === 'vertexai'
+			? normalizeSamplingParams(raw.disabledSamplingParams).filter(key => key !== 'temperature')
+			: undefined,
 		reasoningDialect: dialect,
 		generation: {
 			...DEFAULT_GENERATION_SETTINGS, ...(raw.generation ?? {}),

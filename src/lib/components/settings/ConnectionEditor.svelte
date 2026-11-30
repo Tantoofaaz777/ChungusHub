@@ -83,6 +83,7 @@
 	let account = $state<ProviderAccount | null>(null);
 	let models = $state<ModelInfo[]>([]);
 	let loadingModels = $state(false);
+	let vertexCatalogError = $state('');
 	let switchingProvider = $state(false);
 
 	let bindTimer: ReturnType<typeof setTimeout> | null = null;
@@ -120,15 +121,20 @@
 		conn ? POST_PROCESSING_OPTIONS.find((o) => o.value === conn.postProcessing)!.hint : undefined
 	);
 
-	const modelInfo = $derived(models.find((m) => m.id === conn?.model));
+	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '') : conn?.model ?? '');
+	const modelInfo = $derived(models.find((m) => m.id === pickerModel));
 	const maxTokensCeiling = $derived(modelInfo?.maxCompletionTokens);
 
-	// A BYO endpoint's accepted params are unknowable from here, so that provider's
-	// policy is 'declared' and the connection carries its owner's own list. Every
-	// other provider's real policy is known and passes through untouched.
-	const declaresParams = $derived(meta?.paramPolicy === 'declared');
-	const declared = $derived(declaredSamplingParams(conn?.samplingParams ?? [], gen));
-	const samplingPolicy = $derived(resolveParamPolicy(meta?.paramPolicy ?? 'base-only', declared));
+	const providerSamplingPolicy = $derived(meta?.paramPolicy ?? 'base-only');
+	const declaresParams = $derived(providerSamplingPolicy === 'declared');
+	const vertexSampling = $derived(conn?.provider === 'vertexai');
+	const samplingPolicy = $derived(resolveParamPolicy(providerSamplingPolicy, conn?.samplingParams ?? [],
+		vertexSampling ? conn?.disabledSamplingParams : undefined));
+	const samplingOptions = $derived(vertexSampling && Array.isArray(providerSamplingPolicy)
+		? DECLARABLE_PARAMS.filter(p => providerSamplingPolicy.includes(p.key))
+		: DECLARABLE_PARAMS);
+	const selectedSampling = $derived(declaredSamplingParams(
+		vertexSampling && Array.isArray(samplingPolicy) ? samplingPolicy : conn?.samplingParams ?? [], gen));
 
 	// The numeric fields mirror exactly what this connection sends ("visible === sent").
 	const temperatureSupported = $derived(sliderVisible(SAMPLING_SLIDERS[0], modelInfo, samplingPolicy));
@@ -233,6 +239,7 @@
 			model: '',
 			routing: null,
 			samplingParams: [],
+			disabledSamplingParams: undefined,
 			reasoningDialect: 'none'
 		});
 		apiKey = '';
@@ -243,8 +250,26 @@
 		models = [];
 		resolvedBaseUrl = null;
 		loadingModels = false;
+		vertexCatalogError = '';
 		apiNotFound = false;
 		await connect();
+	}
+
+	async function refreshVertexModels(configured: boolean) {
+		if (conn?.provider !== 'vertexai') return;
+		const seq = ++connectSeq;
+		models = [];
+		vertexCatalogError = '';
+		loadingModels = configured;
+		if (!configured) return;
+		try {
+			const list = await llmService.fetchAvailableModels(id, 'vertexai');
+			if (seq === connectSeq) models = list;
+		} catch (error) {
+			if (seq === connectSeq) vertexCatalogError = error instanceof Error ? error.message : 'Could not load the Vertex AI model catalog.';
+		} finally {
+			if (seq === connectSeq) loadingModels = false;
+		}
 	}
 
 	/**
@@ -376,24 +401,21 @@
 		connectionStore.update(id, { generation: { ...conn.generation, [key]: value } });
 	}
 
-	/** Flip one declared param, keeping the stored list in card order. */
-	function toggleDeclared(key: string): void {
-		if (!conn) return;
-		const on = new Set(declared);
-		if (on.has(key)) on.delete(key);
-		else on.add(key);
-		setDeclared(DECLARABLE_PARAMS.filter(p => on.has(p.key)).map(p => p.key));
+	function toggleSampling(key: string): void {
+		const params = selectedSampling.includes(key)
+			? selectedSampling.filter(param => param !== key)
+			: [...selectedSampling, key];
+		setSelectedSampling(params);
 	}
 
-	function declareAll(on: boolean): void {
-		setDeclared(on ? DECLARABLE_PARAMS.map(p => p.key) : []);
-	}
-
-	function setDeclared(params: string[]): void {
+	function setSelectedSampling(params: string[]): void {
 		if (!conn) return;
+		const chosen = samplingOptions.filter(p => params.includes(p.key)).map(p => p.key);
 		connectionStore.update(id, {
-			samplingParams: params,
-			generation: { ...conn.generation, sendTemperature: params.includes('temperature') }
+			...(vertexSampling
+				? { disabledSamplingParams: samplingOptions.filter(p => p.key !== 'temperature' && !chosen.includes(p.key)).map(p => p.key) }
+				: { samplingParams: chosen }),
+			generation: { ...conn.generation, sendTemperature: chosen.includes('temperature') }
 		});
 	}
 
@@ -450,7 +472,7 @@
 			credentialFields={conn.provider === 'vertexai' ? vertexFields : undefined}
 		/>
 		{#snippet vertexFields()}
-			<VertexConnectionFields connectionId={id} model={conn?.model ?? ''} />
+			<VertexConnectionFields connectionId={id} model={conn?.model ?? ''} onconfiguration={refreshVertexModels} />
 		{/snippet}
 
 		<!-- Model -->
@@ -462,7 +484,7 @@
 
 			<ModelPicker
 				{models}
-				value={conn.model}
+				value={pickerModel}
 				loading={loadingModels}
 				{emptyHint}
 				{routedModels}
@@ -470,10 +492,15 @@
 				onConfigureRouting={meta.routing ? openRouting : undefined}
 			/>
 
+			{#if conn.provider === 'vertexai' && vertexCatalogError}
+				<p class="mode-hint warn" role="status">{vertexCatalogError} You can enter a model ID manually.</p>
+				<button type="button" class="field-action self-start" onclick={() => refreshVertexModels(true)}>Retry model list</button>
+			{/if}
+
 			<!-- Only worth saying when a list exists to contradict it: with no list at all
 			     (a server that serves no /models) there is nothing this could mean. -->
 			{#if conn.model && models.length > 0 && !modelInfo}
-				<p class="mode-hint">Not in the loaded model list. Sent exactly as typed.</p>
+				<p class="mode-hint">{conn.provider === 'vertexai' ? 'Using a custom model ID.' : 'Not in the loaded model list. Sent exactly as typed.'}</p>
 			{/if}
 
 			{#if modelInfo}
@@ -811,37 +838,37 @@
 			</div>
 
 			<div class="card-body">
-				{#if declaresParams}
-					<!-- BYO endpoints: nothing on our side can know what the endpoint takes,
-					     so its owner declares it and the fields below follow that exactly. -->
+				{#if declaresParams || vertexSampling}
 					<div class="declare">
 						<div class="declare-head">
-							<span class="section-label">Accepted by this endpoint</span>
+							<span class="section-label">{vertexSampling ? 'Send with requests' : 'Accepted by this endpoint'}</span>
 							<InfoTip
-								text="Turn on the parameters your endpoint accepts. Turn off a parameter to omit it from requests."
+								text={vertexSampling
+									? 'Turn off a parameter to omit its built-in value from requests. Turning it back on restores your value.'
+									: 'Turn on the parameters your endpoint accepts. Turn off a parameter to omit it from requests.'}
 							/>
 							<div class="declare-actions">
-								<button type="button" class="micro-btn" onclick={() => declareAll(true)}>all</button>
+								<button type="button" class="micro-btn" onclick={() => setSelectedSampling(samplingOptions.map(p => p.key))}>all</button>
 								<span class="micro-sep" aria-hidden="true"></span>
-								<button type="button" class="micro-btn" onclick={() => declareAll(false)}>none</button>
+								<button type="button" class="micro-btn" onclick={() => setSelectedSampling([])}>none</button>
 							</div>
 						</div>
 						<div class="chips">
-							{#each DECLARABLE_PARAMS as p (p.key)}
+							{#each samplingOptions as p (p.key)}
 								<button
 									type="button"
 									class="chip"
-									class:is-active-tint={declared.includes(p.key)}
-									aria-pressed={declared.includes(p.key)}
+									class:is-active-tint={selectedSampling.includes(p.key)}
+									aria-pressed={selectedSampling.includes(p.key)}
 									title={`${p.label}: ${p.info}`}
-									onclick={() => toggleDeclared(p.key)}
+									onclick={() => toggleSampling(p.key)}
 								>
 									{p.key}
 								</button>
 							{/each}
 						</div>
-						{#if declared.length === 0}
-							<p class="declare-hint">No sampling parameters selected. The model uses its own defaults.</p>
+						{#if selectedSampling.length === 0}
+						<p class="declare-hint">{vertexSampling ? 'No built-in sampling parameters selected.' : 'No sampling parameters selected. The model uses its own defaults.'}</p>
 						{/if}
 					</div>
 				{:else if temperatureSupported}

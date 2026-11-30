@@ -32,9 +32,11 @@ Temperature uses a per-connection parameter pill, included in **Accepted by this
 
 ## Google Vertex AI
 
-Choose **Google Vertex AI** in Connections, upload a service account JSON for a project with the Vertex AI API enabled, select a location, and enter a Gemini model ID. The location defaults to `global`. A connection can use either `gemini-…` or `google/gemini-…` as the model ID. **Test connection** sends a small inference request to that model in the selected location. Custom Body uses the OpenAI-compatible request format, including Gemini extensions under `extra_body.google`.
+Choose **Google Vertex AI** in Connections, upload a service account JSON for a project with the Vertex AI API enabled, and select a location. The location defaults to `global`. The picker fetches Gemini IDs from the Model Garden publisher catalog when the editor opens or the credential or location changes. A connection can also use a manually entered `gemini-…` or `google/gemini-…` model ID. **Test connection** sends a small inference request to the chosen model and checks access in the selected location. Custom Body uses the OpenAI-compatible request format, including Gemini extensions under `extra_body.google`.
 
 The server encrypts the service account credentials and uses them to obtain short-lived Google access tokens. The client reads back the project ID, location and credential status. The encryption key lives beside the database in `vertex-credentials.key`, outside portable backups. After moving to an installation with a different encryption key, upload the service account JSON again.
+
+The **Send with requests** pills in Sampling Parameters control which built-in fields the connection sends. Disabling a pill keeps its saved numeric value. **None** omits all built-in sampling fields, while the response token budget and explicit Custom Body fields still apply.
 
 ## Before touching this
 
