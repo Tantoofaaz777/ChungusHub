@@ -44,6 +44,21 @@ test('a general-settings reload cannot undo a newly saved chat preference', asyn
 	expect(store.settings.doubleClickToEdit).toBe(true);
 });
 
+test('message sending keeps automatic replies for old settings and persists the opt-in', async () => {
+	const store = instantiate(generalSettingsStore);
+	const legacy = store.syncReload();
+	reads.shift()!.resolve(JSON.stringify({ saveDrafts: true }));
+	await legacy;
+	expect(store.settings.sendWithoutReply).toBe(false);
+	store.setSendWithoutReply(true);
+	await settle();
+	expect(writes).toEqual(['generalSettings']);
+	const saved = store.syncReload();
+	reads.shift()!.resolve(JSON.stringify({ sendWithoutReply: true }));
+	await saved;
+	expect(store.settings.sendWithoutReply).toBe(true);
+});
+
 test('an active-persona reload cannot restore the previous selection after a save', async () => {
 	const store = instantiate(personaStore); store.activeId = 'old';
 	const read = store.syncReload(); store.setActive('new'); await settle();

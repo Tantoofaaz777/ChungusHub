@@ -141,6 +141,8 @@ eligible for the boot sweep.
 
 ## Draft cleanup across devices
 
+Settings → General → Message Sending has an opt-in to send without generating a reply. The composer commits the user turn and its attachments through the same append path, then releases the draft. There is no prompt review or model request for that send. Queued steering stays available for the next generation, and Generate Reply on the latest user message can start it manually.
+
 Schema migration 53 adds an opaque `chat_drafts.revision` without rewriting saved text.
 Every upsert returns a new revision, even for equal content or equal timestamps. Cleanup
 requires the expected revision and atomically returns the surviving draft when it no longer

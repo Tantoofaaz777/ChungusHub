@@ -64,6 +64,21 @@
 </script>
 
 <div class="general">
+	<section class="card" data-setting="message-sending">
+		<div class="card-head">
+			<span class="card-title">Message Sending</span>
+			<InfoTip text="Use Generate Reply on your latest message whenever you want the AI to respond." />
+		</div>
+		<div class="toggle-row" use:toggleRow>
+			<span class="slider-label">Send without generating a reply</span>
+			<Toggle
+				checked={generalSettingsStore.sendWithoutReply}
+				onchange={(enabled) => generalSettingsStore.setSendWithoutReply(enabled)}
+				label="Send without generating a reply"
+			/>
+		</div>
+	</section>
+
 	<section class="card" data-setting="message-drafts">
 		<div class="card-head">
 			<span class="card-title">Message Drafts</span>

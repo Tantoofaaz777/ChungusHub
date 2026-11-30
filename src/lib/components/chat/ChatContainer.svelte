@@ -10,6 +10,7 @@
 	import InputArea from './InputArea.svelte';
 	import PortraitViewer from './PortraitViewer.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
+	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
@@ -55,7 +56,7 @@
 
 	function handleSendMessage(content: string, attachments?: MessageAttachment[], onCommit?: () => void) {
 		if (!chatState) return;
-		messageStore.sendMessage(content, attachments, onCommit);
+		messageStore.sendMessage(content, attachments, onCommit, { generateReply: !generalSettingsStore.sendWithoutReply });
 	}
 
 	function handleCancelGeneration() {

@@ -7,6 +7,7 @@ export type InputHistoryScope = 'global' | 'chat';
 export type TranscriptLoadMode = 'scroll' | 'button';
 
 interface GeneralSettings {
+	sendWithoutReply: boolean;
 	saveDrafts: boolean;
 	inputHistory: boolean;
 	/** What ↑/↓ recalls: everything ever sent, or only the current chat's inputs. */
@@ -46,6 +47,7 @@ const HISTORY_LIMIT_MIN = 10;
 const HISTORY_LIMIT_MAX = 1000;
 
 const DEFAULT_SETTINGS: GeneralSettings = {
+	sendWithoutReply: false,
 	saveDrafts: true,
 	inputHistory: true,
 	inputHistoryScope: 'global',
@@ -76,6 +78,7 @@ function clampPageSize(value: number): number {
 function normalize(raw: Partial<GeneralSettings> | null): GeneralSettings {
 	return {
 		...normalizeReasoningRetention(raw),
+		sendWithoutReply: typeof raw?.sendWithoutReply === 'boolean' ? raw.sendWithoutReply : DEFAULT_SETTINGS.sendWithoutReply,
 		saveDrafts: typeof raw?.saveDrafts === 'boolean' ? raw.saveDrafts : DEFAULT_SETTINGS.saveDrafts,
 		inputHistory:
 			typeof raw?.inputHistory === 'boolean' ? raw.inputHistory : DEFAULT_SETTINGS.inputHistory,
@@ -123,6 +126,7 @@ function normalize(raw: Partial<GeneralSettings> | null): GeneralSettings {
 class GeneralSettingsStore {
 	settings = $state<GeneralSettings>({ ...DEFAULT_SETTINGS });
 
+	sendWithoutReply = $derived(this.settings.sendWithoutReply);
 	saveDrafts = $derived(this.settings.saveDrafts);
 	inputHistory = $derived(this.settings.inputHistory);
 	inputHistoryScope = $derived(this.settings.inputHistoryScope);
@@ -144,6 +148,11 @@ class GeneralSettingsStore {
 
 	async syncReload(): Promise<void> {
 		await reloadSettings([SETTINGS_KEY], () => readSetting<Partial<GeneralSettings> | null>(SETTINGS_KEY, null), raw => { this.settings = normalize(raw); });
+	}
+
+	setSendWithoutReply(enabled: boolean): void {
+		this.settings.sendWithoutReply = enabled;
+		this.persist();
 	}
 
 	setSaveDrafts(enabled: boolean): void {

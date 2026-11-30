@@ -95,12 +95,14 @@ class MessageStore {
 	}
 
 	/**
-	 * Send a draft as a user turn, or generate from steering when the composer is empty.
+	 * Send a draft as a user turn, with optional reply generation. With generation enabled,
+	 * an empty composer can also send an assistant-only request using steering.
 	 *
 	 * `onCommit` releases the draft only after its turn is persisted. Prompt cancellation,
 	 * context conflicts and failed writes keep both text and attachments in the composer.
 	 */
-	async sendMessage(content: string, attachments?: MessageAttachment[], onCommit?: () => void): Promise<void> {
+	async sendMessage(content: string, attachments?: MessageAttachment[], onCommit?: () => void,
+		{ generateReply = true }: { generateReply?: boolean } = {}): Promise<void> {
 		if (this.warnIfPersonaPending()) return;
 		if (this.isProcessing) return;
 		this.isProcessing = true;
@@ -110,6 +112,7 @@ class MessageStore {
 			if (!state) throw new Error('No active chat');
 
 			if (!content.trim() && !attachments?.length) {
+				if (!generateReply) return;
 				const parentId = state.chat.activeLeafId;
 				const placement = state.chat.conversationVersion === 2
 					? await db.getConversationPlacement(state.chat.id, 'append') : undefined;
@@ -139,17 +142,18 @@ class MessageStore {
 			const personaVersionId = chatPersonaVersionClaim(state.chat);
 
 			const appendContext = state.chat.conversationVersion === 2 ? await db.getConversationPlacement(state.chat.id, 'append') : null;
-			const path = state.chat.activeLeafId
-				? findActivePath(await chatStore.freshMessages(state.chat.id), state.chat.activeLeafId)
-				: [];
-			const prompt = await this.prepare('send', {
-				chatId: state.chat.id,
-				chatMessages: [...path, draftTurn],
-				lorebookTrigger: 'normal'
-			});
-			// Cancelled at the review: nothing has been written, and the composer still holds
-			// the draft because `onCommit` was never called.
-			if (!prompt) return;
+			let prompt: BuiltPrompt | null = null;
+			if (generateReply) {
+				const path = state.chat.activeLeafId
+					? findActivePath(await chatStore.freshMessages(state.chat.id), state.chat.activeLeafId)
+					: [];
+				prompt = await this.prepare('send', {
+					chatId: state.chat.id,
+					chatMessages: [...path, draftTurn],
+					lorebookTrigger: 'normal'
+				});
+				if (!prompt) return;
+			}
 
 			// The active leaf usually has no children, but after a cancelled "alternate"
 			// regenerate it can, so never collide with an existing sibling index. Claimed at
@@ -178,12 +182,11 @@ class MessageStore {
 
 			await chatStore.refreshChat(state.chat.id);
 
-			// Generate LLM response from the prompt the review released.
-			await this.generateResponse(state.chat.id, userMessage.id, prompt,
+			if (prompt) await this.generateResponse(state.chat.id, userMessage.id, prompt,
 				responseContext ? { expectedLeafId: userMessage.id, conversationPlacement: responseContext } : undefined);
 		} catch (error) {
 			if (error instanceof Error && error.name !== 'AbortError') {
-				toastStore.failed('generate the reply', error);
+				toastStore.failed(generateReply ? 'generate the reply' : 'send the message', error);
 			}
 		} finally {
 			this.isProcessing = false;

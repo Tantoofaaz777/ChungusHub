@@ -185,7 +185,8 @@
 	let steeringTarget = $derived(steeringTargetForChat(chatStore.activeChat));
 	let activeSteering = $derived(steeringStore.activeFor(steeringTarget));
 	let steeringActive = $derived(activeSteering.length > 0);
-	let canSendSteering = $derived(featurePromptsStore.steeringEnabled && !!chatStore.activeChatId && steeringActive);
+	let sendWithoutReply = $derived(generalSettingsStore.sendWithoutReply);
+	let canSendSteering = $derived(!sendWithoutReply && featurePromptsStore.steeringEnabled && !!chatStore.activeChatId && steeringActive);
 	let steeringTitle = $derived.by(() => {
 		if (activeSteering.length === 0) return 'Steering: guide the next reply';
 		const first = noteLabel(activeSteering[0]);
@@ -943,8 +944,8 @@
 						       disabled:opacity-30 disabled:cursor-not-allowed
 						       transition-all duration-150"
 						style="box-shadow: var(--shadow-sm);"
-							aria-label={commandOpen ? 'Run command' : 'Send message'}
-							title={commandOpen ? 'Run command' : 'Send'}
+							aria-label={commandOpen ? 'Run command' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
+							title={commandOpen ? 'Run command' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
 						>
 							<Icon name="arrowRight" class="w-4 h-4" strokeWidth={2.5} />
 						</button>

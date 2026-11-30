@@ -118,11 +118,11 @@ test('cancelling review or leaving the chat cannot dispatch a continuation', asy
 	expect(validated).toEqual([]); expect(sent).toEqual([]);
 });
 
-test('a send rejected by context conflict keeps its draft and attachments unreleased', async () => {
+test.each([true, false])('a rejected send keeps its draft and attachments with generateReply=%s', async generateReply => {
 	chat.currentChatState.chat.conversationVersion = 2;
 	let released = 0;
 	const images = [{ kind: 'image' as const, path: 'images/chat/draft.png' }];
-	const work = messageStore.sendMessage('Draft', images, () => { released++; });
+	const work = messageStore.sendMessage('Draft', images, () => { released++; }, { generateReply });
 	await settle(); review.resolve(built.messages); await settle();
 	expect(appends).toHaveLength(1); expect(appends[0][0].attachments).toEqual(images);
 	expect(released).toBe(0);
@@ -137,6 +137,31 @@ test('a successful send releases the draft exactly once after its insert succeed
 	await settle(); review.resolve(built.messages); await settle(); expect(released).toBe(0);
 	appendWrite.resolve({ expectedLeafId: 'new-turn' }); generated.resolve(completion); await work;
 	expect(released).toBe(1); expect(errors).toEqual([]);
+});
+
+test('sending without a reply appends an image-only user turn and releases it after persistence', async () => {
+	chat.currentChatState.chat.conversationVersion = 2;
+	const images = [{ kind: 'image' as const, path: 'images/chat/draft.png' }];
+	let released = 0;
+	const work = messageStore.sendMessage('', images, () => { released++; }, { generateReply: false });
+	await settle();
+	expect(appends).toHaveLength(1);
+	expect(appends[0][0]).toMatchObject({ parentId: 'reply', role: 'user', content: '', attachments: images });
+	expect(released).toBe(0);
+	appendWrite.resolve({ expectedLeafId: 'new-turn' }); await work;
+	expect(released).toBe(1);
+	expect([builds, starts, spent]).toEqual([0, 0, 0]);
+	expect(sent).toEqual([]);
+	expect(errors).toEqual([]);
+});
+
+test('sending without a reply skips empty sends even when steering is enabled', async () => {
+	let released = 0;
+	await messageStore.sendMessage(' \n ', undefined, () => { released++; }, { generateReply: false });
+	expect(released).toBe(0);
+	expect(builds).toBe(0);
+	expect(sent).toEqual([]);
+	expect(appends).toEqual([]);
 });
 
 test.each([1, 2])('steering-only send appends a reply without a user turn in conversation v%i', async version => {
