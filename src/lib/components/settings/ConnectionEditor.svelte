@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import PillRow from '#lib/components/ui/PillRow.svelte';
@@ -96,6 +96,9 @@
 		connectionStore.update(id, { customBody: customBodyParsed.value });
 		customBodyDraft = null;
 	}
+
+	// Android Back can remove the editor while the field still has focus.
+	onDestroy(commitCustomBody);
 
 	function clearCustomBody() {
 		connectionStore.update(id, { customBody: undefined });
