@@ -1,0 +1,100 @@
+import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test';
+import { generateKeyPairSync, verify } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { callDbMethod, serverDb } from '../db';
+import { complete, fetchAvailableModels, validateCredentials } from './registry';
+import { VERTEX_TOKEN_URL } from '../vertex-credentials';
+
+const previousDir = process.env.CHUNGUS_DATA_DIR;
+const directory = mkdtempSync(join(tmpdir(), 'chungus-vertex-test-'));
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const json = JSON.stringify({
+	type: 'service_account', project_id: 'vertex-test-project', client_email: 'vertex@example.invalid',
+	private_key: privateKey.export({ format: 'pem', type: 'pkcs8' }).toString(), token_uri: VERTEX_TOKEN_URL
+});
+
+beforeAll(() => {
+	serverDb.closeForTests();
+	process.env.CHUNGUS_DATA_DIR = directory;
+});
+afterAll(() => {
+	serverDb.closeForTests();
+	if (previousDir === undefined) delete process.env.CHUNGUS_DATA_DIR;
+	else process.env.CHUNGUS_DATA_DIR = previousDir;
+	rmSync(directory, { recursive: true, force: true });
+});
+
+test('Vertex settings expose metadata only and preserve the region during key replacement and copying', () => {
+	expect(callDbMethod('setVertexConnection', ['original', { location: 'europe-west4' }]))
+		.toEqual({ location: 'europe-west4', projectId: null });
+	const status = { location: 'europe-west4', projectId: 'vertex-test-project' };
+	expect(callDbMethod('setVertexConnection', ['original', { serviceAccountJson: json }])).toEqual(status);
+	expect(callDbMethod('getVertexConnection', ['original'])).toEqual(status);
+	expect(callDbMethod('getConnectionCredentials', ['original'])).toEqual({ provider: 'vertexai', apiKey: '', baseUrl: null });
+	expect(() => callDbMethod('vertexCredential', ['original'])).toThrow('Unknown db method');
+	expect(() => callDbMethod('setConnectionCredentials', ['original', 'vertexai', json])).toThrow('service account upload');
+	const sealed = serverDb.vertexCredential('original').sealed;
+	expect(sealed).toStartWith('v1.');
+	expect(sealed).not.toContain('PRIVATE KEY');
+	expect(() => serverDb.setVertexConnection('original', { location: 'unknown-region' })).toThrow('supported Vertex region');
+	expect(() => serverDb.setVertexConnection('original', {
+		serviceAccountJson: JSON.stringify({ ...JSON.parse(json), token_uri: 'https://example.invalid/token' })
+	})).toThrow('Google service account key');
+	expect(serverDb.vertexCredential('original').sealed).toBe(sealed);
+	serverDb.copyConnectionCredentials('original', 'copy');
+	serverDb.deleteConnectionCredentials('original');
+	expect(serverDb.getVertexConnection('copy')).toEqual(status);
+});
+
+test('Vertex uses Google OAuth and merges Custom Body into regional and global completion requests', async () => {
+	serverDb.setVertexConnection('generation', { location: 'europe-west4', serviceAccountJson: json });
+	const calls: { url: string; auth: string | null; body: Record<string, unknown> }[] = [];
+	let refreshes = 0;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		const url = String(input);
+		if (url === VERTEX_TOKEN_URL) {
+			refreshes++;
+			expect(init?.redirect).toBe('error');
+			const [header, claim, signature] = new URLSearchParams(String(init?.body)).get('assertion')!.split('.');
+			expect(JSON.parse(Buffer.from(claim, 'base64url').toString())).toMatchObject({
+				iss: 'vertex@example.invalid', aud: VERTEX_TOKEN_URL, scope: 'https://www.googleapis.com/auth/cloud-platform'
+			});
+			expect(verify('RSA-SHA256', Buffer.from(`${header}.${claim}`), publicKey, Buffer.from(signature, 'base64url'))).toBe(true);
+			return Response.json({ access_token: `test-token-${refreshes}`, expires_in: 3600 });
+		}
+		const body = JSON.parse(String(init?.body));
+		calls.push({ url, auth: new Headers(init?.headers).get('authorization'), body });
+		if (!body.stream) return Response.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] });
+		return new Response('data: {"choices":[{"delta":{"content":"OK"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', {
+			headers: { 'Content-Type': 'text/event-stream' }
+		});
+	});
+	try {
+		const model = 'gemini-3.5-flash';
+		const extra = { extra_body: { google: { thinking_config: { include_thoughts: true } } } };
+		const options = { model, messages: [{ role: 'user' as const, content: 'Hi' }], customBody: extra };
+		let tokens = '';
+		const [tested, streamed] = await Promise.all([
+			validateCredentials('generation', 'vertexai', model),
+			complete('generation', 'vertexai', { ...options, onToken: token => { tokens += token; } })
+		]);
+		expect(tested).toBe(true);
+		expect(streamed.content).toBe('OK');
+		expect(tokens).toBe('OK');
+		expect(refreshes).toBe(1);
+		expect(calls.find(call => call.body.stream)?.body).toMatchObject({ model: `google/${model}`, stream: true, ...extra });
+		expect(calls.every(call => call.auth === 'Bearer test-token-1')).toBe(true);
+		expect(calls[0].url).toBe('https://europe-west4-aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/europe-west4/endpoints/openapi/chat/completions');
+		expect(await fetchAvailableModels('generation', 'vertexai')).toEqual([]);
+
+		serverDb.setVertexConnection('generation', { location: 'global', serviceAccountJson: json });
+		expect((await complete('generation', 'vertexai', { ...options, model: `google/${model}` })).content).toBe('OK');
+		expect(refreshes).toBe(2);
+		expect(calls.at(-1)).toMatchObject({
+			url: 'https://aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/global/endpoints/openapi/chat/completions',
+			auth: 'Bearer test-token-2', body: { model: `google/${model}`, stream: false, ...extra }
+		});
+	} finally { network.mockRestore(); }
+});

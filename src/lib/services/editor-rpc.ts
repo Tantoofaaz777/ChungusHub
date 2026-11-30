@@ -4,11 +4,14 @@ const WRITES: Record<string, string> = {
 	insertCharacterVersion: 'library', renameCharacterVersion: 'library', deleteCharacterVersion: 'library',
 	insertLorebook: 'lorebooks', updateLorebook: 'lorebooks', deleteLorebook: 'lorebooks',
 	insertSteeringNote: 'steering', updateSteeringNote: 'steering', deleteSteeringNote: 'steering',
+	setConnectionCredentials: 'credentials', setVertexConnection: 'credentials',
+	deleteConnectionCredentials: 'credentials', copyConnectionCredentials: 'credentials',
 	addInputHistory: 'history', clearInputHistory: 'history'
 };
 const READS: Record<string, string> = {
 	getAllLibraryEntries: 'library', getLibraryEntry: 'library', getAllCharacterVersions: 'library', getCharacterVersion: 'library',
-	getAllLorebooks: 'lorebooks', getLorebook: 'lorebooks', getAllSteeringNotes: 'steering', getInputHistory: 'history'
+	getAllLorebooks: 'lorebooks', getLorebook: 'lorebooks', getAllSteeringNotes: 'steering', getInputHistory: 'history',
+	getVertexConnection: 'credentials'
 };
 
 export class EditorRpc {

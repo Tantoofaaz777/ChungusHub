@@ -10,6 +10,7 @@ import { chutes } from './chutes';
 import { deepseek } from './deepseek';
 import { electronhub } from './electronhub';
 import { googleaistudio } from './googleaistudio';
+import { vertexai } from './vertexai';
 import { mistral } from './mistral';
 import { moonshot } from './moonshot';
 import { nanogpt } from './nanogpt';
@@ -26,6 +27,7 @@ export const PROVIDER_PROFILES: ProviderProfile[] = [
 	deepseek,
 	electronhub,
 	googleaistudio,
+	vertexai,
 	mistral,
 	moonshot,
 	nanogpt,

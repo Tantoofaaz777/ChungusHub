@@ -1,0 +1,105 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Select from '#lib/components/ui/Select.svelte';
+	import { db } from '#lib/services/database.ts';
+	import { llmService } from '#lib/services/llm/provider.ts';
+	import { DEFAULT_VERTEX_LOCATION, isVertexLocation, MAX_VERTEX_CREDENTIAL_BYTES, VERTEX_LOCATIONS, type VertexConnectionStatus } from '#shared/vertex.ts';
+
+	let { connectionId, model }: { connectionId: string; model: string } = $props();
+	const fieldId = $props.id();
+	let picker: HTMLInputElement;
+	let configuration = $state<VertexConnectionStatus>({ location: DEFAULT_VERTEX_LOCATION, projectId: null });
+	let busy = $state(true);
+	let actionError = $state('');
+	let result = $state<{ model: string; error?: string } | null>(null);
+	let visibleResult = $derived(result?.model === model ? result : null);
+
+	onMount(() => {
+		void db.getVertexConnection(connectionId).then(value => { configuration = value; })
+			.catch(error => { actionError = error instanceof Error ? error.message : 'Could not load the Vertex connection.'; })
+			.finally(() => { busy = false; });
+	});
+
+	async function updateConfiguration(update: () => Promise<VertexConnectionStatus>) {
+		if (busy) return;
+		busy = true;
+		actionError = '';
+		result = null;
+		try { configuration = await update(); }
+		catch (error) { actionError = error instanceof Error ? error.message : 'Could not save the Vertex connection.'; }
+		finally { busy = false; }
+	}
+
+	function upload(event: Event & { currentTarget: HTMLInputElement }) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = '';
+		if (!file) return;
+		void updateConfiguration(async () => {
+			if (file.size > MAX_VERTEX_CREDENTIAL_BYTES) throw new Error('Choose a Google service account JSON file up to 64 KiB.');
+			return db.setVertexConnection(connectionId, { serviceAccountJson: await file.text() });
+		});
+	}
+
+	function changeLocation(event: Event & { currentTarget: HTMLSelectElement }) {
+		const location = event.currentTarget.value;
+		if (isVertexLocation(location)) void updateConfiguration(() => db.setVertexConnection(connectionId, { location }));
+		event.currentTarget.value = configuration.location;
+	}
+
+	async function testConnection() {
+		if (busy || !configuration.projectId || !model.trim()) return;
+		const testedModel = model;
+		busy = true;
+		actionError = '';
+		result = null;
+		try {
+			const { valid, error } = await llmService.validateConnection(connectionId, 'vertexai', testedModel);
+			result = { model: testedModel, error: valid ? undefined : error || 'Vertex AI could not generate a test reply.' };
+		} catch (error) {
+			result = { model: testedModel, error: error instanceof Error ? error.message : 'The Vertex connection test failed.' };
+		} finally { busy = false; }
+	}
+</script>
+
+<div class="vertex-connection" data-setting="vertex-credentials">
+	<div class="vertex-field">
+		<span class="vertex-label">Service account JSON</span>
+		<input type="file" class="sr-only" tabindex="-1" aria-label="Vertex service account JSON"
+			accept=".json,application/json" bind:this={picker} onchange={upload} disabled={busy} />
+		<div class="vertex-row">
+			<Button variant="secondary" size="sm" disabled={busy} onclick={() => picker.click()}>
+				{configuration.projectId ? 'Replace JSON' : 'Upload JSON'}
+			</Button>
+			{#if configuration.projectId}
+				<span class="vertex-status">Credential configured · {configuration.projectId}</span>
+			{/if}
+		</div>
+	</div>
+	<div class="vertex-field">
+		<label class="vertex-label" for={fieldId}>Region</label>
+		<div class="vertex-row">
+			<Select id={fieldId} variant="compact" value={configuration.location} onchange={changeLocation} disabled={busy}>
+				{#each VERTEX_LOCATIONS as location (location)}
+					<option value={location}>{location}</option>
+				{/each}
+			</Select>
+			<Button variant="secondary" size="sm" disabled={busy || !configuration.projectId || !model.trim()} onclick={testConnection}>Test connection</Button>
+		</div>
+	</div>
+	{#if actionError || configuration.error || visibleResult?.error}
+		<p class="vertex-status text-error" role="alert">{actionError || configuration.error || visibleResult?.error}</p>
+	{:else if busy}
+		<p class="vertex-status" role="status">Working…</p>
+	{:else if visibleResult}
+		<p class="vertex-status text-accent" role="status">Connected to the selected model.</p>
+	{/if}
+</div>
+
+<style>
+	.vertex-connection, .vertex-field { display: grid; gap: .45rem; }
+	.vertex-connection { gap: .8rem; font-family: var(--font-ui); }
+	.vertex-label { font-size: .75rem; font-weight: 600; color: var(--color-text-secondary); }
+	.vertex-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+	.vertex-status { font-size: .75rem; overflow-wrap: anywhere; }
+</style>

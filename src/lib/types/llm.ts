@@ -13,6 +13,7 @@ export const PROVIDER_NAMES = [
 	'deepseek',
 	'electronhub',
 	'googleaistudio',
+	'vertexai',
 	'mistral',
 	'moonshot',
 	'nanogpt',

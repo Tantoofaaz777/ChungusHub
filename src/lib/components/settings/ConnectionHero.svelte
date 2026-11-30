@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -29,6 +30,7 @@
 		onKeyChange: (value: string) => void;
 		onBaseUrlChange: (value: string) => void;
 		onRefresh: () => void;
+		credentialFields?: Snippet;
 	}
 
 	let {
@@ -46,7 +48,8 @@
 		onSelectProvider,
 		onKeyChange,
 		onBaseUrlChange,
-		onRefresh
+		onRefresh,
+		credentialFields
 	}: Props = $props();
 
 	let showKey = $state(false);
@@ -172,33 +175,36 @@
 		{/if}
 	{/if}
 
-	<!-- Key field -->
-	<div class="key-row" data-setting="api-key">
-		<div class="key-wrap" class:binding={status === 'binding'}>
-			<Icon name="lock" class="key-icon" strokeWidth={1.75} />
-			<input
-				type={showKey ? 'text' : 'password'}
-				value={apiKey}
-				oninput={(e) => onKeyChange((e.currentTarget as HTMLInputElement).value)}
-				placeholder={meta.requiresApiKey ? `Paste your ${meta.displayName} API key` : 'API key (optional for this server)'}
-				autocomplete="off"
-				data-1p-ignore
-				data-lpignore="true"
-				class="input-base field key-input"
-			/>
-			<button
-				type="button"
-				class="eye-btn"
-				onclick={() => (showKey = !showKey)}
-				aria-label={showKey ? 'Hide API key' : 'Show API key'}
-			>
-				<Icon name={showKey ? 'eyeOff' : 'eye'} class="w-5 h-5" strokeWidth={1.75} />
-			</button>
-			{#if status === 'binding'}
-				<span class="shimmer" aria-hidden="true"></span>
-			{/if}
+	{#if credentialFields}
+		{@render credentialFields()}
+	{:else}
+		<div class="key-row" data-setting="api-key">
+			<div class="key-wrap" class:binding={status === 'binding'}>
+				<Icon name="lock" class="key-icon" strokeWidth={1.75} />
+				<input
+					type={showKey ? 'text' : 'password'}
+					value={apiKey}
+					oninput={(e) => onKeyChange((e.currentTarget as HTMLInputElement).value)}
+					placeholder={meta.requiresApiKey ? `Paste your ${meta.displayName} API key` : 'API key (optional for this server)'}
+					autocomplete="off"
+					data-1p-ignore
+					data-lpignore="true"
+					class="input-base field key-input"
+				/>
+				<button
+					type="button"
+					class="eye-btn"
+					onclick={() => (showKey = !showKey)}
+					aria-label={showKey ? 'Hide API key' : 'Show API key'}
+				>
+					<Icon name={showKey ? 'eyeOff' : 'eye'} class="w-5 h-5" strokeWidth={1.75} />
+				</button>
+				{#if status === 'binding'}
+					<span class="shimmer" aria-hidden="true"></span>
+				{/if}
+			</div>
 		</div>
-	</div>
+	{/if}
 
 	{#if status === 'binding'}
 		<p class="status-line muted"><Icon name="radar" class="w-3.5 h-3.5" strokeWidth={1.75} /> Reading your key…</p>

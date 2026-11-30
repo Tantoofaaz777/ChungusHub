@@ -8,6 +8,7 @@
 	import ModelPicker from './ModelPicker.svelte';
 	import ProviderRoutingPanel from './ProviderRoutingPanel.svelte';
 	import ConnectionHero from './ConnectionHero.svelte';
+	import VertexConnectionFields from './VertexConnectionFields.svelte';
 	import { llmService, computePromptBudget } from '#lib/services/llm/provider.ts';
 	import { connectionStore } from '#lib/stores/connections.svelte.ts';
 	import { db } from '#lib/services/database.ts';
@@ -82,6 +83,7 @@
 	let account = $state<ProviderAccount | null>(null);
 	let models = $state<ModelInfo[]>([]);
 	let loadingModels = $state(false);
+	let switchingProvider = $state(false);
 
 	let bindTimer: ReturnType<typeof setTimeout> | null = null;
 	let connectSeq = 0;
@@ -180,7 +182,7 @@
 	const effortCurrent = $derived(reasoningEffortOptions.includes(gen.reasoningEffort) ? gen.reasoningEffort : 'auto');
 
 	const emptyHint = $derived(
-		connectionError
+		conn?.provider === 'vertexai' ? 'Enter a Gemini model ID.' : connectionError
 			? connectionError
 			: meta?.baseUrlEditable
 				? 'No models. Is the server running with a model loaded?'
@@ -194,8 +196,10 @@
 	});
 
 	async function loadCredentials(): Promise<void> {
-		if (!conn || !meta) return;
+		if (!conn || !meta || conn.provider === 'vertexai') return;
+		const provider = conn.provider;
 		const creds = await db.getConnectionCredentials(id);
+		if (conn?.provider !== provider) return;
 		apiKey = creds?.apiKey ?? '';
 		baseUrl = creds?.baseUrl ?? (meta.baseUrlEditable ? meta.defaultBaseUrl : '');
 		account = null;
@@ -208,12 +212,22 @@
 	}
 
 	async function selectProvider(name: ProviderName): Promise<void> {
-		if (!conn || name === conn.provider) return;
+		if (!conn || name === conn.provider || switchingProvider) return;
 		if (bindTimer) clearTimeout(bindTimer);
+		++connectSeq;
+		switchingProvider = true;
 		const m = PROVIDERS.find((p) => p.name === name);
+		const nextBaseUrl = m?.baseUrlEditable ? m.defaultBaseUrl : '';
+		try {
+			await llmService.setConnectionCredentials(id, name, '', nextBaseUrl || undefined);
+		} catch (error) {
+			status = 'idle';
+			loadingModels = false;
+			connectionError = error instanceof Error ? error.message : 'Could not switch providers.';
+			return;
+		} finally { switchingProvider = false; }
 		// A provider switch is a fresh connection: clear the model + routing + everything the
-		// user declared about the OLD endpoint (accepted params, reasoning dialect), and reset
-		// the credential row to the new provider with no key (the old key was for the old one).
+		// user declared about the old endpoint after the credential reset succeeds.
 		connectionStore.update(id, {
 			provider: name,
 			model: '',
@@ -222,13 +236,14 @@
 			reasoningDialect: 'none'
 		});
 		apiKey = '';
-		baseUrl = m?.baseUrlEditable ? m.defaultBaseUrl : '';
-		await llmService.setConnectionCredentials(id, name, '', baseUrl || undefined);
+		baseUrl = nextBaseUrl;
 		account = null;
 		status = 'idle';
 		connectionError = '';
 		models = [];
 		resolvedBaseUrl = null;
+		loadingModels = false;
+		apiNotFound = false;
 		await connect();
 	}
 
@@ -237,7 +252,7 @@
 	 * guard drops stale results so a fast re-type can't clobber the latest state.
 	 */
 	async function connect(): Promise<void> {
-		if (!conn || !meta) return;
+		if (!conn || !meta || conn.provider === 'vertexai') return;
 		if (meta.requiresApiKey && !apiKey.trim()) {
 			++connectSeq;
 			status = 'idle';
@@ -291,7 +306,7 @@
 	}
 
 	async function persistCredentials(): Promise<void> {
-		if (!conn || !meta) return;
+		if (!conn || !meta || conn.provider === 'vertexai' || switchingProvider) return;
 		const trimmedKey = apiKey.trim();
 		const trimmedBaseUrl = baseUrl.trim();
 		if (meta.requiresApiKey && !trimmedKey) return;
@@ -432,7 +447,11 @@
 			{onKeyChange}
 			{onBaseUrlChange}
 			{onRefresh}
+			credentialFields={conn.provider === 'vertexai' ? vertexFields : undefined}
 		/>
+		{#snippet vertexFields()}
+			<VertexConnectionFields connectionId={id} model={conn?.model ?? ''} />
+		{/snippet}
 
 		<!-- Model -->
 		<section class="card" data-setting="primary-model">

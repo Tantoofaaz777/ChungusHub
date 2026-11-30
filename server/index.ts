@@ -1042,11 +1042,11 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 		}
 	}
 	if (path === '/api/llm/validate' && req.method === 'POST') {
-		const { connectionId, provider } = (await req.json()) as { connectionId: string; provider: string };
+		const { connectionId, provider, model } = (await req.json()) as { connectionId: string; provider: string; model?: string };
 		if (!isProvider(provider)) return json({ error: 'Unknown provider' }, 400);
 		if (!connectionId) return json({ valid: false, error: 'No connection specified' });
 		try {
-			return json({ valid: await validateCredentials(connectionId, provider) });
+			return json({ valid: await validateCredentials(connectionId, provider, model, req.signal) });
 		} catch (e) {
 			return json({ valid: false, error: e instanceof Error ? e.message : String(e) });
 		}

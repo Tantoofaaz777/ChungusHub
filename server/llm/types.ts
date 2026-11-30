@@ -8,6 +8,7 @@ export type ProviderName =
 	| 'deepseek'
 	| 'electronhub'
 	| 'googleaistudio'
+	| 'vertexai'
 	| 'mistral'
 	| 'moonshot'
 	| 'nanogpt'

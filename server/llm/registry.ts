@@ -21,6 +21,10 @@ import { OpenAICompatibleProvider } from './openai-compatible';
 import { PROVIDER_PROFILES } from './providers';
 import type { CachingPolicy, ChatProvider, MediaPolicy, ParamPolicy, ProfileReasoning } from './providers/types';
 import { serverDb } from '../db';
+import { vertexai } from './providers/vertexai';
+import { vertexAccessToken, vertexBaseUrl, vertexModelId } from './vertex-auth';
+import { openVertexServiceAccount } from '../vertex-credentials';
+import { CONTROL_TIMEOUT_MS } from './net';
 
 /**
  * OpenRouter routing a connection owns (camelCase). It rides each request from
@@ -82,6 +86,18 @@ function configure(connectionId: string, name: ProviderName): ChatProvider {
 		baseUrl: creds?.baseUrl ?? undefined
 	});
 	return provider;
+}
+
+async function completeVertex(connectionId: string, options: LLMCompletionOptions): Promise<LLMCompletionResult> {
+	const model = vertexModelId(options.model);
+	const { location, sealed } = serverDb.vertexCredential(connectionId);
+	if (!sealed) throw new Error('Upload a Vertex AI service account JSON in Connections.');
+	const account = openVertexServiceAccount(sealed);
+	const apiKey = await vertexAccessToken(account, sealed, options.signal);
+	// Token exchange is asynchronous. Bind the result to this request's saved region and project.
+	const provider = new OpenAICompatibleProvider(vertexai);
+	provider.configure({ apiKey, baseUrl: vertexBaseUrl(account.projectId, location) });
+	return provider.complete({ ...options, model });
 }
 
 export function isProvider(name: string): name is ProviderName {
@@ -150,14 +166,25 @@ export async function complete(
 	options: LLMCompletionOptions & { routing?: RoutingConfig | null }
 ): Promise<LLMCompletionResult> {
 	const { routing, ...rest } = options;
+	if (name === 'vertexai') return completeVertex(connectionId, rest);
 	return configure(connectionId, name).complete({ ...rest, providerRouting: routingFor(name, routing) });
 }
 
-export async function validateCredentials(connectionId: string, name: ProviderName): Promise<boolean> {
+export async function validateCredentials(connectionId: string, name: ProviderName, model?: string, signal?: AbortSignal): Promise<boolean> {
+	if (name === 'vertexai') {
+		const timeout = AbortSignal.timeout(CONTROL_TIMEOUT_MS);
+		const result = await completeVertex(connectionId, {
+			model: model ?? '', messages: [{ role: 'user', content: 'Reply with OK.' }], maxTokens: 16,
+			signal: signal ? AbortSignal.any([signal, timeout]) : timeout
+		});
+		if (result.finishReason === 'error') throw new Error(result.error ?? 'Vertex AI could not generate a test reply.');
+		return true;
+	}
 	return configure(connectionId, name).validateCredentials();
 }
 
 export async function fetchAvailableModels(connectionId: string, name: ProviderName): Promise<ModelInfo[]> {
+	if (name === 'vertexai') return [];
 	return configure(connectionId, name).fetchAvailableModels();
 }
 

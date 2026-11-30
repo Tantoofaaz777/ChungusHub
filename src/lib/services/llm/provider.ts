@@ -206,9 +206,10 @@ class LLMService {
 	 *  <url>/v1", a very different fix than a rejected key. */
 	async validateConnection(
 		connectionId: string,
-		provider: ProviderName
+		provider: ProviderName,
+		model?: string
 	): Promise<{ valid: boolean; error?: string }> {
-		const data = (await apiSend('/api/llm/validate', 'POST', { connectionId, provider })) as {
+		const data = (await apiSend('/api/llm/validate', 'POST', { connectionId, provider, model })) as {
 			valid: boolean;
 			error?: string;
 		};

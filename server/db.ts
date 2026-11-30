@@ -31,6 +31,8 @@ import { IMAGES_ROOT, resolveDbPath } from './config';
 import { deleteImage, IMAGE_EXT_RE, IMAGE_EXTENSIONS, thumbnailFor } from './files';
 import { referencedImagePaths, referencedPresetImages } from './image-references';
 import type { SyncScope } from '../shared/sync';
+import { DEFAULT_VERTEX_LOCATION, isVertexLocation, type VertexConnectionStatus } from '../shared/vertex';
+import { openVertexServiceAccount, parseVertexServiceAccount, sealVertexServiceAccount } from './vertex-credentials';
 import { normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../shared/character-authors-note';
 import { librarySteeringNotes, type SteeringNote } from '../src/lib/types/steering';
 import { captureScene, resolveScenes, scenePath, sceneLevel, MEMORY_LEVELS, type MemoryScene, type SaveMemoryScene, type SceneMessage } from '../shared/memory-scenes';
@@ -595,7 +597,8 @@ const MIGRATIONS: Migration[] = [
 				SELECT CASE WHEN json_valid(data_json) THEN data_json -> '$.characterAuthorsNote' END
 				FROM character_library WHERE id = character_versions.entry_id AND type = 'character'
 			);`
-	}
+	},
+	{ version: 56, name: 'vertex_connection_location', sql: 'ALTER TABLE connection_credentials ADD COLUMN vertex_location TEXT;' }
 ];
 
 /** The newest schema this build can produce. A snapshot recording a higher one was written
@@ -2590,21 +2593,54 @@ class ServerDatabase {
 
 	// ===== CONNECTION CREDENTIALS =====
 
-	getConnectionCredentials(connectionId: string): unknown {
-		const rows = this.select<{ provider: string; api_key_encrypted: string; base_url: string | null }[]>(
-			'SELECT provider, api_key_encrypted, base_url FROM connection_credentials WHERE connection_id = ?',
+	private connectionCredentialRow(connectionId: string) {
+		return this.select<{ provider: string; api_key_encrypted: string; base_url: string | null; vertex_location: string | null }[]>(
+			'SELECT provider, api_key_encrypted, base_url, vertex_location FROM connection_credentials WHERE connection_id = ?',
 			[connectionId]
-		);
-		if (!rows[0]) return null;
-		return { provider: rows[0].provider, apiKey: rows[0].api_key_encrypted, baseUrl: rows[0].base_url };
+		)[0];
+	}
+
+	getConnectionCredentials(connectionId: string): unknown {
+		const row = this.connectionCredentialRow(connectionId);
+		if (!row) return null;
+		return row.provider === 'vertexai'
+			? { provider: row.provider, apiKey: '', baseUrl: null }
+			: { provider: row.provider, apiKey: row.api_key_encrypted, baseUrl: row.base_url };
 	}
 
 	setConnectionCredentials(connectionId: string, provider: string, apiKey: string, baseUrl?: string): void {
+		if (provider === 'vertexai' && (apiKey !== '' || baseUrl)) throw new Error('Use the Vertex service account upload.');
 		this.execute(
 			`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, base_url, updated_at)
 			 VALUES (?, ?, ?, ?, ?)`,
 			[connectionId, provider, apiKey, baseUrl ?? null, Date.now()]
 		);
+	}
+
+	/** Internal only. The bridge exposes getVertexConnection, which returns metadata. */
+	vertexCredential(connectionId: string) {
+		const row = this.connectionCredentialRow(connectionId);
+		const location = row?.provider === 'vertexai' && isVertexLocation(row.vertex_location) ? row.vertex_location : DEFAULT_VERTEX_LOCATION;
+		return { location, sealed: row?.provider === 'vertexai' ? row.api_key_encrypted : '' };
+	}
+
+	getVertexConnection(connectionId: string): VertexConnectionStatus {
+		const { location, sealed } = this.vertexCredential(connectionId);
+		if (!sealed) return { location, projectId: null };
+		try { return { location, projectId: openVertexServiceAccount(sealed).projectId }; }
+		catch (error) { return { location, projectId: null, error: (error as Error).message }; }
+	}
+
+	setVertexConnection(connectionId: string, update: { location?: unknown; serviceAccountJson?: unknown }): VertexConnectionStatus {
+		if (typeof connectionId !== 'string' || !connectionId || !update || typeof update !== 'object') throw new Error('Invalid Vertex connection.');
+		if (update.location !== undefined && !isVertexLocation(update.location)) throw new Error('Choose a supported Vertex region.');
+		const row = this.connectionCredentialRow(connectionId);
+		if (row && row.provider !== 'vertexai') throw new Error('Select Vertex AI on this connection first.');
+		const { location, sealed } = this.vertexCredential(connectionId);
+		const next = update.serviceAccountJson === undefined ? sealed : sealVertexServiceAccount(parseVertexServiceAccount(update.serviceAccountJson));
+		this.execute(`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, vertex_location, updated_at)
+			VALUES (?, 'vertexai', ?, ?, ?)`, [connectionId, next, update.location ?? location, Date.now()]);
+		return this.getVertexConnection(connectionId);
 	}
 
 	deleteConnectionCredentials(connectionId: string): void {
@@ -2616,8 +2652,8 @@ class ServerDatabase {
 	 *  has no credentials. */
 	copyConnectionCredentials(fromConnectionId: string, toConnectionId: string): void {
 		this.execute(
-			`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, base_url, updated_at)
-			 SELECT ?, provider, api_key_encrypted, base_url, ? FROM connection_credentials WHERE connection_id = ?`,
+			`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, base_url, vertex_location, updated_at)
+			 SELECT ?, provider, api_key_encrypted, base_url, vertex_location, ? FROM connection_credentials WHERE connection_id = ?`,
 			[toConnectionId, Date.now(), fromConnectionId]
 		);
 	}
@@ -3683,6 +3719,7 @@ export const MUTATION_SCOPES: Record<string, SyncScope> = {
 	addInputHistory: 'inputHistory',
 	clearInputHistory: 'inputHistory',
 	setConnectionCredentials: 'settings',
+	setVertexConnection: 'settings',
 	deleteConnectionCredentials: 'settings',
 	copyConnectionCredentials: 'settings',
 	insertLibraryEntry: 'library',
@@ -3723,7 +3760,7 @@ const READ_METHODS = [
 	'getAllChats', 'getChat', 'getMessagesByChat', 'getMessagesDelta', 'getMessageCounts', 'getLastPersonaByChat',
 	'getLastUserMessageTimes',
 	'getChatListStats', 'getChatContentGroups', 'searchChatMessages', 'getChatMemoryFootprint',
-	'getMessage', 'getNextSiblingIndex', 'getSetting', 'getAllSettings', 'getChatDraft', 'getInputHistory', 'getConnectionCredentials',
+	'getMessage', 'getNextSiblingIndex', 'getSetting', 'getAllSettings', 'getChatDraft', 'getInputHistory', 'getConnectionCredentials', 'getVertexConnection',
 	'getAllLibraryEntries', 'getLibraryEntry',
 	'getAllCharacterVersions', 'getCharacterVersion', 'getCharacterVersionsByEntry',
 	'getAllLorebooks', 'getLorebook',
