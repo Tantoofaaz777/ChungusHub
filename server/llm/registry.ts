@@ -26,6 +26,8 @@ import { vertexAccessToken, vertexBaseUrl, vertexModelId } from './vertex-auth';
 import { listVertexModels } from './vertex-models';
 import { openVertexServiceAccount } from '../vertex-credentials';
 import { CONTROL_TIMEOUT_MS } from './net';
+import { vertexNativeBody } from './vertex-native-body';
+import { completeVertexNative } from './vertex-native';
 
 /**
  * OpenRouter routing a connection owns (camelCase). It rides each request from
@@ -100,6 +102,8 @@ async function vertexRequestCredentials(connectionId: string, signal?: AbortSign
 async function completeVertex(connectionId: string, options: LLMCompletionOptions): Promise<LLMCompletionResult> {
 	const model = vertexModelId(options.model);
 	const { accessToken, location, projectId } = await vertexRequestCredentials(connectionId, options.signal);
+	const nativeBody = vertexNativeBody(model, options);
+	if (nativeBody) return completeVertexNative(projectId, location, model, accessToken, nativeBody, options);
 	// Token exchange is asynchronous. Bind the result to this request's saved region and project.
 	const provider = new OpenAICompatibleProvider(vertexai);
 	provider.configure({ apiKey: accessToken, baseUrl: vertexBaseUrl(projectId, location) });

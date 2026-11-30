@@ -66,6 +66,7 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 		}
 		const body = JSON.parse(String(init?.body));
 		calls.push({ url, auth: new Headers(init?.headers).get('authorization'), body });
+		if (url.endsWith(':generateContent')) return Response.json({ candidates: [{ content: { parts: [{ text: 'OK' }] }, finishReason: 'STOP' }] });
 		if (!body.stream) return Response.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] });
 		return new Response('data: {"choices":[{"delta":{"content":"OK"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', {
 			headers: { 'Content-Type': 'text/event-stream' }
@@ -73,7 +74,7 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 	});
 	try {
 		const model = 'gemini-3.5-flash';
-		const extra = { extra_body: { google: { thinking_config: { include_thoughts: true } } } };
+		const extra = { response_format: { type: 'json_object' }, extra_body: { google: { thinking_config: { include_thoughts: true } } } };
 		const options = { model, messages: [{ role: 'user' as const, content: 'Hi' }], customBody: extra };
 		let tokens = '';
 		const [tested, streamed] = await Promise.all([
@@ -86,7 +87,7 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 		expect(refreshes).toBe(1);
 		expect(calls.find(call => call.body.stream)?.body).toMatchObject({ model: `google/${model}`, stream: true, ...extra });
 		expect(calls.every(call => call.auth === 'Bearer test-token-1')).toBe(true);
-		expect(calls[0].url).toBe('https://europe-west4-aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/europe-west4/endpoints/openapi/chat/completions');
+		expect(calls.find(call => call.body.stream)?.url).toBe('https://europe-west4-aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/europe-west4/endpoints/openapi/chat/completions');
 		serverDb.setVertexConnection('generation', { location: 'global', serviceAccountJson: json });
 		expect((await complete('generation', 'vertexai', { ...options, model: `google/${model}` })).content).toBe('OK');
 		expect(refreshes).toBe(2);
@@ -94,6 +95,54 @@ test('Vertex uses Google OAuth and merges Custom Body into regional and global c
 			url: 'https://aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/global/endpoints/openapi/chat/completions',
 			auth: 'Bearer test-token-2', body: { model: `google/${model}`, stream: false, ...extra }
 		});
+	} finally { network.mockRestore(); }
+});
+
+test('Vertex sends native thinking settings and separates Gemini thought summaries from the reply in both modes', async () => {
+	const id = 'native-generation';
+	serverDb.setVertexConnection(id, { location: 'global', serviceAccountJson: json });
+	const requests: { url: string; body: Record<string, unknown> }[] = [];
+	const parts = [{ text: 'Scene plan. ', thought: true }, { text: 'Opening line.' }];
+	const metadata = { promptTokenCount: 10, candidatesTokenCount: 2, thoughtsTokenCount: 6, cachedContentTokenCount: 4, totalTokenCount: 18 };
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		const url = String(input);
+		if (url === VERTEX_TOKEN_URL) return Response.json({ access_token: 'native-token', expires_in: 3600 });
+		expect(new Headers(init?.headers).get('authorization')).toBe('Bearer native-token');
+		requests.push({ url, body: JSON.parse(String(init?.body)) });
+		if (url.endsWith(':generateContent')) return Response.json({ candidates: [{ content: { parts }, finishReason: 'STOP' }], usageMetadata: metadata });
+		const frames = [
+			{ candidates: [{ content: { parts: [parts[0]] } }] },
+			{ candidates: [{ content: { parts: [parts[1]] }, finishReason: 'STOP' }] },
+			{ usageMetadata: metadata }
+		];
+		return new Response(frames.map(frame => `data: ${JSON.stringify(frame)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+	});
+	try {
+		const messages = [{ role: 'system' as const, content: 'Write a scene.' }, { role: 'user' as const, content: 'Begin now.' }];
+		const modern = { extra_body: { google: { thinking_config: { thinking_level: 'high', include_thoughts: true }, thought_tag_marker: 'think' } } };
+		const legacy = { extra_body: { generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } } } };
+		let shownThinking = '', shownReply = '';
+		const streamed = await complete(id, 'vertexai', {
+			model: 'gemini-4-argon', messages, customBody: modern, params: { max_tokens: 6144, top_p: 0.8 },
+			onToken: token => { shownReply += token; }, onThinkingToken: token => { shownThinking += token; }
+		});
+		const full = await complete(id, 'vertexai', { model: 'google/gemini-3.5-flash', messages, customBody: legacy });
+		for (const result of [streamed, full]) expect(result).toMatchObject({
+			content: 'Opening line.', thinking: 'Scene plan.', finishReason: 'stop',
+			usage: { promptTokens: 10, completionTokens: 8, totalTokens: 18, cachedTokens: 4 }
+		});
+		expect(shownThinking).toBe('Scene plan. ');
+		expect(shownReply).toBe('Opening line.');
+		expect(requests[0]).toEqual({
+			url: 'https://aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/global/publishers/google/models/gemini-4-argon:streamGenerateContent?alt=sse',
+			body: { contents: [{ role: 'user', parts: [{ text: 'Begin now.' }] }], systemInstruction: { parts: [{ text: 'Write a scene.' }] },
+				generationConfig: { thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true }, maxOutputTokens: 6144, topP: 0.8 } }
+		});
+		expect(requests[1].body.generationConfig).toEqual({ thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } });
+		await complete(id, 'vertexai', { model: 'gemini-2.5-pro', messages });
+		expect(requests[2].body.generationConfig).toEqual({ thinkingConfig: { includeThoughts: true } });
+		await complete(id, 'vertexai', { model: 'gemini-4-argon', messages, customBody: { reasoning_effort: 'high' } });
+		expect(requests[3].body.generationConfig).toEqual({ thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } });
 	} finally { network.mockRestore(); }
 });
 

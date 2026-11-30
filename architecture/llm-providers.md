@@ -32,7 +32,9 @@ Temperature uses a per-connection parameter pill, included in **Accepted by this
 
 ## Google Vertex AI
 
-Choose **Google Vertex AI** in Connections, upload a service account JSON for a project with the Vertex AI API enabled, and select a location. The location defaults to `global`. The picker fetches Gemini IDs from the Model Garden publisher catalog when the editor opens or the credential or location changes. A connection can also use a manually entered `gemini-…` or `google/gemini-…` model ID. **Test connection** sends a small inference request to the chosen model and checks access in the selected location. Custom Body uses the OpenAI-compatible request format, including Gemini extensions under `extra_body.google`.
+Choose **Google Vertex AI** in Connections, upload a service account JSON for a project with the Vertex AI API enabled, and select a location. The location defaults to `global`. The picker fetches Gemini IDs from the Model Garden publisher catalog when the editor opens or the credential or location changes. A connection can also use a manually entered `gemini-…` or `google/gemini-…` model ID. **Test connection** sends a small inference request to the chosen model and checks access in the selected location.
+
+Gemini 2.5 and newer text models use the native `generateContent` API for standard requests. The server requests thought summaries and reads Gemini's `thought` parts separately from the answer. Custom Body accepts native `generationConfig`, including the older `extra_body.generationConfig` spelling, and translates supported OpenAI fields and `extra_body.google.thinking_config`. Requests with untranslatable Chat Completions fields and older models use the OpenAI-compatible endpoint.
 
 The server encrypts the service account credentials and uses them to obtain short-lived Google access tokens. The client reads back the project ID, location and credential status. The encryption key lives beside the database in `vertex-credentials.key`, outside portable backups. After moving to an installation with a different encryption key, upload the service account JSON again.
 
