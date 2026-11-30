@@ -40,14 +40,14 @@ outlive the originating socket. See [server-core.md](server-core.md).
 ## Inspection and recovery
 
 `SwipeNavigator` selects only versions of its owning turn. Older versions remain readable
-through the Versions action, inactive-version search hits and exact-version bookmarks.
+through Manage swipes in the delete menu, inactive-version search hits and exact-version bookmarks.
 `ResponseVersionsDialog` keeps inspection separate from context selection; continuing from an
 old version uses Branch into an independent chat. Editor saves capture the opened version and
 revision. Deleting a swipe removes only that version; deleting a turn removes all its versions,
 with distinct turn/version counts in the confirmation.
 
-Conflicting completed output is available from Chat actions > Recovered responses and a banner
-when saved records exist. It can be read, copied (including reasoning) or explicitly discarded.
+When conflicting completed output is saved, a banner above the composer opens it for review.
+It can be read, copied (including reasoning) or explicitly discarded.
 Inspecting/recovering never silently inserts text into a changed conversation.
 
 ## References and legacy data

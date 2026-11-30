@@ -628,7 +628,6 @@
 									disabled={messageStore.busy}
 									onBranch={handleBranchClick}
 									showBranch
-									onVersions={(message.variants?.length ?? 0) > 1 ? () => responseVersionsStore.show(message.chatId, message.id, message.selectedVariantId) : undefined}
 								/>
 
 								{#if showDeleteMenu}

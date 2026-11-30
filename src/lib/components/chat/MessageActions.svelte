@@ -29,7 +29,6 @@
 		/** Copy the history through this turn into a separate chat. */
 		onBranch?: () => void;
 		showBranch?: boolean;
-		onVersions?: () => void;
 		disabled?: boolean;
 	}
 
@@ -56,7 +55,6 @@
 		openingSceneOpen = false,
 		onBranch,
 		showBranch = false,
-		onVersions,
 		disabled = false
 	}: Props = $props();
 
@@ -172,13 +170,6 @@
 			onclick={onMemoryEnd} disabled={disabled || memoryDisabled}
 			aria-label="End chapter range" aria-pressed={memoryEnd} title="End chapter here ↑">
 			<Icon name="chevronUp" class="w-3.5 h-3.5" strokeWidth={1.75} />
-		</button>
-	{/if}
-
-	{#if onVersions}
-		<button type="button" class="action-btn" onclick={onVersions} aria-label="Inspect response versions" title="Inspect saved versions of this response">
-			<Icon name="gallery" class="w-3.5 h-3.5" strokeWidth={1.75} />
-			<span class="action-label">Versions</span>
 		</button>
 	{/if}
 

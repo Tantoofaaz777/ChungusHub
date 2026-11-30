@@ -230,8 +230,8 @@ attachments, preserving new typing and uploads. Modern deletion adopts the serve
 sequence and endpoint; client-side legacy forest re-homing never runs for a format-2 chat.
 Even a lost deletion acknowledgement triggers a refresh of canonical state.
 
-Completed output rejected by context checks broadcasts a messages sync hint and appears under
-Chat actions > Recovered responses, with a banner when records exist. The reader can inspect
+Completed output rejected by context checks broadcasts a messages sync hint and appears in a
+banner above the composer when records exist. The reader can inspect
 and copy both response and reasoning, then explicitly discard the saved record. It is never
 automatically inserted into a changed context. Refresh/discard results are guarded against
 out-of-order reads and chat switches; failed discards preserve their saved text.

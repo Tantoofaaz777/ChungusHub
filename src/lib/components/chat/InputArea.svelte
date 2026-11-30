@@ -7,7 +7,6 @@
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import AuthorsNotesDialog from './AuthorsNotesDialog.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
-	import { recoveredGenerations } from '#lib/stores/recoveredGenerations.svelte.ts';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
 	import { resolveAuthorsNote } from '../../../../shared/character-authors-note';
 	import TransformPanel from './TransformPanel.svelte';
@@ -1037,9 +1036,6 @@
 								>
 									<Icon name="search" class="w-4 h-4" />
 									Find in chat…
-								</button>
-								<button type="button" class="composer-menu-item" onclick={() => { menuOpen = false; recoveredGenerations.open = true; void recoveredGenerations.refresh(); }}>
-									<Icon name="archive" class="w-4 h-4" />Recovered responses{#if recoveredGenerations.entries.length} ({recoveredGenerations.entries.length}){/if}
 								</button>
 								<div class="composer-menu-sep"></div>
 								<button
