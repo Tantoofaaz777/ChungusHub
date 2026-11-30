@@ -607,8 +607,6 @@
 	// ===== Image attachments =====
 
 	let pendingImages = $state<{ path: string; url: string }[]>([]);
-	let hasMessageToSend = $derived(!!content.trim() || pendingImages.length > 0);
-	let replyTo = $derived(lastTurn?.role === 'user' && !hasMessageToSend ? lastTurn.id : null);
 	let uploadingImages = $state(0);
 	let imageEpoch = 0;
 	onDestroy(() => { imageEpoch++; });
@@ -695,6 +693,9 @@
 		// attachments don't pile up in images/chat/.
 		void imageService.deleteImage(path).catch(error => toastStore.failed('remove the attachment', error));
 	}
+
+	let hasMessageToSend = $derived(!!content.trim() || pendingImages.length > 0);
+	let replyTo = $derived(lastTurn?.role === 'user' && !hasMessageToSend ? lastTurn.id : null);
 
 	function handleSubmit() {
 		// The Send button is the palette's other door, which is what makes command mode work
