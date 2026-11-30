@@ -637,14 +637,16 @@ class MessageStore {
 		await chatStore.navigateToLeaf(leafId);
 	}
 
-	async retryMessageResponse(messageId: string, action: RegenerateAction = 'replace'): Promise<void> {
+	async retryMessageResponse(messageId: string, action: RegenerateAction | 'reply' = 'replace'): Promise<void> {
 		if (this.warnIfPersonaPending()) return;
 		if (this.busy) return;
 		const state = chatStore.currentChatState;
 		if (!state || state.activePath.at(-1)?.id !== messageId) return;
 		const current = state.activePath.at(-1)!;
 		if (action === 'add_variant' && !this.canSwipe(messageId)) return;
-		if (current.role === 'assistant' && current.parentId === null) {
+		if (action === 'reply') {
+			if (current.role !== 'user') return;
+		} else if (current.role === 'assistant' && current.parentId === null) {
 			await this.generateOpeningScene('', action);
 			return;
 		}

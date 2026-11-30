@@ -279,7 +279,7 @@
 				handleBranchClick();
 				break;
 			case 'r':
-				if (showRegenerate) void handleRegenerateClick();
+				if (showRegenerate || (isLast && isUser)) void handleRegenerateClick();
 				break;
 			case 'c':
 				void handleCopy().catch(error => toastStore.failed('copy the message', error));
@@ -311,9 +311,6 @@
 	}
 
 	const isUser = $derived(message.role === 'user');
-	// Whether this turn already has a reply below it. A user leaf (no reply) should offer
-	// "Generate Reply" (make the first one), not "Regenerate".
-	const hasReply = $derived(allMessages.some((m) => m.parentId === message.id));
 	// Resolve the persona this message was sent with: locked per-message, NOT the global
 	// active persona. Switching the active persona must never re-label past messages.
 	const userPersona = $derived.by(() => {
@@ -381,7 +378,7 @@
 	}
 
 	const showRegenerate = $derived(
-		isLast && (message.role === 'user' || (message.role === 'assistant' && (message.parentId !== null || canWriteOpening)))
+		isLast && message.role === 'assistant' && (message.parentId !== null || canWriteOpening)
 	);
 	const canGenerateSwipe = $derived(showSwipes && (message.parentId !== null || canWriteOpening));
 	const messageTokens = $derived(tokenEstimate(() => countTokens(message.content, message.model ?? undefined)));
@@ -625,7 +622,7 @@
 									excludedFromPrompt={!!message.excludedFromPrompt}
 									onRegenerate={showRegenerate ? handleRegenerateClick : undefined}
 									{showRegenerate}
-									regenerateLabel={isUser ? (hasReply ? 'Regenerate response' : 'Generate Reply') : 'Regenerate response'}
+									regenerateLabel="Regenerate response"
 									onOpeningScene={showSwipes && canWriteOpening ? () => (openingDialogOpen = true) : undefined}
 									openingSceneOpen={openingDialogOpen}
 									disabled={messageStore.busy}

@@ -607,6 +607,8 @@
 	// ===== Image attachments =====
 
 	let pendingImages = $state<{ path: string; url: string }[]>([]);
+	let hasMessageToSend = $derived(!!content.trim() || pendingImages.length > 0);
+	let replyTo = $derived(lastTurn?.role === 'user' && !hasMessageToSend ? lastTurn.id : null);
 	let uploadingImages = $state(0);
 	let imageEpoch = 0;
 	onDestroy(() => { imageEpoch++; });
@@ -706,8 +708,13 @@
 		// a newline would just look broken. The store owns the sentence, so the composer and
 		// every other refused mutation say the same thing.
 		if (isStreaming && messageStore.warnIfBusy()) return;
+		if (isStreaming || uploadingImages || transformOpen) return;
+		if (replyTo) {
+			void messageStore.retryMessageResponse(replyTo, 'reply');
+			return;
+		}
 		const trimmed = content.trim();
-		if ((trimmed || pendingImages.length || canSendSteering) && !isStreaming && !uploadingImages) {
+		if (hasMessageToSend || canSendSteering) {
 			const attachments: MessageAttachment[] = pendingImages.map((img) => ({ kind: 'image', path: img.path }));
 			// The box empties when the send COMMITS, not when it is asked for. With a prompt
 			// hold on this gate those are different moments, and a review the reader cancels
@@ -739,8 +746,7 @@
 		// Enter-to-send nor history recall may rewrite the draft the proposal is about.
 		if (transformOpen) return;
 		// Ctrl/⌘+Enter regenerates, above command mode because the palette owns plain Enter and
-		// nothing modified. Same gate as the newest turn's own Retry, so the key can never
-		// outreach the button.
+		// nothing modified. Keeps the existing latest-turn shortcut even with a draft typed.
 		if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
 			if (!isStreaming && canRegenerateLast) onRegenerateLast?.();
@@ -937,17 +943,17 @@
 							onclick={handleSubmit}
 							disabled={uploadingImages > 0 ||
 							transformOpen ||
-							(commandOpen ? !commandReady : !content.trim() && !pendingImages.length && !canSendSteering)}
+							(commandOpen ? !commandReady : replyTo ? messageStore.busy : !hasMessageToSend && !canSendSteering)}
 							class="flex items-center justify-center w-9 h-9 rounded-full
 						       bg-accent text-on-accent
 						       hover:bg-accent-hover
 						       disabled:opacity-30 disabled:cursor-not-allowed
 						       transition-all duration-150"
 						style="box-shadow: var(--shadow-sm);"
-							aria-label={commandOpen ? 'Run command' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
-							title={commandOpen ? 'Run command' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
+							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
+							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
 						>
-							<Icon name="arrowRight" class="w-4 h-4" strokeWidth={2.5} />
+							<Icon name={!commandOpen && replyTo ? 'sparkles' : 'arrowRight'} class="w-4 h-4" strokeWidth={2.5} />
 						</button>
 					{/if}
 				</div>

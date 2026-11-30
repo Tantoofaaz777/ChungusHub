@@ -67,7 +67,7 @@
 	<section class="card" data-setting="message-sending">
 		<div class="card-head">
 			<span class="card-title">Message Sending</span>
-			<InfoTip text="Use Generate Reply on your latest message whenever you want the AI to respond." />
+			<InfoTip text="After sending, press the composer button again with an empty box to generate a reply." />
 		</div>
 		<div class="toggle-row" use:toggleRow>
 			<span class="slider-label">Send without generating a reply</span>

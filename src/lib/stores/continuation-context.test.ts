@@ -47,7 +47,11 @@ const chat = {
 	pushSteeringHistory: async (_chatId: string, texts: string[]) => { history.push(texts); }
 };
 mock.module('#lib/services/database.ts', () => ({ ...realDb, db: {
-	getConversationPlacement: async () => ({ operation: 'append', expectedLeafId: 'reply', expectedVariantId: 'reply-v', expectedRevision: placementRevision, contextFingerprint: expected.contextFingerprint }),
+	getConversationPlacement: async () => {
+		const leafId = chat.currentChatState.chat.activeLeafId;
+		return { operation: 'append', expectedLeafId: leafId, expectedVariantId: turns.find(turn => turn.id === leafId)?.selectedVariantId ?? null, expectedRevision: placementRevision, contextFingerprint: expected.contextFingerprint };
+	},
+	getMemoryScenes: async () => [],
 	validateMessageContinuation: async (context: ContinuationContext) => { validated.push(context); if (validationFailure) throw validationFailure; },
 	applyMessageContinuation: async (...args: unknown[]) => { saved.push(args); throw new Error('The client must not write continuations.'); },
 	getNextSiblingIndex: async () => 0,
@@ -162,6 +166,22 @@ test('sending without a reply skips empty sends even when steering is enabled', 
 	expect(builds).toBe(0);
 	expect(sent).toEqual([]);
 	expect(appends).toEqual([]);
+});
+
+test('the composer reply targets the latest user turn and preserves its existing descendants', async () => {
+	chat.currentChatState.chat.conversationVersion = 2;
+	chat.currentChatState.chat.activeLeafId = 'user';
+	chat.currentChatState.activePath = [turns[0]];
+	const work = messageStore.retryMessageResponse('user', 'reply');
+	await settle();
+	expect(promptContexts[0].chatMessages).toEqual([turns[0]]);
+	review.resolve(built.messages); await settle();
+	expect(sent[0].commit).toMatchObject({ parentId: 'user', expectedLeafId: 'user', placement: { operation: 'append' } });
+	expect(sent[0].commit.replaceMessageIds).toBeUndefined();
+	expect(appends).toEqual([]);
+	generated.resolve(completion); await work;
+	await messageStore.retryMessageResponse('reply', 'reply');
+	expect(sent).toHaveLength(1);
 });
 
 test.each([1, 2])('steering-only send appends a reply without a user turn in conversation v%i', async version => {
