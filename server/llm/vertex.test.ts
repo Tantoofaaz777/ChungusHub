@@ -26,10 +26,11 @@ afterAll(() => {
 	rmSync(directory, { recursive: true, force: true });
 });
 
-test('Vertex settings expose metadata only and preserve the region during key replacement and copying', () => {
+test('Vertex settings expose metadata only and preserve the region and tier during key replacement and copying', () => {
+	expect(serverDb.getVertexConnection('unconfigured')).toEqual({ location: 'global', serviceTier: 'standard', projectId: null });
 	expect(callDbMethod('setVertexConnection', ['original', { location: 'europe-west4' }]))
-		.toEqual({ location: 'europe-west4', projectId: null });
-	const status = { location: 'europe-west4', projectId: 'vertex-test-project' };
+		.toEqual({ location: 'europe-west4', serviceTier: 'standard', projectId: null });
+	const status = { location: 'europe-west4', serviceTier: 'standard', projectId: 'vertex-test-project' };
 	expect(callDbMethod('setVertexConnection', ['original', { serviceAccountJson: json }])).toEqual(status);
 	expect(callDbMethod('getVertexConnection', ['original'])).toEqual(status);
 	expect(callDbMethod('getConnectionCredentials', ['original'])).toEqual({ provider: 'vertexai', apiKey: '', baseUrl: null });
@@ -39,13 +40,21 @@ test('Vertex settings expose metadata only and preserve the region during key re
 	expect(sealed).toStartWith('v1.');
 	expect(sealed).not.toContain('PRIVATE KEY');
 	expect(() => serverDb.setVertexConnection('original', { location: 'unknown-region' })).toThrow('supported Vertex region');
+	expect(() => serverDb.setVertexConnection('original', { serviceTier: 'priority' })).toThrow('Choose Standard or Flex');
+	expect(() => serverDb.setVertexConnection('original', { serviceTier: 'flex' })).toThrow('requires the global region');
 	expect(() => serverDb.setVertexConnection('original', {
 		serviceAccountJson: JSON.stringify({ ...JSON.parse(json), token_uri: 'https://example.invalid/token' })
 	})).toThrow('Google service account key');
 	expect(serverDb.vertexCredential('original').sealed).toBe(sealed);
 	serverDb.copyConnectionCredentials('original', 'copy');
+	const flexStatus = { ...status, location: 'global', serviceTier: 'flex' };
+	expect(serverDb.setVertexConnection('original', { location: 'global', serviceTier: 'flex' })).toEqual(flexStatus);
+	expect(() => serverDb.setVertexConnection('original', { location: 'europe-west4' })).toThrow('requires the global region');
+	expect(serverDb.setVertexConnection('original', { serviceAccountJson: json })).toEqual(flexStatus);
+	serverDb.copyConnectionCredentials('original', 'flex-copy');
 	serverDb.deleteConnectionCredentials('original');
 	expect(serverDb.getVertexConnection('copy')).toEqual(status);
+	expect(serverDb.getVertexConnection('flex-copy')).toEqual(flexStatus);
 });
 
 test('Vertex uses Google OAuth and merges Custom Body into regional and global completion requests', async () => {
@@ -143,6 +152,57 @@ test('Vertex sends native thinking settings and separates Gemini thought summari
 		expect(requests[2].body.generationConfig).toEqual({ thinkingConfig: { includeThoughts: true } });
 		await complete(id, 'vertexai', { model: 'gemini-4-argon', messages, customBody: { reasoning_effort: 'high' } });
 		expect(requests[3].body.generationConfig).toEqual({ thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' } });
+	} finally { network.mockRestore(); }
+});
+
+test('Vertex Flex uses shared Flex headers for generation and tests without retrying on Standard', async () => {
+	const id = 'flex-generation';
+	serverDb.setVertexConnection(id, { serviceTier: 'flex', serviceAccountJson: json });
+	const requests: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+	let trafficType = 'ON_DEMAND_FLEX';
+	let unavailable = false;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		const url = String(input);
+		if (url === VERTEX_TOKEN_URL) return Response.json({ access_token: 'flex-token', expires_in: 3600 });
+		requests.push({ url, headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+		if (unavailable) return Response.json({ error: { message: 'Capacity unavailable' } }, { status: 429 });
+		const payload = { candidates: [{ content: { parts: [{ text: 'OK' }] }, finishReason: 'STOP' }], usageMetadata: { trafficType } };
+		return url.includes(':streamGenerateContent')
+			? new Response(`data: ${JSON.stringify(payload)}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })
+			: Response.json(payload);
+	});
+	try {
+		const model = 'google/gemini-3.8-flash';
+		const options = { model, messages: [{ role: 'user' as const, content: 'Hi' }] };
+		await expect(complete(id, 'vertexai', { ...options, model: 'gemini-4-argon' })).rejects.toThrow('supports Flex');
+		await expect(complete(id, 'vertexai', { ...options, customBody: { response_format: { type: 'json_object' } } }))
+			.rejects.toThrow('Custom Body compatible');
+		expect(network).not.toHaveBeenCalled();
+
+		expect(await validateCredentials(id, 'vertexai', model)).toBe(true);
+		let reply = '';
+		const customBody = { extra_body: { generationConfig: { thinkingConfig: { thinkingLevel: 'high' } } } };
+		const streamed = await complete(id, 'vertexai', { ...options, customBody, onToken: token => { reply += token; } });
+		expect(streamed.finishReason).toBe('stop');
+		expect(reply).toBe('OK');
+		expect(requests[1].body.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } });
+
+		trafficType = 'ON_DEMAND';
+		await expect(validateCredentials(id, 'vertexai', model)).rejects.toThrow('reported ON_DEMAND for this Flex request');
+		unavailable = true;
+		await expect(complete(id, 'vertexai', options)).rejects.toThrow('429: Capacity unavailable');
+		expect(requests).toHaveLength(4);
+		for (const [index, request] of requests.entries()) {
+			const method = index === 1 ? 'streamGenerateContent?alt=sse' : 'generateContent';
+			expect(request.url).toBe(`https://aiplatform.googleapis.com/v1/projects/vertex-test-project/locations/global/publishers/google/models/gemini-3.8-flash:${method}`);
+			expect(request.headers.get('X-Vertex-AI-LLM-Request-Type')).toBe('shared');
+			expect(request.headers.get('X-Vertex-AI-LLM-Shared-Request-Type')).toBe('flex');
+		}
+
+		serverDb.setVertexConnection(id, { serviceTier: 'standard' });
+		unavailable = false;
+		expect((await complete(id, 'vertexai', options)).finishReason).toBe('stop');
+		expect(requests[4].headers.has('X-Vertex-AI-LLM-Shared-Request-Type')).toBe(false);
 	} finally { network.mockRestore(); }
 });
 

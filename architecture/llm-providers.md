@@ -36,6 +36,8 @@ Choose **Google Vertex AI** in Connections, upload a service account JSON for a 
 
 Gemini 2.5 and newer text models use the native `generateContent` API for standard requests. The server requests thought summaries and reads Gemini's `thought` parts separately from the answer. Custom Body accepts native `generationConfig`, including the older `extra_body.generationConfig` spelling, and translates supported OpenAI fields and `extra_body.google.thinking_config`. Requests with untranslatable Chat Completions fields and older models use the OpenAI-compatible endpoint.
 
+**Service tier** defaults to Standard. Select Flex with the `global` region and a supported text model such as `gemini-3.8-flash`. Flex requests and connection tests use the native API with the two [Flex PayGo headers](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/flex-paygo#use-only-flex-paygo). Flex requires a native-compatible Custom Body and reports an error if Vertex returns a different traffic tier. Credential replacement and connection duplication preserve the tier.
+
 The server encrypts the service account credentials and uses them to obtain short-lived Google access tokens. The client reads back the project ID, location and credential status. The encryption key lives beside the database in `vertex-credentials.key`, outside portable backups. After moving to an installation with a different encryption key, upload the service account JSON again.
 
 The **Send with requests** pills in Sampling Parameters control which built-in fields the connection sends. Disabling a pill keeps its saved numeric value. **None** omits all built-in sampling fields, while the response token budget and explicit Custom Body fields still apply.

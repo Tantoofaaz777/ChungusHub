@@ -31,7 +31,7 @@ import { IMAGES_ROOT, resolveDbPath } from './config';
 import { deleteImage, IMAGE_EXT_RE, IMAGE_EXTENSIONS, thumbnailFor } from './files';
 import { referencedImagePaths, referencedPresetImages } from './image-references';
 import type { SyncScope } from '../shared/sync';
-import { DEFAULT_VERTEX_LOCATION, isVertexLocation, type VertexConnectionStatus } from '../shared/vertex';
+import { DEFAULT_VERTEX_LOCATION, isVertexLocation, type VertexConnectionStatus, type VertexServiceTier } from '../shared/vertex';
 import { openVertexServiceAccount, parseVertexServiceAccount, sealVertexServiceAccount } from './vertex-credentials';
 import { normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../shared/character-authors-note';
 import { librarySteeringNotes, type SteeringNote } from '../src/lib/types/steering';
@@ -598,7 +598,8 @@ const MIGRATIONS: Migration[] = [
 				FROM character_library WHERE id = character_versions.entry_id AND type = 'character'
 			);`
 	},
-	{ version: 56, name: 'vertex_connection_location', sql: 'ALTER TABLE connection_credentials ADD COLUMN vertex_location TEXT;' }
+	{ version: 56, name: 'vertex_connection_location', sql: 'ALTER TABLE connection_credentials ADD COLUMN vertex_location TEXT;' },
+	{ version: 57, name: 'vertex_service_tier', sql: "ALTER TABLE connection_credentials ADD COLUMN vertex_service_tier TEXT NOT NULL DEFAULT 'standard' CHECK (vertex_service_tier IN ('standard', 'flex'));" }
 ];
 
 /** The newest schema this build can produce. A snapshot recording a higher one was written
@@ -2594,8 +2595,8 @@ class ServerDatabase {
 	// ===== CONNECTION CREDENTIALS =====
 
 	private connectionCredentialRow(connectionId: string) {
-		return this.select<{ provider: string; api_key_encrypted: string; base_url: string | null; vertex_location: string | null }[]>(
-			'SELECT provider, api_key_encrypted, base_url, vertex_location FROM connection_credentials WHERE connection_id = ?',
+		return this.select<{ provider: string; api_key_encrypted: string; base_url: string | null; vertex_location: string | null; vertex_service_tier: VertexServiceTier }[]>(
+			'SELECT provider, api_key_encrypted, base_url, vertex_location, vertex_service_tier FROM connection_credentials WHERE connection_id = ?',
 			[connectionId]
 		)[0];
 	}
@@ -2621,25 +2622,30 @@ class ServerDatabase {
 	vertexCredential(connectionId: string) {
 		const row = this.connectionCredentialRow(connectionId);
 		const location = row?.provider === 'vertexai' && isVertexLocation(row.vertex_location) ? row.vertex_location : DEFAULT_VERTEX_LOCATION;
-		return { location, sealed: row?.provider === 'vertexai' ? row.api_key_encrypted : '' };
+		const serviceTier: VertexServiceTier = row?.provider === 'vertexai' ? row.vertex_service_tier : 'standard';
+		return { location, serviceTier, sealed: row?.provider === 'vertexai' ? row.api_key_encrypted : '' };
 	}
 
 	getVertexConnection(connectionId: string): VertexConnectionStatus {
-		const { location, sealed } = this.vertexCredential(connectionId);
-		if (!sealed) return { location, projectId: null };
-		try { return { location, projectId: openVertexServiceAccount(sealed).projectId }; }
-		catch (error) { return { location, projectId: null, error: (error as Error).message }; }
+		const { sealed, ...settings } = this.vertexCredential(connectionId);
+		if (!sealed) return { ...settings, projectId: null };
+		try { return { ...settings, projectId: openVertexServiceAccount(sealed).projectId }; }
+		catch (error) { return { ...settings, projectId: null, error: (error as Error).message }; }
 	}
 
-	setVertexConnection(connectionId: string, update: { location?: unknown; serviceAccountJson?: unknown }): VertexConnectionStatus {
+	setVertexConnection(connectionId: string, update: { location?: unknown; serviceTier?: unknown; serviceAccountJson?: unknown }): VertexConnectionStatus {
 		if (typeof connectionId !== 'string' || !connectionId || !update || typeof update !== 'object') throw new Error('Invalid Vertex connection.');
 		if (update.location !== undefined && !isVertexLocation(update.location)) throw new Error('Choose a supported Vertex region.');
+		if (update.serviceTier !== undefined && update.serviceTier !== 'standard' && update.serviceTier !== 'flex') throw new Error('Choose Standard or Flex for Vertex AI.');
 		const row = this.connectionCredentialRow(connectionId);
 		if (row && row.provider !== 'vertexai') throw new Error('Select Vertex AI on this connection first.');
-		const { location, sealed } = this.vertexCredential(connectionId);
-		const next = update.serviceAccountJson === undefined ? sealed : sealVertexServiceAccount(parseVertexServiceAccount(update.serviceAccountJson));
-		this.execute(`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, vertex_location, updated_at)
-			VALUES (?, 'vertexai', ?, ?, ?)`, [connectionId, next, update.location ?? location, Date.now()]);
+		const saved = this.vertexCredential(connectionId);
+		const location = update.location ?? saved.location;
+		const serviceTier = update.serviceTier ?? saved.serviceTier;
+		if (serviceTier === 'flex' && location !== 'global') throw new Error('Vertex AI Flex requires the global region.');
+		const sealed = update.serviceAccountJson === undefined ? saved.sealed : sealVertexServiceAccount(parseVertexServiceAccount(update.serviceAccountJson));
+		this.execute(`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, vertex_location, vertex_service_tier, updated_at)
+			VALUES (?, 'vertexai', ?, ?, ?, ?)`, [connectionId, sealed, location, serviceTier, Date.now()]);
 		return this.getVertexConnection(connectionId);
 	}
 
@@ -2652,8 +2658,8 @@ class ServerDatabase {
 	 *  has no credentials. */
 	copyConnectionCredentials(fromConnectionId: string, toConnectionId: string): void {
 		this.execute(
-			`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, base_url, vertex_location, updated_at)
-			 SELECT ?, provider, api_key_encrypted, base_url, vertex_location, ? FROM connection_credentials WHERE connection_id = ?`,
+			`INSERT OR REPLACE INTO connection_credentials (connection_id, provider, api_key_encrypted, base_url, vertex_location, vertex_service_tier, updated_at)
+			 SELECT ?, provider, api_key_encrypted, base_url, vertex_location, vertex_service_tier, ? FROM connection_credentials WHERE connection_id = ?`,
 			[toConnectionId, Date.now(), fromConnectionId]
 		);
 	}

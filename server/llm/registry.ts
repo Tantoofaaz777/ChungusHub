@@ -20,6 +20,7 @@ import type {
 import { OpenAICompatibleProvider } from './openai-compatible';
 import { PROVIDER_PROFILES } from './providers';
 import type { CachingPolicy, ChatProvider, MediaPolicy, ParamPolicy, ProfileReasoning } from './providers/types';
+import { supportsVertexFlexModel } from '../../shared/vertex';
 import { serverDb } from '../db';
 import { vertexai } from './providers/vertexai';
 import { vertexAccessToken, vertexBaseUrl, vertexModelId } from './vertex-auth';
@@ -91,19 +92,24 @@ function configure(connectionId: string, name: ProviderName): ChatProvider {
 	return provider;
 }
 
-async function vertexRequestCredentials(connectionId: string, signal?: AbortSignal) {
-	const { location, sealed } = serverDb.vertexCredential(connectionId);
+async function vertexRequestCredentials(sealed: string, signal?: AbortSignal) {
 	if (!sealed) throw new Error('Upload a Vertex AI service account JSON in Connections.');
 	const account = openVertexServiceAccount(sealed);
 	const accessToken = await vertexAccessToken(account, sealed, signal);
-	return { accessToken, location, projectId: account.projectId };
+	return { accessToken, projectId: account.projectId };
 }
 
 async function completeVertex(connectionId: string, options: LLMCompletionOptions): Promise<LLMCompletionResult> {
 	const model = vertexModelId(options.model);
-	const { accessToken, location, projectId } = await vertexRequestCredentials(connectionId, options.signal);
+	const { location, serviceTier, sealed } = serverDb.vertexCredential(connectionId);
+	if (serviceTier === 'flex') {
+		if (location !== 'global') throw new Error('Vertex AI Flex requires the global region.');
+		if (!supportsVertexFlexModel(model)) throw new Error('Choose a Vertex AI model that supports Flex, such as gemini-3.8-flash.');
+	}
 	const nativeBody = vertexNativeBody(model, options);
-	if (nativeBody) return completeVertexNative(projectId, location, model, accessToken, nativeBody, options);
+	if (serviceTier === 'flex' && !nativeBody) throw new Error('Vertex AI Flex requires a Custom Body compatible with Gemini’s native API.');
+	const { accessToken, projectId } = await vertexRequestCredentials(sealed, options.signal);
+	if (nativeBody) return completeVertexNative(projectId, location, model, accessToken, nativeBody, options, serviceTier);
 	// Token exchange is asynchronous. Bind the result to this request's saved region and project.
 	const provider = new OpenAICompatibleProvider(vertexai);
 	provider.configure({ apiKey: accessToken, baseUrl: vertexBaseUrl(projectId, location) });
@@ -197,7 +203,8 @@ export async function fetchAvailableModels(connectionId: string, name: ProviderN
 	if (name === 'vertexai') {
 		const timeout = AbortSignal.timeout(CONTROL_TIMEOUT_MS);
 		const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
-		const { accessToken, location } = await vertexRequestCredentials(connectionId, deadline);
+		const { sealed, location } = serverDb.vertexCredential(connectionId);
+		const { accessToken } = await vertexRequestCredentials(sealed, deadline);
 		return listVertexModels(location, accessToken, deadline);
 	}
 	return configure(connectionId, name).fetchAvailableModels();

@@ -17,7 +17,7 @@ import type { ThreadsData, ThreadsRound, ThreadsFeed, SaveThreadsRound, ThreadsN
 import type { MemoryScene, SaveMemoryScene } from '../../../shared/memory-scenes';
 import type { ConversationPlacement, VariantSelection, VariantBookmark, VariantContent } from '../../../shared/conversation';
 import type { RecoveredGeneration } from '../../../shared/recovered-generation';
-import type { VertexConnectionStatus, VertexLocation } from '../../../shared/vertex';
+import type { VertexConnectionStatus, VertexLocation, VertexServiceTier } from '../../../shared/vertex';
 import { connectWs, dbRpc, onSync, onReconnect } from '#lib/services/transport.ts';
 import { SettingsSnapshot } from '#lib/services/settings-snapshot.ts';
 import { settingsSync } from './settings-sync';
@@ -209,7 +209,7 @@ class DatabaseService {
 		return this.call('getVertexConnection', connectionId);
 	}
 
-	setVertexConnection(connectionId: string, update: { location?: VertexLocation; serviceAccountJson?: string }): Promise<VertexConnectionStatus> {
+	setVertexConnection(connectionId: string, update: { location?: VertexLocation; serviceTier?: VertexServiceTier; serviceAccountJson?: string }): Promise<VertexConnectionStatus> {
 		return this.call('setVertexConnection', connectionId, update);
 	}
 	deleteConnectionCredentials(connectionId: string): Promise<void> { return this.call('deleteConnectionCredentials', connectionId); }
