@@ -58,4 +58,11 @@ describe('live prompt log retention', () => {
 		store.handle({ type: 'result', id: 'old', result: { status: 'done', endedAt: 3 } });
 		expect(store.entries.map(e => e.id)).toEqual(['new']);
 	});
+
+	test('the live result includes the requested and reported service tiers', () => {
+		store.handle({ type: 'request', entry: entry('current', 100) });
+		const serviceTier = { requested: 'flex', reported: 'ON_DEMAND_FLEX' };
+		store.handle({ type: 'result', id: 'current', result: { status: 'done', endedAt: 200, serviceTier } });
+		expect(store.entries[0].serviceTier).toEqual(serviceTier);
+	});
 });

@@ -15,7 +15,7 @@
  */
 
 import { serverDb } from './db';
-import { DEFAULT_PROMPT_LOG_LIMIT, validPromptLogLimit } from '../shared/prompt-log';
+import { DEFAULT_PROMPT_LOG_LIMIT, validPromptLogLimit, type PromptLogServiceTier } from '../shared/prompt-log';
 import type { GenerationTuning } from './llm/types';
 import type { RoutingConfig } from './llm/registry';
 
@@ -50,6 +50,7 @@ export interface PromptLogEntry {
 	status: PromptLogStatus;
 	endedAt?: number;
 	usage?: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens?: number };
+	serviceTier?: PromptLogServiceTier;
 	finishReason?: string;
 	resultModel?: string;
 	resultProvider?: string;
@@ -64,6 +65,7 @@ export interface PromptLogResult {
 	status: 'done' | 'error' | 'cancelled';
 	endedAt: number;
 	usage?: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens?: number };
+	serviceTier?: PromptLogServiceTier;
 	finishReason?: string;
 	model?: string;
 	provider?: string;
@@ -117,6 +119,7 @@ export function patchResult(id: string, result: PromptLogResult): boolean {
 	e.status = result.status;
 	e.endedAt = result.endedAt;
 	if (result.usage) e.usage = result.usage;
+	if (result.serviceTier) e.serviceTier = result.serviceTier;
 	if (result.finishReason) e.finishReason = result.finishReason;
 	if (result.model) e.resultModel = result.model;
 	if (result.provider) e.resultProvider = result.provider;

@@ -347,7 +347,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		if (!response.ok) {
 			throw new Error(await this.extractErrorMessage(response));
 		}
-		const headerError = this.profile.completionHeaderError?.(response.headers, body);
+		const headerError = this.profile.completionHeaderError?.(response.headers, body, options.onServiceTier);
 		if (headerError) {
 			await response.body?.cancel().catch(() => {});
 			throw new Error(headerError);

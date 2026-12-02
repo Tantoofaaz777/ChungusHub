@@ -102,6 +102,7 @@ class PromptLogStore {
 				status: ev.result.status,
 				endedAt: ev.result.endedAt,
 				usage: ev.result.usage,
+				serviceTier: ev.result.serviceTier,
 				finishReason: ev.result.finishReason,
 				resultModel: ev.result.model,
 				resultProvider: ev.result.provider,

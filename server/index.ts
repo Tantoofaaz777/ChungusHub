@@ -35,6 +35,7 @@ import { LATEST_SCHEMA_VERSION, MUTATION_SCOPES, callDbMethod, schemaVersionOnDi
 import type { SyncScope } from '../shared/sync';
 import { isGenerationCommit, isContinuationCommit, type GenerationCommit, type ContinuationCommit, type ContinuationBase } from '../shared/generation';
 import { CONVERSATION_PROTOCOL } from '../shared/conversation';
+import type { PromptLogServiceTier } from '../shared/prompt-log';
 import { ConversationRecoveryError } from './conversation-storage';
 import { runBootSweeps } from './boot-sweeps';
 import { backupService } from './backup/service';
@@ -1276,6 +1277,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 	let thinkingFirstAt: number | null = null;
 	let thinkingLastAt: number | null = null;
 	let result: LlmCompletionResult | undefined;
+	let serviceTier: PromptLogServiceTier | undefined;
 
 	try {
 		result = await complete(msg.connectionId, msg.provider, {
@@ -1288,7 +1290,8 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 			tuning: msg.tuning,
 			routing: msg.routing,
 			signal: controller.signal,
-			// Only wire the callbacks when streaming: their presence is what makes the
+			onServiceTier: capture ? (source, tier) => { (serviceTier ??= {})[source] = tier; } : undefined,
+			// Only wire token callbacks when streaming: their presence is what makes the
 			// provider issue a streaming request, so stream:false genuinely asks the API for
 			// a single non-streamed completion instead of just muting tokens. Every token is
 			// KEPT whatever `deliver` says, so a page that was not listening for one can
@@ -1325,6 +1328,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 				status: completionError ? 'error' : result.finishReason === 'cancelled' ? 'cancelled' : 'done',
 				endedAt: Date.now(),
 				usage: result.usage,
+				serviceTier,
 				finishReason: result.finishReason,
 				error: completionError,
 				model: result.model,
@@ -1374,6 +1378,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 				status: controller.signal.aborted ? 'cancelled' : 'error',
 				endedAt: Date.now(),
 				error: message,
+				serviceTier,
 				responseContent: result ? undefined : gen.content || undefined,
 				responseThinking: result ? undefined : gen.thinking || undefined
 			};

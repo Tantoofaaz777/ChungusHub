@@ -149,7 +149,7 @@ export interface ProviderProfile {
 	/** Adjust or validate the final completion body after merging the Custom Body. */
 	prepareCompletion?(body: Record<string, unknown>, options: LLMCompletionOptions): void;
 	/** Return an error when the successful HTTP response headers conflict with the request. */
-	completionHeaderError?(headers: Headers, body: Record<string, unknown>): string | undefined;
+	completionHeaderError?(headers: Headers, body: Record<string, unknown>, onServiceTier?: LLMCompletionOptions['onServiceTier']): string | undefined;
 	/** Allow a queued completion more time for its first stream chunk after headers. */
 	completionStreamStartTimeoutMs?(body: Record<string, unknown>): number | undefined;
 	/** Account / balance snapshot for the connection ledger (presence => UI shows it). */

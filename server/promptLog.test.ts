@@ -122,6 +122,7 @@ describe('prompt log persistence', () => {
 				status: 'done',
 				endedAt: 2500,
 				usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+				serviceTier: { requested: 'flex', reported: 'ON_DEMAND_FLEX' },
 				finishReason: 'stop',
 				responseContent: 'hi there',
 				responseThinking: 'pondering'
@@ -134,6 +135,7 @@ describe('prompt log persistence', () => {
 		expect(b.status).toBe('done');
 		expect(b.endedAt).toBe(2500);
 		expect(b.usage?.totalTokens).toBe(15);
+		expect(b.serviceTier).toEqual({ requested: 'flex', reported: 'ON_DEMAND_FLEX' });
 		expect(b.finishReason).toBe('stop');
 		expect(b.responseContent).toBe('hi there');
 		expect(b.responseThinking).toBe('pondering');

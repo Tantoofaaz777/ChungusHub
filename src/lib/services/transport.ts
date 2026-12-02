@@ -10,6 +10,7 @@
  */
 import type { BackupsPayload, SnapshotManifest } from '#shared/backups.ts';
 import { CONVERSATION_PROTOCOL } from '#shared/conversation.ts';
+import type { PromptLogServiceTier } from '#shared/prompt-log.ts';
 
 /**
  * Identifies this PAGE, not this device. It exists for exactly one job: the server skips
@@ -442,6 +443,7 @@ export interface PromptLogResult {
 	status: 'done' | 'error' | 'cancelled';
 	endedAt: number;
 	usage?: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens?: number };
+	serviceTier?: PromptLogServiceTier;
 	finishReason?: string;
 	model?: string;
 	provider?: string;

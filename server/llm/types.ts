@@ -147,6 +147,8 @@ export interface LLMCompletionOptions {
 	tuning?: GenerationTuning;
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
+	/** Debug capture at the provider boundary, including requests that fail. */
+	onServiceTier?: (source: keyof import('../../shared/prompt-log').PromptLogServiceTier, tier: string) => void;
 	signal?: AbortSignal;
 	/** OpenRouter `provider` routing object (already snake_cased); ignored by others. */
 	providerRouting?: Record<string, unknown>;

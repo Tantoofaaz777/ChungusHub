@@ -7,6 +7,7 @@
  */
 import type { PromptLogMessage } from '#lib/services/transport.ts';
 import type { GenerationTuning, RoutingConfig } from '#lib/types/llm.ts';
+import type { PromptLogServiceTier } from '#shared/prompt-log.ts';
 
 export type { PromptLogMessage };
 
@@ -34,6 +35,7 @@ export interface PromptLogEntry {
 	status: PromptLogStatus;
 	endedAt?: number;
 	usage?: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens?: number };
+	serviceTier?: PromptLogServiceTier;
 	finishReason?: string;
 	/** The model/provider the server reported back, shown when it differs from the request. */
 	resultModel?: string;

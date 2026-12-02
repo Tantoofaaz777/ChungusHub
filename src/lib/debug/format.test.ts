@@ -10,7 +10,7 @@ beforeAll(async () => { await Promise.all([prepareTokenizer(), prepareTokenizer(
  */
 import { describe, test, expect } from 'bun:test';
 
-import { entryImages, promptSize, requestChips } from './format';
+import { entryImages, promptSize, requestChips, serviceTierLabel } from './format';
 import type { PromptLogEntry } from './types';
 
 function entry(id: string, over: Partial<PromptLogEntry> = {}): PromptLogEntry {
@@ -53,6 +53,13 @@ describe('prompt sizing', () => {
 });
 
 describe('request fields', () => {
+	test('labels a provider-confirmed Flex tier and keeps missing confirmation explicit', () => {
+		expect(serviceTierLabel('ON_DEMAND_FLEX')).toBe('Flex');
+		expect(serviceTierLabel('flex')).toBe('Flex');
+		expect(serviceTierLabel('ON_DEMAND')).toBe('On-demand');
+		expect(serviceTierLabel(undefined)).toBe('Not reported');
+	});
+
 	test('tuning and routing reach the panel field by field', () => {
 		const chips = requestChips(
 			entry('f', {

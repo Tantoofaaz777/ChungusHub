@@ -29,6 +29,7 @@ export async function completeVertexNative(
 		headers['X-Vertex-AI-LLM-Request-Type'] = 'shared';
 		headers['X-Vertex-AI-LLM-Shared-Request-Type'] = 'flex';
 		headers['X-Server-Timeout'] = '600';
+		options.onServiceTier?.('requested', serviceTier);
 	}
 	const response = await timedFetch(endpoint, {
 		method: 'POST', headers,
@@ -74,7 +75,11 @@ export async function completeVertexNative(
 			else emitContent(part.text);
 		}
 		if (data.modelVersion) modelVersion = data.modelVersion;
-		if (data.usageMetadata) usageMetadata = { ...usageMetadata, ...data.usageMetadata };
+		if (data.usageMetadata) {
+			usageMetadata = { ...usageMetadata, ...data.usageMetadata };
+			const tier = data.usageMetadata.trafficType;
+			if (typeof tier === 'string' && tier) options.onServiceTier?.('reported', tier);
+		}
 	}
 
 	try {

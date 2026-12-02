@@ -138,6 +138,21 @@ export function entryImages(entry: PromptLogEntry): string[] {
 	return entry.messages.flatMap((m) => m.images ?? []);
 }
 
+export function serviceTierLabel(tier: string | undefined): string {
+	if (!tier) return 'Not reported';
+	switch (tier.toUpperCase()) {
+		case 'FLEX':
+		case 'ON_DEMAND_FLEX': return 'Flex';
+		case 'PRIORITY':
+		case 'ON_DEMAND_PRIORITY': return 'Priority';
+		case 'STANDARD': return 'Standard';
+		case 'ON_DEMAND': return 'On-demand';
+		case 'PROVISIONED_THROUGHPUT': return 'Provisioned';
+		case 'TRAFFIC_TYPE_UNSPECIFIED': return 'Not reported';
+		default: return tier;
+	}
+}
+
 // ===== Request fields =====
 
 /** Flatten one request object into `key value` chips. Nested keys are dotted and arrays

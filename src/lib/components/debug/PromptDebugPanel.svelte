@@ -18,6 +18,7 @@
 		messagesSize,
 		promptSize,
 		requestChips,
+		serviceTierLabel,
 		sourceColor,
 		statusColor,
 		statusLabel
@@ -317,6 +318,18 @@
 							<span class="k">status</span>
 							<span class="v st">{statusLabel(entry.status)}</span>
 						</div>
+						{#if entry.serviceTier}
+							{#if entry.serviceTier.requested}
+								<div class="stat" title={entry.serviceTier.requested}>
+									<span class="k">Tier requested</span>
+									<span class="v">{serviceTierLabel(entry.serviceTier.requested)}</span>
+								</div>
+							{/if}
+							<div class="stat" title={entry.serviceTier.reported}>
+								<span class="k">Tier reported</span>
+								<span class="v">{serviceTierLabel(entry.serviceTier.reported)}</span>
+							</div>
+						{/if}
 						<div class="stat">
 							<span class="k">prompt · {size?.reported ? 'reported' : 'estimated'}</span>
 							<span class="v" class:est={!size?.reported}>{size?.reported ? '' : '~'}{size?.tokens.toLocaleString() ?? '…'}</span>

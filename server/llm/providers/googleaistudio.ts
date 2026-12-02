@@ -37,9 +37,11 @@ export const googleaistudio: ProviderProfile = {
 		if ((body.service_tier === 'flex' || body.service_tier === 'priority') && !supportsGoogleAiServiceTiers(model)) {
 			throw new Error(`Google AI Studio does not list ${model} for the selected service tier. Choose Standard or a supported model such as gemini-3.8-flash.`);
 		}
+		if (typeof body.service_tier === 'string' && body.service_tier) options.onServiceTier?.('requested', body.service_tier);
 	},
-	completionHeaderError(headers, body) {
+	completionHeaderError(headers, body, onServiceTier) {
 		const served = headers.get('x-gemini-service-tier')?.trim().toLowerCase();
+		if (served) onServiceTier?.('reported', served);
 		if (body.service_tier === 'flex' && served && served !== 'flex') {
 			return `Google AI Studio reported ${served} for this Flex request. Check the service tier in Google AI Studio.`;
 		}

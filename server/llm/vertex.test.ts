@@ -181,10 +181,15 @@ test('Vertex Flex uses shared Flex headers for generation and tests without retr
 
 		expect(await validateCredentials(id, 'vertexai', model)).toBe(true);
 		let reply = '';
+		const tiers: Record<string, string> = {};
 		const customBody = { extra_body: { generationConfig: { thinkingConfig: { thinkingLevel: 'high' } } } };
-		const streamed = await complete(id, 'vertexai', { ...options, customBody, onToken: token => { reply += token; } });
+		const streamed = await complete(id, 'vertexai', {
+			...options, customBody, onToken: token => { reply += token; },
+			onServiceTier: (source, tier) => { tiers[source] = tier; }
+		});
 		expect(streamed.finishReason).toBe('stop');
 		expect(reply).toBe('OK');
+		expect(tiers).toEqual({ requested: 'flex', reported: 'ON_DEMAND_FLEX' });
 		expect(requests[1].body.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: 'HIGH', includeThoughts: true } });
 
 		trafficType = 'ON_DEMAND';

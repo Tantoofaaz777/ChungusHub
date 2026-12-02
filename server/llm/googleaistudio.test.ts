@@ -1,6 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
 import { OpenAICompatibleProvider } from './openai-compatible';
 import { googleaistudio } from './providers/googleaistudio';
+import type { LLMCompletionOptions } from './types';
 
 test('Google AI Studio refreshes the live catalog and returns short model IDs', async () => {
 	const provider = new OpenAICompatibleProvider(googleaistudio);
@@ -41,12 +42,17 @@ test('Google AI Studio honors Flex for both response modes and fails without ret
 	});
 	try {
 		const standard = { model: 'models/gemini-3.8-flash', messages: [{ role: 'user' as const, content: 'Hi' }] };
-		const flex = { ...standard, params: { service_tier: 'flex' } };
+		let tiers: Record<string, string> = {};
+		const flex: LLMCompletionOptions = {
+			...standard, params: { service_tier: 'flex' }, onServiceTier: (source, tier) => { tiers[source] = tier; }
+		};
 		await expect(provider.complete({ ...flex, model: 'gemini-2.0-flash' })).rejects.toThrow('selected service tier');
 		await expect(provider.complete({ ...flex, customBody: { service_tier: 'standard' } })).rejects.toThrow('conflicts with service_tier');
 		expect(requests).toHaveLength(0);
+		expect(tiers).toEqual({});
 
 		expect((await provider.complete(flex)).content).toBe('OK');
+		expect(tiers).toEqual({ requested: 'flex', reported: 'flex' });
 		const extra = { extra_body: { google: { thinking_config: { thinking_level: 'high' } } } };
 		let streamed = '';
 		await provider.complete({ ...flex, model: 'gemini-4-argon', customBody: extra, onToken: token => { streamed += token; } });
@@ -56,8 +62,11 @@ test('Google AI Studio honors Flex for both response modes and fails without ret
 
 		served = 'standard';
 		await expect(provider.complete(flex)).rejects.toThrow('reported standard for this Flex request');
+		expect(tiers).toEqual({ requested: 'flex', reported: 'standard' });
 		unavailable = true;
+		tiers = {};
 		await expect(provider.complete(flex)).rejects.toThrow('Flex capacity unavailable');
+		expect(tiers).toEqual({ requested: 'flex' });
 		expect(requests).toHaveLength(4);
 
 		unavailable = false;
