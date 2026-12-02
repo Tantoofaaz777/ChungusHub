@@ -1,0 +1,67 @@
+import { expect, spyOn, test } from 'bun:test';
+import { OpenAICompatibleProvider } from './openai-compatible';
+import { googleaistudio } from './providers/googleaistudio';
+
+test('Google AI Studio refreshes the live catalog and returns short model IDs', async () => {
+	const provider = new OpenAICompatibleProvider(googleaistudio);
+	provider.configure({ apiKey: 'catalog-test-key' });
+	let calls = 0;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		expect(String(input)).toBe('https://generativelanguage.googleapis.com/v1beta/openai/models');
+		expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer catalog-test-key');
+		calls++;
+		const data = [{ id: 'models/gemini-3.8-flash' }, { id: 'gemini-3.8-flash' }, { id: 'gemini-4-argon' }];
+		if (calls === 2) data.push({ id: 'models/gemini-4-neon' });
+		return Response.json({ data });
+	});
+	try {
+		expect(await provider.fetchAvailableModels()).toEqual([{ id: 'gemini-3.8-flash' }, { id: 'gemini-4-argon' }]);
+		expect(await provider.fetchAvailableModels()).toContainEqual({ id: 'gemini-4-neon' });
+		expect(calls).toBe(2);
+	} finally { network.mockRestore(); }
+});
+
+test('Google AI Studio honors Flex for both response modes and fails without retrying at Standard', async () => {
+	const provider = new OpenAICompatibleProvider(googleaistudio);
+	provider.configure({ apiKey: 'inference-test-key' });
+	const requests: Record<string, unknown>[] = [];
+	let served = 'flex';
+	let unavailable = false;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		expect(String(input)).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+		const body = JSON.parse(String(init?.body));
+		requests.push(body);
+		if (unavailable) return Response.json({ error: { message: 'Flex capacity unavailable' } }, { status: 503 });
+		const headers = { 'x-gemini-service-tier': served };
+		if (body.stream) {
+			const event = { choices: [{ delta: { content: 'OK' }, finish_reason: 'stop' }] };
+			return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { ...headers, 'Content-Type': 'text/event-stream' } });
+		}
+		return Response.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] }, { headers });
+	});
+	try {
+		const standard = { model: 'models/gemini-3.8-flash', messages: [{ role: 'user' as const, content: 'Hi' }] };
+		const flex = { ...standard, params: { service_tier: 'flex' } };
+		await expect(provider.complete({ ...flex, model: 'gemini-2.0-flash' })).rejects.toThrow('selected service tier');
+		await expect(provider.complete({ ...flex, customBody: { service_tier: 'standard' } })).rejects.toThrow('conflicts with service_tier');
+		expect(requests).toHaveLength(0);
+
+		expect((await provider.complete(flex)).content).toBe('OK');
+		const extra = { extra_body: { google: { thinking_config: { thinking_level: 'high' } } } };
+		let streamed = '';
+		await provider.complete({ ...flex, model: 'gemini-4-argon', customBody: extra, onToken: token => { streamed += token; } });
+		expect(streamed).toBe('OK');
+		expect(requests[0]).toMatchObject({ model: 'gemini-3.8-flash', service_tier: 'flex', stream: false });
+		expect(requests[1]).toMatchObject({ model: 'gemini-4-argon', service_tier: 'flex', stream: true, ...extra });
+
+		served = 'standard';
+		await expect(provider.complete(flex)).rejects.toThrow('reported standard for this Flex request');
+		unavailable = true;
+		await expect(provider.complete(flex)).rejects.toThrow('Flex capacity unavailable');
+		expect(requests).toHaveLength(4);
+
+		unavailable = false;
+		expect((await provider.complete(standard)).content).toBe('OK');
+		expect(requests[4]).not.toHaveProperty('service_tier');
+	} finally { network.mockRestore(); }
+});

@@ -282,7 +282,7 @@ export function isRoutingEmpty(c: RoutingConfig | null | undefined): boolean {
 	);
 }
 
-/** OpenRouter service tier: trades cost vs latency. 'default' = omit the field. */
+/** Service tiers for compatible providers. 'default' omits the field. */
 export type ServiceTier = 'default' | 'flex' | 'priority';
 
 /**

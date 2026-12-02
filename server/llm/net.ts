@@ -180,16 +180,18 @@ export async function readJsonCapped(response: Response, maxBytes: number, what:
  * throw or an abort, so the upstream request never keeps generating into a stream
  * nobody is reading.
  */
-export async function* sseData(response: Response, what: string): AsyncGenerator<string> {
+export async function* sseData(response: Response, what: string, initialIdleTimeoutMs = STREAM_IDLE_TIMEOUT_MS): AsyncGenerator<string> {
 	const body = response.body;
 	if (!body) throw new Error(`${what} returned no response body for streaming`);
 	const reader = body.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
+	let idleTimeoutMs = initialIdleTimeoutMs;
 	try {
 		while (true) {
-			const { done, value } = await readWithIdleTimeout(reader, STREAM_IDLE_TIMEOUT_MS, what);
+			const { done, value } = await readWithIdleTimeout(reader, idleTimeoutMs, what);
 			if (done || !value) break;
+			idleTimeoutMs = STREAM_IDLE_TIMEOUT_MS;
 			buffer += decoder.decode(value, { stream: true });
 			if (buffer.length > MAX_SSE_BUFFER_BYTES) {
 				throw new Error(`${what} sent an oversized stream event, so the stream was aborted`);

@@ -5,7 +5,7 @@
 	 * rides each pill's `title` and whatever InfoTip the caller puts by the row.
 	 */
 	interface Props {
-		options: { value: string; label: string; title?: string }[];
+		options: { value: string; label: string; title?: string; disabled?: boolean }[];
 		current: string;
 		onpick: (value: string) => void;
 		/** aria-label for the radiogroup. */
@@ -23,6 +23,7 @@
 			class:is-active-tint={o.value === current}
 			role="radio"
 			aria-checked={o.value === current}
+			disabled={o.disabled}
 			title={o.title}
 			onclick={() => onpick(o.value)}
 		>
@@ -52,7 +53,7 @@
 		transition: color 90ms ease, border-color 90ms ease, background 90ms ease;
 	}
 
-	.pill:hover {
+	.pill:hover:not(:disabled) {
 		color: var(--color-text-primary);
 		border-color: color-mix(in srgb, var(--color-border) 90%, transparent);
 	}
@@ -64,5 +65,9 @@
 		color: var(--color-accent);
 		background: color-mix(in srgb, var(--color-accent) 13%, transparent);
 		border-color: color-mix(in srgb, var(--color-accent) 33%, transparent);
+	}
+	.pill:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 </style>

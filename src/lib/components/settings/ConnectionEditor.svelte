@@ -53,6 +53,7 @@
 	} from '#lib/config/sampling.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { parseCustomBody } from '#shared/custom-body.ts';
+	import { googleAiModelId, supportsGoogleAiServiceTiers } from '#shared/google-ai.ts';
 
 	type Status = 'idle' | 'binding' | 'valid' | 'invalid';
 
@@ -121,7 +122,9 @@
 		conn ? POST_PROCESSING_OPTIONS.find((o) => o.value === conn.postProcessing)!.hint : undefined
 	);
 
-	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '') : conn?.model ?? '');
+	const googleAi = $derived(conn?.provider === 'googleaistudio');
+	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '')
+		: googleAi ? googleAiModelId(conn?.model ?? '') : conn?.model ?? '');
 	const modelInfo = $derived(models.find((m) => m.id === pickerModel));
 	const maxTokensCeiling = $derived(modelInfo?.maxCompletionTokens);
 
@@ -183,6 +186,10 @@
 		label: t.label,
 		title: t.hint
 	}));
+	const googleAiTierSupported = $derived(googleAi && supportsGoogleAiServiceTiers(pickerModel));
+	const tierOptions = $derived(googleAi ? TIER_OPTIONS.map(option => option.value === 'default'
+		? { ...option, label: 'Standard' }
+		: { ...option, disabled: !googleAiTierSupported }) : TIER_OPTIONS);
 
 	const effortPills = $derived(reasoningEffortOptions.map((l) => ({ value: l as string, label: EFFORT_LABELS[l] })));
 	const effortCurrent = $derived(reasoningEffortOptions.includes(gen.reasoningEffort) ? gen.reasoningEffort : 'auto');
@@ -372,7 +379,7 @@
 	}
 
 	function pickModel(model: string): void {
-		connectionStore.update(id, { model });
+		connectionStore.update(id, { model: googleAi ? googleAiModelId(model) : model });
 	}
 
 	function openRouting(model: string): void {
@@ -617,22 +624,30 @@
 				</div>
 			{/if}
 
-			{#if serviceTierEligible(meta.serviceTier, conn.model)}
+			{#if googleAi || serviceTierEligible(meta.serviceTier, conn.model)}
 				<div class="req-sec">
 					<span class="section-label">Delivery</span>
 					<div class="row-block">
 						<div class="slider-label-wrap">
 							<span class="slider-label">Service tier</span>
 							<InfoTip
-								text="How the provider prioritizes this request. An unavailable tier falls back to standard."
+								text={googleAi ? 'Flex costs less and can take longer. Priority can fall back to Standard.'
+									: 'How the provider prioritizes this request. An unavailable tier falls back to standard.'}
 							/>
 						</div>
 						<PillRow
-							options={TIER_OPTIONS}
+							options={tierOptions}
 							current={gen.serviceTier}
 							onpick={(v) => updateGen('serviceTier', v as ServiceTier)}
 							label="Service tier"
 						/>
+						{#if googleAi && !googleAiTierSupported}
+							{#if gen.serviceTier !== 'default'}
+								<p class="text-xs text-error" role="alert">Choose Standard or a model that supports the selected tier, such as Gemini 3.8 Flash.</p>
+							{:else}
+								<p class="mode-hint">Flex and Priority require a supported Gemini model.</p>
+							{/if}
+						{/if}
 					</div>
 				</div>
 			{/if}

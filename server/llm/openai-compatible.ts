@@ -335,10 +335,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 				...(isStreaming ? { stream_options: { include_usage: true } } : {})
 			}
 		);
-
-		if (isStreaming) {
-			return this.streamCompletion(body, options, typed, headers);
-		}
+		this.profile.prepareCompletion?.(body, options);
 
 		const response = await timedFetch(
 			`${await this.resolveBase(typed, headers)}/chat/completions`,
@@ -350,6 +347,12 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		if (!response.ok) {
 			throw new Error(await this.extractErrorMessage(response));
 		}
+		const headerError = this.profile.completionHeaderError?.(response.headers, body);
+		if (headerError) {
+			await response.body?.cancel().catch(() => {});
+			throw new Error(headerError);
+		}
+		if (isStreaming) return this.streamCompletion(response, body, options);
 
 		const data = (await readJsonCapped(
 			response,
@@ -406,22 +409,10 @@ export class OpenAICompatibleProvider implements ChatProvider {
 	}
 
 	private async streamCompletion(
+		response: Response,
 		body: Record<string, unknown>,
-		options: LLMCompletionOptions,
-		typed: string,
-		headers: Record<string, string>
+		options: LLMCompletionOptions
 	): Promise<LLMCompletionResult> {
-		const response = await timedFetch(
-			`${await this.resolveBase(typed, headers)}/chat/completions`,
-			{ method: 'POST', headers, body: JSON.stringify(body), signal: options.signal },
-			COMPLETION_START_BACKSTOP_MS,
-			`${this.displayName} completion`
-		);
-
-		if (!response.ok) {
-			throw new Error(await this.extractErrorMessage(response));
-		}
-
 		const mediaType = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
 		if (mediaType === 'application/json') {
 			const data = (await readJsonCapped(
@@ -452,7 +443,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		const inlineParser = this.inlineParserFor(options.tuning, emitThinking, emitContent);
 
 		try {
-			for await (const data of sseData(response, `${this.displayName} stream`)) {
+			for await (const data of sseData(response, `${this.displayName} stream`, this.profile.completionStreamStartTimeoutMs?.(body))) {
 				if (data === '[DONE]') continue;
 
 				// Parse in its own try so ONLY malformed JSON is skipped. A catch around the
@@ -560,9 +551,10 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		const probe = await this.probeModels(this.baseUrl, this.headers());
 		if (probe.kind === 'engaged') throw new Error(await this.extractErrorMessage(probe.response));
 		if (probe.kind === 'none') throw new Error(probe.message);
-		return probe.models
+		const models = probe.models
 			.filter((m: { id?: unknown }) => typeof m.id === 'string')
 			.map((m) => this.normalizeModel(m));
+		return [...new Map(models.map(model => [model.id, model])).values()];
 	}
 
 	/** Normalize one /models entry into ModelInfo, keeping only fields we trust. */

@@ -35,6 +35,7 @@ import { connectionStore } from '#lib/stores/connections.svelte.ts';
 import { db } from '#lib/services/database.ts';
 import { apiGet, apiSend, llmComplete } from '#lib/services/transport.ts';
 import { tokenCalibration } from '#lib/tokenizer/index.ts';
+import { googleAiModelId } from '#shared/google-ai.ts';
 
 /** Human-readable call target, for fail-loud messages when nothing resolves. */
 function targetLabel(target: CallTarget): string {
@@ -158,8 +159,10 @@ class LLMService {
 	}
 
 	getCachedModel(id: string, connectionId: string): ModelInfo | undefined {
-		if (connectionStore.get(connectionId)?.provider === 'vertexai') return undefined;
-		return this.modelsCache[connectionId]?.find((m) => m.id === id);
+		const provider = connectionStore.get(connectionId)?.provider;
+		if (provider === 'vertexai') return undefined;
+		const model = provider === 'googleaistudio' ? googleAiModelId(id) : id;
+		return this.modelsCache[connectionId]?.find((m) => m.id === model);
 	}
 
 	async fetchAvailableModels(connectionId: string, provider: ProviderName): Promise<ModelInfo[]> {
@@ -254,7 +257,8 @@ class LLMService {
 		const meta = this.meta[conn.provider];
 		const disabled = conn.provider === 'vertexai' ? conn.disabledSamplingParams : undefined;
 		const policy = resolveParamPolicy(meta?.paramPolicy ?? 'base-only', conn.samplingParams, disabled);
-		return buildGenerationParams(conn.generation, this.getCachedModel(model, conn.id), policy, model, meta?.serviceTier ?? false);
+		const modelId = conn.provider === 'googleaistudio' ? googleAiModelId(model) : model;
+		return buildGenerationParams(conn.generation, this.getCachedModel(modelId, conn.id), policy, modelId, meta?.serviceTier ?? false);
 	}
 
 	/** Whether attached images may ride a target's generation (connection toggle + provider media policy + model modality). */

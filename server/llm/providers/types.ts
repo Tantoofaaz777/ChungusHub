@@ -7,6 +7,7 @@
  */
 import type {
 	LLMProvider,
+	LLMCompletionOptions,
 	ModelInfo,
 	ModelEndpoint,
 	ProviderAccount,
@@ -145,6 +146,12 @@ export interface ProviderProfile {
 	 * normalization. Return only the fields you actually resolved.
 	 */
 	normalizeModel?(raw: Record<string, unknown>): Partial<ModelInfo>;
+	/** Adjust or validate the final completion body after merging the Custom Body. */
+	prepareCompletion?(body: Record<string, unknown>, options: LLMCompletionOptions): void;
+	/** Return an error when the successful HTTP response headers conflict with the request. */
+	completionHeaderError?(headers: Headers, body: Record<string, unknown>): string | undefined;
+	/** Allow a queued completion more time for its first stream chunk after headers. */
+	completionStreamStartTimeoutMs?(body: Record<string, unknown>): number | undefined;
 	/** Account / balance snapshot for the connection ledger (presence => UI shows it). */
 	fetchAccount?(rt: ProviderRuntime): Promise<ProviderAccount | null>;
 	/** Provider endpoints that serve a given model (OpenRouter only). */

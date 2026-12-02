@@ -9,13 +9,12 @@
  *     extra_body.google (generationConfig.topK), which this layer doesn't build,
  *     so surfacing a Top K slider would silently do nothing.
  *   - min_p / top_a / repetition_penalty aren't Gemini concepts at all.
- * service_tier is supported ("matches OpenAI's service_tier in name and logic",
- * flex/priority) and Gemini is in sampling.ts's tier-author allowlist, so we opt
- * in. /models is standard OpenAI shape (id/object/owned_by) with no field mapping
- * needed, and there is no key balance/usage endpoint, so no account snapshot.
+ * service_tier selects Flex or Priority on supported models. The live /models
+ * endpoint can return resource names prefixed with models/.
  * Docs: https://ai.google.dev/gemini-api/docs/openai
  */
 import type { ProviderProfile } from './types';
+import { googleAiModelId, supportsGoogleAiServiceTiers } from '../../../shared/google-ai';
 
 export const googleaistudio: ProviderProfile = {
 	name: 'googleaistudio',
@@ -26,6 +25,28 @@ export const googleaistudio: ProviderProfile = {
 	// OpenAI-compat sampling fields Gemini documents + honours (max_tokens universal).
 	paramPolicy: ['temperature', 'top_p', 'frequency_penalty', 'presence_penalty', 'seed'],
 	serviceTier: true,
+	normalizeModel(raw) {
+		return typeof raw.id === 'string' ? { id: googleAiModelId(raw.id) } : {};
+	},
+	prepareCompletion(body, options) {
+		const model = googleAiModelId(options.model);
+		body.model = model;
+		if (options.params?.service_tier === 'flex' && body.service_tier !== 'flex') {
+			throw new Error('Google AI Studio Flex conflicts with service_tier in Custom body. Remove that field or set it to flex.');
+		}
+		if ((body.service_tier === 'flex' || body.service_tier === 'priority') && !supportsGoogleAiServiceTiers(model)) {
+			throw new Error(`Google AI Studio does not list ${model} for the selected service tier. Choose Standard or a supported model such as gemini-3.8-flash.`);
+		}
+	},
+	completionHeaderError(headers, body) {
+		const served = headers.get('x-gemini-service-tier')?.trim().toLowerCase();
+		if (body.service_tier === 'flex' && served && served !== 'flex') {
+			return `Google AI Studio reported ${served} for this Flex request. Check the service tier in Google AI Studio.`;
+		}
+	},
+	completionStreamStartTimeoutMs(body) {
+		if (body.service_tier === 'flex') return 15 * 60 * 1000;
+	},
 	// `reasoning_effort` maps to thinking_level internally (none disables thinking on
 	// models that allow it). Thinking-text visibility only exists via extra_body.google
 	// include_thoughts, whose response shape our parser doesn't speak, so it is not offered.
