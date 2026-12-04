@@ -272,7 +272,7 @@
 					claimedConnection !== null && liveConnection === null
 						? "The connection this chat named is gone. It is sending on the app's."
 						: null,
-				options: connectionStore.list().map((c) => ({ id: c.id, name: c.name })),
+				options: connectionStore.orderedConnections.map((c) => ({ id: c.id, name: c.name })),
 				picked: only(liveConnection),
 				multi: false,
 				app: { label: 'Global', detail: appConnection?.name ?? 'No connection' },
