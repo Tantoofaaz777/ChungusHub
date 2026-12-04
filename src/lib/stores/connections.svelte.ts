@@ -33,6 +33,7 @@ import {
 
 const CONNECTIONS_KEY = 'connections';
 const ASSIGNMENTS_KEY = 'connectionAssignments';
+const CONNECTION_ORDER_KEY = 'connectionOrder';
 export const THREADS_SUMMARY_POINT = 'threads-summary';
 
 const summaryPoint = { id: THREADS_SUMMARY_POINT, name: 'Threads summaries', icon: 'threads' } as const;
@@ -135,11 +136,12 @@ class ConnectionStore {
 	connections = $state<Connection[]>([]);
 	/** Routing point → connection id. An empty summary assignment uses Threads. */
 	assignments = $state<Record<string, string>>({});
+	private connectionOrder = $state<string[]>([]);
 	private initialized = false;
 
 	async initialize(): Promise<void> {
 		if (this.initialized) return;
-		await this.load();
+		await Promise.all([this.load(), this.loadOrder()]);
 		if (this.connections.length === 0) {
 			const conn = makeConnection('Default');
 			this.connections = [conn];
@@ -147,6 +149,7 @@ class ConnectionStore {
 			this.persist();
 		}
 		registerSettingsReload(() => this.load());
+		registerSettingsReload(() => this.loadOrder());
 		this.initialized = true;
 	}
 
@@ -161,6 +164,12 @@ class ConnectionStore {
 		}, ({ conns, assignments }) => {
 			this.connections = conns;
 			this.assignments = assignments;
+		});
+	}
+
+	private async loadOrder(): Promise<void> {
+		await reloadSettings([CONNECTION_ORDER_KEY], () => readSetting<unknown>(CONNECTION_ORDER_KEY, []), (raw) => {
+			this.connectionOrder = Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
 		});
 	}
 
@@ -180,6 +189,28 @@ class ConnectionStore {
 
 	list(): Connection[] {
 		return this.connections;
+	}
+
+	get orderedConnections(): Connection[] {
+		const remaining = new Map(this.connections.map(connection => [connection.id, connection]));
+		const ordered: Connection[] = [];
+		for (const id of this.connectionOrder) {
+			const connection = remaining.get(id);
+			if (!connection) continue;
+			ordered.push(connection);
+			remaining.delete(id);
+		}
+		return [...ordered, ...remaining.values()];
+	}
+
+	/** Persist display order independently of connection settings and routing. */
+	reorder(ids: string[]): void {
+		const current = this.orderedConnections.map(connection => connection.id);
+		const remaining = new Set(current);
+		const order = [...ids.filter(id => remaining.delete(id)), ...remaining];
+		if (order.every((id, index) => id === current[index])) return;
+		this.connectionOrder = order;
+		void writeSetting(CONNECTION_ORDER_KEY, order);
 	}
 
 	get(id: string): Connection | undefined {

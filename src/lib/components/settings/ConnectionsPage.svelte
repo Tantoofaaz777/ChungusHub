@@ -19,6 +19,8 @@
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import ConnectionEditor from './ConnectionEditor.svelte';
 	import { tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { dragHandle, dragHandleZone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import { connectionStore, ASSIGNMENT_IDS, ENGINE_ROUTING_POINTS, THREADS_SUMMARY_POINT } from '#lib/stores/connections.svelte.ts';
 	import ChatOverrideNotice from '#lib/components/ui/ChatOverrideNotice.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -28,14 +30,27 @@
 	import { type Connection, type ProviderName } from '#lib/types/llm.ts';
 	import { flashTarget } from '#lib/utils/flash-target.ts';
 
-	const connections = $derived(connectionStore.connections);
+	const connections = $derived(connectionStore.orderedConnections);
 	const editorId = $derived(uiStore.settingsConnectionId);
-	const COLLAPSED_LIMIT = 4;
-	let expanded = $state(false);
-	const visibleConnections = $derived(
-		expanded ? connections : connections.slice(0, COLLAPSED_LIMIT)
-	);
-	const hiddenCount = $derived(Math.max(0, connections.length - COLLAPSED_LIMIT));
+	const flipDurationMs = 160;
+	let dragItems = $state.raw<Connection[] | null>(null);
+	const items = $derived(dragItems ?? connections);
+
+	function finishReorder(next: Connection[]): void {
+		dragItems = null;
+		connectionStore.reorder(next.map(connection => connection.id));
+	}
+
+	function considerReorder({ detail: { items, info } }: CustomEvent<DndEvent<Connection>>): void {
+		if (info.trigger === TRIGGERS.DRAG_STOPPED) finishReorder(items);
+		else dragItems = items;
+	}
+
+	function finalizeReorder({ detail: { items, info } }: CustomEvent<DndEvent<Connection>>): void {
+		if (info.source === SOURCES.KEYBOARD) dragItems = items;
+		else if (info.trigger === TRIGGERS.DROPPED_OUTSIDE_OF_ANY) dragItems = null;
+		else finishReorder(items);
+	}
 
 	interface RoutePoint {
 		id: string;
@@ -77,7 +92,6 @@
 	}
 
 	async function revealConnection(id: string): Promise<void> {
-		if (connections.length > COLLAPSED_LIMIT) expanded = true;
 		await tick();
 		const card = document.getElementById(`connection-card-${id}`);
 		if (card) flashTarget(card, 'nearest');
@@ -105,10 +119,7 @@
 	});
 
 	function confirmDelete(): void {
-		if (confirmingDelete) {
-			connectionStore.remove(confirmingDelete);
-			if (connections.length <= COLLAPSED_LIMIT) expanded = false;
-		}
+		if (confirmingDelete) connectionStore.remove(confirmingDelete);
 		confirmingDelete = null;
 	}
 </script>
@@ -181,10 +192,17 @@
 				</button>
 			</div>
 
-			<div class="list" id="connection-list">
-				{#each visibleConnections as c (c.id)}
+			<div class="list" id="connection-list" aria-label="Connections"
+				use:dragHandleZone={{ items, type: 'connections', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: true, delayTouchStart: 180, dragDisabled: connections.length < 2 }}
+				onconsider={considerReorder} onfinalize={finalizeReorder}>
+				{#each items as c (c.id)}
 					{@const points = connectionStore.assignedPoints(c.id)}
-					<div class="conn-card" id="connection-card-{c.id}">
+					<div class="conn-card" id="connection-card-{c.id}" aria-label={c.name} animate:flip={{ duration: flipDurationMs }}>
+						{#if connections.length > 1}
+							<span class="conn-grip" use:dragHandle aria-label="Drag to reorder {c.name}" title="Drag to reorder">
+								<Icon name="menu" class="w-4 h-4" />
+							</span>
+						{/if}
 						<button type="button" class="conn-main" onclick={() => openEditor(c.id)}>
 							<div class="conn-text">
 								<span class="conn-name">{c.name}</span>
@@ -222,19 +240,6 @@
 					</div>
 				{/each}
 			</div>
-
-			{#if hiddenCount > 0}
-				<button
-					type="button"
-					class="list-toggle"
-					onclick={() => (expanded = !expanded)}
-					aria-controls="connection-list"
-					aria-expanded={expanded}
-				>
-					<Icon name={expanded ? 'chevronUp' : 'chevronDown'} class="w-3.5 h-3.5" />
-					<span>{expanded ? 'Show less' : `Show ${hiddenCount} more`}</span>
-				</button>
-			{/if}
 		</section>
 	</div>
 
@@ -379,6 +384,22 @@
 		background: color-mix(in srgb, var(--color-bg-tertiary) 45%, transparent);
 	}
 
+	.conn-grip {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		flex: none;
+		color: var(--color-text-muted);
+		touch-action: none;
+	}
+
+	.conn-grip:hover,
+	.conn-grip:focus-visible {
+		color: var(--color-accent);
+	}
+
+	.conn-grip + .conn-main { padding-left: 0; }
+
 	.conn-text {
 		flex: 1;
 		min-width: 0;
@@ -438,26 +459,5 @@
 
 	.conn-actions .icon-btn.danger:hover {
 		color: var(--color-error);
-	}
-
-	.list-toggle {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3rem;
-		width: fit-content;
-		margin: 0.55rem auto 0;
-		padding: 0.25rem 0.5rem;
-		border: none;
-		background: transparent;
-		color: var(--color-text-muted);
-		font-family: var(--font-ui);
-		font-size: 0.72rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.list-toggle:hover {
-		color: var(--color-accent);
 	}
 </style>

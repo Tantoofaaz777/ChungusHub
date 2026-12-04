@@ -75,6 +75,29 @@ test('a routing read failure cannot publish half of a connections snapshot', asy
 	expect(store.connections).toBe(initialConnections); expect(store.assignments).toBe(initialAssignments);
 });
 
+test('saved connection order keeps routing intact and tolerates added or deleted connections', async () => {
+	const store = instantiate(connectionStore);
+	const load = (store as any).load() as Promise<void>;
+	reads.shift()!.resolve(JSON.stringify([{ id: 'first' }, { id: 'second' }, { id: 'third' }]));
+	await settle();
+	reads.shift()!.resolve(null);
+	await load;
+	const ids = () => store.orderedConnections.map(connection => connection.id);
+	expect(ids()).toEqual(['first', 'second', 'third']);
+
+	store.reorder(['third', 'missing', 'third', 'first']);
+	await settle();
+	expect(ids()).toEqual(['third', 'first', 'second']);
+	expect(store.connectionFor('primary')?.id).toBe('first');
+	expect(writes).toEqual(['connectionOrder']);
+
+	const reload = (store as any).loadOrder() as Promise<void>;
+	reads.shift()!.resolve(JSON.stringify(['second', 'deleted', 'first', 'first']));
+	await reload;
+	expect(ids()).toEqual(['second', 'first', 'third']);
+	expect(store.connectionFor('primary')?.id).toBe('first');
+});
+
 test('Threads summaries follow the feed by default and can route to a different connection', async () => {
 	const store = instantiate(connectionStore);
 	const load = (store as any).load() as Promise<void>;
