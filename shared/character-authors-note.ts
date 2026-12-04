@@ -1,3 +1,5 @@
+import { stripMacroComments } from './macro-comments';
+
 /** Private app state for a character or one saved version. Kept out of card exports. */
 export interface CharacterAuthorsNote {
 	text: string;
@@ -20,12 +22,18 @@ export function characterNoteVersionId(
 	return pinnedVersionId ?? character?.activeVersionId ?? null;
 }
 
-/** Compose before macro expansion; the preset places the result through {{authorsNote}}. */
+function notePromptText(text: string): string {
+	const cleaned = stripMacroComments(text, 'whole-lines');
+	return cleaned.trim() ? cleaned : '';
+}
+
+/** Compose visible note text before macro expansion for both the prompt and composer indicator. */
 export function resolveAuthorsNote(chatText: string | undefined, raw: unknown): string {
-	const chat = chatText?.trim() ? chatText : '';
 	const note = normalizeCharacterAuthorsNote(raw);
+	if (note.enabled && note.position === 'replace') return notePromptText(note.text);
+	const chat = notePromptText(chatText ?? '');
 	if (!note.enabled) return chat;
-	if (note.position === 'replace') return note.text.trim() ? note.text : '';
-	const parts = note.position === 'before' ? [note.text, chat] : [chat, note.text];
-	return parts.filter(text => text.trim()).join('\n');
+	const character = notePromptText(note.text);
+	const parts = note.position === 'before' ? [character, chat] : [chat, character];
+	return parts.filter(Boolean).join('\n');
 }

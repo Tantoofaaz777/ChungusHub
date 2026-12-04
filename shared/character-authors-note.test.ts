@@ -16,12 +16,20 @@ test('disabled notes preserve chat notes; each enabled combination preserves aut
 	expect(resolveAuthorsNote('Chat.', { ...note, position: 'after' })).toBe(`Chat.\n${note.text}`);
 });
 
-test('empty replacement suppresses chat notes; combinations avoid dangling empty separators', () => {
-	for (const text of ['', '   ']) {
+test('empty or comment-only notes preserve replacement and avoid dangling separators', () => {
+	for (const text of ['', '   ', '{{//isso}}', '\r\n {{//isso}} {{//edit later}}']) {
+		expect(resolveAuthorsNote(text, undefined)).toBe('');
 		expect(resolveAuthorsNote('Chat.', { text, enabled: true, position: 'replace' })).toBe('');
 		for (const position of ['before', 'after']) {
 			expect(resolveAuthorsNote('Chat.', { text, enabled: true, position })).toBe('Chat.');
-			expect(resolveAuthorsNote('', { text: 'Character.', enabled: true, position })).toBe('Character.');
+			expect(resolveAuthorsNote(text, { text: 'Character.', enabled: true, position })).toBe('Character.');
 		}
 	}
+});
+
+test('slash comments leave the saved note and deliberate whitespace intact', () => {
+	const text = 'First{{//inline}} line.\r\n\r\n  {{// \r\nPrivate {{char}} text.\r\n}}  \r\nNext line.';
+	const note = { text, enabled: true, position: 'replace' };
+	expect(resolveAuthorsNote('', note)).toBe('First line.\r\n\r\nNext line.');
+	expect(normalizeCharacterAuthorsNote(note).text).toBe(text);
 });

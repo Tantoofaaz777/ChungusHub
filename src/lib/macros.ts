@@ -27,6 +27,7 @@ import { normalizeLorebookOutletName } from '#lib/lorebook/types.ts';
 import { formatControlForPrompt } from '#lib/utils/prompt-controls.ts';
 import { personaPronouns } from '#lib/utils/persona-pronouns.ts';
 import { expandCardCbs, resolveCardCbs, type CardTextMode } from '#lib/card-cbs.ts';
+import { stripMacroComments } from '#shared/macro-comments.ts';
 import { resolveAuthorsNote, type CharacterAuthorsNote } from '../../shared/character-authors-note';
 
 // ============================================================================
@@ -157,9 +158,14 @@ export const STRUCTURAL_MACROS: readonly string[] = MACROS.filter((m) => m.struc
 	(m) => m.name
 );
 
-/** Matches {{name}} and {{name.sub}}, the one macro shape used everywhere. */
-export const MACRO_REGEX = /\{\{\s*(\/\/[^{}]*?|\w+(?:\.\w+)?(?::[^{}]*?)?)\s*\}\}/g;
+/** Matches flat names, dotted names and colon arguments outside slash comments. */
+const MACRO_REGEX = /\{\{\s*(\w+(?:\.\w+)?(?::[^{}]*?)?)\s*\}\}/g;
 const LEGACY_CHARACTER_REF = /<(?:char|bot)>/gi;
+
+/** Each match keeps its offsets in the authored template. */
+export function matchMacros(text: string) {
+	return stripMacroComments(text, 'mask').matchAll(MACRO_REGEX);
+}
 
 /** Heads each example-dialogue block when the preset names no `exampleSeparator` of its own
  *  (SillyTavern's <START> marker becomes this). An empty separator is a real choice, meaning
@@ -174,11 +180,12 @@ export const DEFAULT_EXAMPLE_SEPARATOR = '***';
  */
 export function substitute(template: string, values: Record<string, string>, mode: CardTextMode = 'prompt'): string {
 	if (!template) return '';
-	return template.replace(MACRO_REGEX, (match, name: string) => {
+	const visible = stripMacroComments(template);
+	return visible.replace(MACRO_REGEX, (match, name: string) => {
 		if (Object.hasOwn(values, name)) return values[name];
 		const canonical = SYSTEM_MACROS.find((key) => key.toLowerCase() === name.toLowerCase());
 		if (canonical && Object.hasOwn(values, canonical)) return values[canonical];
-		return resolveCardCbs(name, { mode, seed: template }) ?? match;
+		return resolveCardCbs(name, { mode, seed: visible }) ?? match;
 	});
 }
 
@@ -237,7 +244,7 @@ function renderTranscript(
 export function extractMacroNames(text: string): string[] {
 	if (!text) return [];
 	const names = new Set<string>();
-	for (const match of text.matchAll(MACRO_REGEX)) {
+	for (const match of stripMacroComments(text).matchAll(MACRO_REGEX)) {
 		names.add(match[1]);
 	}
 	return [...names];
@@ -296,7 +303,7 @@ function shouldPrune(block: PruneLevel, values: Record<string, string>): boolean
 
 /** One nesting level: recurse into child blocks, drop the ones that prune, and report
  *  what this level saw so the caller can judge the enclosing block. */
-function pruneLevel(text: string, values: Record<string, string>): PruneLevel {
+function pruneLevel(text: string, masked: string, values: Record<string, string>): PruneLevel {
 	// Local regex instance: recursion would corrupt a shared one's lastIndex.
 	const openRe = new RegExp(TAG_OPEN_RE_SRC, 'g');
 	let out = '';
@@ -305,17 +312,17 @@ function pruneLevel(text: string, values: Record<string, string>): PruneLevel {
 	let pos = 0;
 
 	let match: RegExpExecArray | null;
-	while ((match = openRe.exec(text)) !== null) {
+	while ((match = openRe.exec(masked)) !== null) {
 		const name = match[1];
 		const innerStart = match.index + match[0].length;
-		const closeAt = findMatchingClose(text, name, innerStart);
+		const closeAt = findMatchingClose(masked, name, innerStart);
 		if (closeAt === -1) continue; // unmatched tag: plain text, keep scanning after it
 
 		const before = text.slice(pos, match.index);
 		out += before;
 		ownText += before;
 
-		const child = pruneLevel(text.slice(innerStart, closeAt), values);
+		const child = pruneLevel(text.slice(innerStart, closeAt), masked.slice(innerStart, closeAt), values);
 		if (shouldPrune(child, values)) {
 			dynamic = true; // a pruned child alone can empty this block out
 		} else {
@@ -329,7 +336,7 @@ function pruneLevel(text: string, values: Record<string, string>): PruneLevel {
 	out += rest;
 	ownText += rest;
 
-	return { out, dynamic: dynamic || extractMacroNames(ownText).length > 0 };
+	return { out, dynamic: dynamic || stripMacroComments(ownText) !== ownText || extractMacroNames(ownText).length > 0 };
 }
 
 /**
@@ -339,7 +346,7 @@ function pruneLevel(text: string, values: Record<string, string>): PruneLevel {
  */
 export function pruneEmptyTagBlocks(text: string, values: Record<string, string>): string {
 	if (!text || !text.includes('<')) return text;
-	const { out } = pruneLevel(text, values);
+	const { out } = pruneLevel(text, stripMacroComments(text, 'mask'), values);
 	if (out === text) return text;
 	return out.replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -616,7 +623,7 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 		case 'memory':
 			// Chat-memory recall, pre-rendered by the prompt builder. Empty when memory is
 			// off, so the macro simply vanishes from the prompt.
-			return context.memory ?? '';
+			return stripMacroComments(context.memory ?? '');
 		// The reader's own clock, read here at substitution time exactly as SillyTavern reads
 		// it: these resolve in the browser, and a model told the time should be told the time
 		// where the person typing is, not where the server happens to be racked. Their locale
@@ -772,7 +779,7 @@ export function displaySelfRefs(text: string, char: string, user: string, pronou
  *  a field with no markers is a single block. Empty/whitespace input yields []. */
 export function splitExampleBlocks(raw: string): string[] {
 	if (!raw?.trim()) return [];
-	return raw
+	return stripMacroComments(raw)
 		.split(/<START>/gi)
 		.map((block) => block.trim())
 		.filter((block) => block.length > 0);

@@ -1,3 +1,5 @@
+import { stripMacroComments } from '#shared/macro-comments.ts';
+
 /** Character Card V3 curly-braced syntax, shared by display, prompts and lorebook scans. */
 export type CardTextMode = 'prompt' | 'display' | 'scan' | 'recursive';
 
@@ -45,7 +47,7 @@ export function resolveCardCbs(name: string, opts: { mode?: CardTextMode; seed?:
 }
 
 export function expandCardCbs(text: string, opts: { mode?: CardTextMode; seed?: string; rng?: () => number } = {}): string {
-	return text.replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (whole, name: string) => resolveCardCbs(name, opts) ?? whole);
+	return stripMacroComments(text).replace(/\{\{\s*([^{}]*?)\s*\}\}/g, (whole, name: string) => resolveCardCbs(name, opts) ?? whole);
 }
 
 export function cardScanText(text: string, recursive = false): string {

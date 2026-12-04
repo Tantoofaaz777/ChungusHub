@@ -195,7 +195,7 @@ describe('generation request context', () => {
 			title: 'New memory', content: '', phase: 'ready', error: '' };
 		const key = level === 'chapter' ? 'memoryScene' : level === 'arc' ? 'memoryArc' : 'memoryVolume';
 		featurePromptsStore.state = { ...featurePromptsStore.state, memoryPreviousSummaries: 2,
-			overrides: { [key]: 'Summarize {{char}} for {{user}}. Last: {{lastMessage}}.{{//private instruction}}' } };
+			overrides: { [key]: 'Summarize {{char}} for {{user}}. Last: {{lastMessage}}.{{//private instruction {{lastMessage}}}}' } };
 		const work = store.generateDraft(), call = calls[0];
 		expect(call.messages.map(message => message.role)).toEqual(['system', 'user']);
 		const last = level === 'chapter' ? 12 : level === 'arc' ? 13 : 15;

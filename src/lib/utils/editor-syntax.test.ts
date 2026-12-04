@@ -32,6 +32,8 @@ describe('expanded editor paint-only syntax', () => {
 			['bracket', '{{'], ['macro', 'random'], ['separator', ':'], ['plain', 'one,two'], ['bracket', '}}']
 		]);
 		expect(painted('{{// omit this }}', 'delimiter')).toBe('// omit this');
+		expect(painted('{{// hide {{user}} and {{char}} }} {{user}}', 'delimiter')).toBe('// hide {{user}} and {{char}}');
+		expect(painted('{{// hide {{user}} and {{char}} }} {{user}}', 'macro')).toBe('user');
 	});
 
 	test('inline code owns macros, tags, links, escapes and Markdown inside it', () => {

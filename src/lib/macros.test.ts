@@ -10,9 +10,21 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { expandMacros } from './macros';
+import { expandMacros, expandSelfRefs, extractMacroNames, referencedLorebookOutlets, splitExampleBlocks, substitute } from './macros';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+test('slash comments consume nested macros in both expansion and reference discovery', () => {
+	const template = 'Start. {{ // {{user}} {{// {{random:one,two}} }} {{outlet::hidden}} }}End {{char}}.';
+	const context = { fallbackNames: { user: 'Player', char: 'Narrator' }, lorebookOutlets: { hidden: 'Secret' } };
+	expect(extractMacroNames(template)).toEqual(['char']);
+	expect(referencedLorebookOutlets([template])).toEqual(new Set());
+	expect(expandMacros(template, context)).toBe('Start. End Narrator.');
+	expect(expandSelfRefs(template, 'Narrator', 'Player')).toBe('Start. End Narrator.');
+	expect(substitute('{{// {{draft}} hidden }}{{draft}}', { draft: '$& and {{user}}' })).toBe('$& and {{user}}');
+	expect(expandMacros('{{memory}}', { memory: 'Recall.{{// omit {{user}}}}' })).toBe('Recall.');
+	expect(splitExampleBlocks('<START>Visible.{{//<START> Hidden {{user}}}}<START>Next.')).toEqual(['Visible.', 'Next.']);
+});
 
 describe("author's notes macro", () => {
 	test('uses chat context and resolves to empty without one', () => {

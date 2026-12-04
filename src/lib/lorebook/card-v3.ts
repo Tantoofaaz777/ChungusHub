@@ -2,6 +2,7 @@
 import type { Lorebook, LorebookEntry, LorebookPastScan } from './types';
 import { LOREBOOK_POSITION_AT_DEPTH, LOREBOOK_ROLES } from './types';
 import { cardChoices } from '#lib/card-cbs.ts';
+import { stripMacroComments } from '#shared/macro-comments.ts';
 
 export interface CardLoreContext {
 	positions?: readonly string[];
@@ -42,7 +43,7 @@ export function readCardDecorators(content: string, context: CardLoreContext): C
 	const output: string[] = [];
 	const values = new Map<string, string[]>();
 	let chosen = true;
-	for (const line of content.split(/\r?\n/)) {
+	for (const line of stripMacroComments(content, 'whole-lines').split(/\r?\n/)) {
 		const match = /^\s*(@{2,})([a-zA-Z_]+)(?:\s+(.*?))?\s*$/.exec(line);
 		if (!match) { output.push(line); chosen = true; continue; }
 		const name = match[2].toLowerCase();

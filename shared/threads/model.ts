@@ -2,6 +2,7 @@ import { buildThreadsPrompt, groupConsecutiveStoryRanges, installmentOrRoundLabe
 import { serializeFeedForContinuity } from './feed';
 import type { ThreadsMessage, ThreadsRound } from './types';
 import type { Ao3Information } from './ao3';
+import { stripMacroComments } from '../macro-comments';
 
 /** Shipped fandom instructions, editable in Settings → Engines → Threads. */
 export const DEFAULT_THREADS_INSTRUCTIONS = `You must simulate a Reddit thread reacting to this story as if it were a fanfic on AO3.
@@ -101,7 +102,10 @@ export function threadsPrompt(input: {
 	const labels = new Map(input.previous.map((r, index) => [r.id, installmentOrRoundLabel(r.label, index + 1)]));
 	const label = (r: ThreadsRound) => labels.get(r.id)!;
 	const { older, full } = threadsStoryWindow(input.previous, config);
-	const summaries = older.flatMap(r => r.summary ? [{ label: label(r), content: `Summary:\n${r.summary}` }] : []);
+	const summaries = older.flatMap(r => {
+		const summary = stripMacroComments(r.summary ?? '');
+		return summary.trim() ? [{ label: label(r), content: `Summary:\n${summary}` }] : [];
+	});
 	const fullRanges = groupConsecutiveStoryRanges(full.map(r => ({ label: label(r), content: r.messages.map(messageText).join('\n\n') })));
 	const previousFeeds = input.previous.slice(Math.max(0, input.previous.length - config.fandomThreads));
 	const fandomContinuity = previousFeeds.map(r => ({ label: label(r), content: serializeFeedForContinuity(activeThreadsFeed(r)) }));

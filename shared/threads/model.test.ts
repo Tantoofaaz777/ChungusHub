@@ -29,11 +29,12 @@ describe('Threads selections and prompt boundaries', () => {
 		expect(noContext).toContain('Story 4');
 	});
 	test('summary mode counts the current scene and retains cached summaries independently from fandom', () => {
-		const previous = [{ ...round('1'), summary: 'First recap' }, round('2'), round('3')];
+		const previous = [{ ...round('1'), summary: 'First recap{{// editor note {{char}}}}' }, round('2'), round('3')];
 		const input = { messages: round('4').messages, label: 'Newest', previous, notes: '', ao3: emptyAo3Information(), instructions: 'Discuss',
 			config: { previousRounds: 3, summarizeOlderRounds: true, fandomThreads: 1 } };
 		const enabled = threadsPrompt(input);
 		expect(enabled).toContain('## Episode 1\nSummary:\nFirst recap\n\n## Episode 2\nStory 2');
+		expect(enabled).not.toContain('editor note');
 		expect(enabled).toContain('Reaction 3');
 		expect(enabled).not.toContain('Story 1');
 		expect(enabled).not.toContain('Reaction 2');

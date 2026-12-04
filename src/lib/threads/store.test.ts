@@ -99,7 +99,7 @@ describe('Threads generation lifecycle',()=>{
 	test('summarizes only the story round leaving the full window and reuses it on the next generation', async () => {
 		await open();
 		threadsConfigStore.value = { ...DEFAULT_THREADS_CONFIG, summarizeOlderRounds: true, fandomThreads: 0 };
-		featurePromptsStore.state.threadsSummaryPrompts = { activeId: 'summary', prompts: [{ id: 'summary', name: 'Recap', content: 'Summarize only {{lastMessage}}{{//private summary instruction}}' }] };
+		featurePromptsStore.state.threadsSummaryPrompts = { activeId: 'summary', prompts: [{ id: 'summary', name: 'Recap', content: 'Summarize only {{lastMessage}}{{//private summary instruction {{char}}}}' }] };
 		const makeRound = (index: number) => ({ ...previous(), id: `round-${index + 1}`, label: `Episode ${index + 1}`,
 			messages: [{ ...previous().messages[0], ...path[index], role: 'assistant' as const, index }] });
 		const archived = { ...previous(), id: 'fork', summary: 'Archived recap', messages: [{ ...previous().messages[0], id: 'outside-branch' }] };
@@ -227,12 +227,13 @@ describe('Threads generation lifecycle',()=>{
 			store.label=newLabel;
 			store.selected=['2','5'];
 			const original=featurePromptsStore.activeThreadsPrompt;
-			const template=DEFAULT_THREADS_INSTRUCTIONS+'\nScene recap: {{chatHistoryLast1}}.{{//private feed instruction}}';
+			const visible=DEFAULT_THREADS_INSTRUCTIONS+'\nScene recap: {{chatHistoryLast1}}.';
+			const template=visible+'{{//private feed instruction {{user}}}}';
 			featurePromptsStore.state={...featurePromptsStore.state,threadsPrompts:{
 				...featurePromptsStore.threadsPrompts,
 				prompts:featurePromptsStore.threadsPrompts.prompts.map(p=>p.id===original.id?{...p,content:template}:p)
 			}};
-			const expected=template.replaceAll('{{user}}','Aster').replace('{{chatHistoryLast1}}','Narrator: Turn 5').replace('{{//private feed instruction}}','');
+			const expected=visible.replaceAll('{{user}}','Aster').replace('{{chatHistoryLast1}}','Narrator: Turn 5');
 			expect(store.promptPreview!.instructions).toBe(expected);
 			expect(store.promptPreview!.notes).toBe(expandedNotes);
 			expect(store.promptPreview!.ao3.relationships).toBe('Narrator/Aster');

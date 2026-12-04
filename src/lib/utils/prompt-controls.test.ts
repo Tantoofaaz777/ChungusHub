@@ -58,6 +58,9 @@ describe('prompt injection', () => {
 		const c = control({ type: 'text', textTemplate: 'Extra rules: {{value}}' });
 		expect(formatControlForPrompt(c, 'no purple prose')).toBe('Extra rules: no purple prose');
 		expect(formatControlForPrompt(c, '   ')).toBe('');
+		expect(formatControlForPrompt(c, '{{// draft {{user}}}}')).toBe('');
+		expect(formatControlForPrompt({ ...c, textTemplate: '{{// omit {{value}} private text}}Rules: {{value}}' }, 'Keep $& and }}.'))
+			.toBe('Rules: Keep $& and }}.');
 	});
 
 	test('a toggle injects the side it is on', () => {

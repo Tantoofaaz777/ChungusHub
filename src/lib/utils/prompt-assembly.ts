@@ -26,11 +26,13 @@ import type { Lorebook, LorebookGlobalSettings, LorebookTrace, LorebookTrigger }
 import { EMPTY_LOREBOOK_TRACE, lorebookHistory, lorebookScanFields } from '#lib/lorebook/types.ts';
 import { resolveLorebooks } from '#lib/lorebook/engine.ts';
 import { cardLoreContext, cardLorePositions, referencedLorebookOutlets, withLorebookFields } from '#lib/macros.ts';
+import { stripMacroComments } from '#shared/macro-comments.ts';
 import {
 	expandMacros,
 	expandAuthorsNote,
 	expandPromptSelfRefs,
 	historyTurns,
+	matchMacros,
 	pruneEmptyTagBlocks,
 	referencesMacro,
 	resolveMacroValues,
@@ -259,8 +261,9 @@ function withoutMemory(values: Record<string, string>): Record<string, string> {
 export function resolveItem(item: PromptItem, ctx: MacroContext, model?: string): ResolvedItem {
 	const raw = countTokens(item.content, model);
 
-	if (STRUCTURAL_TAG_RE.test(item.content)) {
-		return resolveStructural(item, ctx, raw, model);
+	const structural = structuralMatches(item.content);
+	if (structural.length > 0) {
+		return resolveStructural(item, structural, ctx, raw, model);
 	}
 
 	// Prune-then-substitute: when the preset opts in, macro-containing tag blocks are
@@ -273,7 +276,7 @@ export function resolveItem(item: PromptItem, ctx: MacroContext, model?: string)
 
 	// The preset bucket counts the SURVIVING template: pruned framing is never sent, so
 	// it must not weigh in (the budget trim relies on buckets summing to what's sent).
-	const presetTokens = countTokens(template, model);
+	const presetTokens = countTokens(stripMacroComments(template), model);
 	const expandedTokens = countTokens(expanded, model);
 	let context = Math.max(0, expandedTokens - presetTokens);
 	let memory = 0;
@@ -296,11 +299,11 @@ function historyExcludedIds(ctx: MacroContext): Set<string> | undefined {
 	return new Set([...archived, ...dropped]);
 }
 
-/** The structural macros that inject native-role chat messages rather than expand inline,
- *  built from the registry's `structural` flag, so declaring one there is the only edit.
- *  {{chatHistory}} is the only one today; the alternation keeps that a registry fact. */
-const STRUCTURAL_ALTERNATION = STRUCTURAL_MACROS.join('|');
-const STRUCTURAL_TAG_RE = new RegExp(`\\{\\{\\s*(?:${STRUCTURAL_ALTERNATION})\\s*\\}\\}`, 'i');
+const structuralMacroNames = new Set(STRUCTURAL_MACROS.map(name => name.toLowerCase()));
+
+function structuralMatches(text: string): RegExpExecArray[] {
+	return [...matchMacros(text)].filter(match => structuralMacroNames.has(match[1].toLowerCase()));
+}
 
 /** A chat Message as an injected LLM turn: native role + attachment images.
  *  Identity refs (names and persona pronouns) are resolved live against the active persona/character
@@ -375,14 +378,12 @@ function structuralInjection(ctx: SplicedContext): LLMMessage[] {
  * A degenerate preset naming the tag twice injects the chat twice, exactly as written:
  * every occurrence is resolved, never just the first.
  */
-function resolveStructural(item: PromptItem, ctx: SplicedContext, raw: number, model?: string): ResolvedItem {
+function resolveStructural(item: PromptItem, matches: RegExpExecArray[], ctx: SplicedContext, raw: number, model?: string): ResolvedItem {
 	type Part = { type: 'text'; value: string } | { type: 'inject'; msgs: LLMMessage[] };
 	const parts: Part[] = [];
-	const re = new RegExp(STRUCTURAL_TAG_RE.source, 'gi');
 	let lastIndex = 0;
 	let anyInjected = false;
-	let match: RegExpExecArray | null;
-	while ((match = re.exec(item.content)) !== null) {
+	for (const match of matches) {
 		if (match.index > lastIndex) parts.push({ type: 'text', value: item.content.slice(lastIndex, match.index) });
 		const msgs = structuralInjection(ctx);
 		if (msgs.length) anyInjected = true;
@@ -411,7 +412,7 @@ function resolveStructural(item: PromptItem, ctx: SplicedContext, raw: number, m
 			const template = ctx.pruneEmptyBlocks ? pruneEmptyTagBlocks(part.value, values) : part.value;
 			const expanded = substitute(template, values).trim();
 			if (!expanded) continue;
-			const seg = expandedSegment(template, expanded, model);
+			const seg = expandedSegment(stripMacroComments(template), expanded, model);
 			preset += seg.preset;
 			// Chat-memory recall is its own category, never part of Context: the same split the
 			// non-structural path makes. Putting {{memory}} in the same item as {{chatHistory}}
@@ -593,7 +594,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 			// against history's budget.
 			const history = historyTurns(ctx.chatMessages, ctx.archivedMessageIds).filter((m) => !m.memorySceneId);
 			const copies = preset.items.filter((item) => item.enabled).reduce((sum, item) =>
-				sum + [...item.content.matchAll(new RegExp(STRUCTURAL_TAG_RE.source, 'gi'))].length, 0);
+				sum + structuralMatches(item.content).length, 0);
 			const costs = history.map((m) => countTokens(toInjectedMessage(m, ctx).content, input.model) * copies);
 			const historyTokens = costs.reduce((sum, tokens) => sum + tokens, 0);
 			const historyBudget = budget - (breakdown.total + fixedExtra - historyTokens);

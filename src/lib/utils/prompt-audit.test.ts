@@ -62,6 +62,26 @@ test('a repeated history macro is priced for each insertion when choosing retain
 		expect(result.overBudget).toBe(false);
 });
 
+test('commented history macros cannot inject messages or alter their token costs', () => {
+	const clean = fixture(['Rules.', '{{chatHistory}}']);
+	const commented = fixture(['Rules.{{// hidden {{ CHATHISTORY }} }}', '{{chatHistory}}{{// {{chatHistory}} }}']);
+	const newestOnly = assemblePrompt({ ...clean, chatMessages: history.slice(1) as any });
+	for (const contextBudget of [undefined, newestOnly.breakdown.total]) {
+		const result = assemblePrompt({ ...commented, contextBudget });
+		const expected = assemblePrompt({ ...clean, contextBudget });
+		expect(result.messages).toEqual(expected.messages);
+		expect(result.breakdown).toEqual(expected.breakdown);
+		expect(result.trimmedMessages).toBe(expected.trimmedMessages);
+	}
+	expect(assemblePrompt(fixture(['Rules.{{// {{chatHistory}} }}'])).messages)
+		.toEqual([{ role: 'system', content: 'Rules.' }]);
+});
+
+test('tags inside slash comments cannot interfere with tag pruning', () => {
+	const commented = '<context>{{// </context> {{user}} <context> }}</context><rules>Keep.</rules>';
+	expect(pruneEmptyTagBlocks(commented, {})).toBe('<rules>Keep.</rules>');
+});
+
 test('repeated history also prices every copy of its depth steering', () => {
 	const result = assemblePrompt(fixture(['{{chatHistory}}', '{{chatHistory}}'], {
 		steering: { notes: [{ text: 'Direction.', depth: 0, role: 'system' }], wrapper: '{{steering}}' }

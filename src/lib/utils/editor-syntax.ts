@@ -1,3 +1,5 @@
+import { macroCommentSpans } from '#shared/macro-comments.ts';
+
 export type EditorSyntaxKind = 'plain' | 'tag' | 'code' | 'macro' | 'bracket' | 'separator' | 'delimiter' | 'heading' | 'link';
 
 export interface EditorSyntaxSegment {
@@ -98,6 +100,7 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 		previousTick.set(match[0].length, match.index);
 	}
 
+	const commentEnds = new Map(Array.from(macroCommentSpans(text), ({ start, end }) => [start, end] as const));
 	for (let i = 0; i < text.length;) {
 		if (paint[i]) { i++; continue; }
 		const char = text[i];
@@ -115,19 +118,24 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 			i += width; continue;
 		}
 		if (text.startsWith('{{', i)) {
-			// Same flat name / dotted control / colon-argument shapes as MACRO_REGEX.
-			const macro = /^\{\{\s*(\/\/[^{}]*?|\w+(?:\.\w+)?(?::[^{}]*?)?)\s*\}\}/.exec(text.slice(i));
+			const commentEnd = commentEnds.get(i);
+			if (commentEnd !== undefined) {
+				const body = text.slice(i + 2, commentEnd - 2);
+				const bodyStart = commentEnd - 2 - body.trimStart().length;
+				paint.fill(LITERAL, i, commentEnd);
+				paint.fill(BRACKET, i, i + 2); paint.fill(BRACKET, commentEnd - 2, commentEnd);
+				paint.fill(DELIMITER, bodyStart, bodyStart + body.trim().length);
+				i = commentEnd; continue;
+			}
+			const macro = /^\{\{\s*(\w+(?:\.\w+)?(?::[^{}]*?)?)\s*\}\}/.exec(text.slice(i));
 			if (macro) {
 				const end = i + macro[0].length;
 				paint.fill(LITERAL, i, end);
 				paint.fill(BRACKET, i, i + 2); paint.fill(BRACKET, end - 2, end);
 				const bodyStart = i + 2 + /^\s*/.exec(macro[0].slice(2))![0].length;
-				if (macro[1].startsWith('//')) paint.fill(DELIMITER, bodyStart, bodyStart + macro[1].length);
-				else {
-					const name = /^\w+(?:\.\w+)?/.exec(macro[1])![0];
-					paint.fill(MACRO, bodyStart, bodyStart + name.length);
-					for (let j = bodyStart + name.length; j < end - 2; j++) if (text[j] === ':') paint[j] = SEPARATOR;
-				}
+				const name = /^\w+(?:\.\w+)?/.exec(macro[1])![0];
+				paint.fill(MACRO, bodyStart, bodyStart + name.length);
+				for (let j = bodyStart + name.length; j < end - 2; j++) if (text[j] === ':') paint[j] = SEPARATOR;
 				i = end; continue;
 			}
 		}

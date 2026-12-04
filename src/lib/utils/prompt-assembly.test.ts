@@ -305,6 +305,25 @@ describe("author's notes in prompts", () => {
 		expect(result.messages).toEqual([{ role: 'system', content: 'User / Narrator / {{authorsNote}} / {{chatHistory}} / {{unknown}}' }]);
 	});
 
+	test('slash comments in both note sources are removed before the notes enter the prompt', () => {
+		const result = assemblePrompt(input(preset([item('{{authorsNote}}')]), {
+			authorsNote: 'Keep the tone.\n  {{//isso}}  \nFocus on {{user}}.',
+			characterAuthorsNote: { text: '{{//private {{char}} detail}}', enabled: true, position: 'before' },
+			resolvedPersona: { name: 'Player', traits: {} } as any,
+			postProcessing: { mode: 'none' }
+		}));
+		expect(result.messages).toEqual([{ role: 'system', content: 'Keep the tone.\nFocus on Player.' }]);
+	});
+
+	test('a comment-only replacing note contributes no message and still replaces the chat note', () => {
+		const result = assemblePrompt(input(preset([item('Rules.'), item('{{authorsNote}}')]), {
+			authorsNote: 'Local guidance.',
+			characterAuthorsNote: { text: '{{//isso}}', enabled: true, position: 'replace' },
+			postProcessing: { mode: 'none' }
+		}));
+		expect(result.messages).toEqual([{ role: 'system', content: 'Rules.' }]);
+	});
+
 	test('expanded chat notes keep item depth and use the expanded text for token accounting', () => {
 		const p = preset([item('{{authorsNote}}', { depth: 1, role: 'assistant' }), item('{{chatHistory}}')]);
 		const options = { chatMessages: CHAT, resolvedPersona: { name: 'A much longer persona name', traits: {} } as any,

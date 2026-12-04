@@ -5,6 +5,7 @@
  */
 
 import type { PromptControl } from '#lib/types/database.ts';
+import { stripMacroComments } from '#shared/macro-comments.ts';
 
 /** A range's two ends, low first. */
 export type RangeValue = [number, number];
@@ -81,12 +82,12 @@ export function formatControlForPrompt(control: PromptControl, raw: unknown): st
 	switch (control.type) {
 		case 'text':
 		case 'textarea': {
-			const text = String(value);
+			const text = stripMacroComments(String(value));
 			if (!control.textTemplate) return text;
 			// The template frames the reader's text ("Extra rules: {{value}}"). With nothing
 			// to frame, inject nothing so the framing label can't dangle in the prompt.
 			if (!text.trim()) return '';
-			return control.textTemplate.replace(/\{\{value\}\}/g, text);
+			return stripMacroComments(control.textTemplate).replace(/\{\{value\}\}/g, () => text);
 		}
 
 		case 'toggle':
@@ -95,7 +96,7 @@ export function formatControlForPrompt(control: PromptControl, raw: unknown): st
 		case 'slider': {
 			const n = value as number;
 			if (control.sliderTemplate) {
-				return control.sliderTemplate.replace(/\{\{value\}\}/g, String(n));
+				return stripMacroComments(control.sliderTemplate).replace(/\{\{value\}\}/g, String(n));
 			}
 			return String(n);
 		}
@@ -103,7 +104,7 @@ export function formatControlForPrompt(control: PromptControl, raw: unknown): st
 		case 'range': {
 			const [low, high] = value as RangeValue;
 			if (control.rangeTemplate) {
-				return control.rangeTemplate
+				return stripMacroComments(control.rangeTemplate)
 					.replace(/\{\{min\}\}/g, String(low))
 					.replace(/\{\{max\}\}/g, String(high));
 			}

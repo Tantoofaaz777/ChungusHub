@@ -62,10 +62,11 @@ describe('V3 lorebook semantics', () => {
 		}
 	});
 	test('hidden keys feed only recursion and comments never activate lore', () => {
-		const b = book([{ keys: [], constant: true, content: '{{hidden_key:rabbit}}{{comment:wolf}}{{// fox}}Seed' },
+		const b = book([{ keys: [], constant: true, content: '{{hidden_key:rabbit}}{{comment:wolf}}{{// {{hidden_key:fox}} }}Seed' },
 			{ content: 'Rabbit' }, { keys: ['wolf', 'fox'], content: 'Wrong' }], { recursive_scanning: true });
 		expect(scan(b, []).text).toBe('Seed\n\nRabbit');
-		expect(scan(book([{ keys: ['rabbit', 'wolf', 'fox'] }]), ['{{hidden_key:rabbit}} {{comment:wolf}} {{// fox}}']).text).toBe('');
+		expect(scan(book([{ keys: ['rabbit', 'wolf', 'fox'] }]), ['{{hidden_key:rabbit}} {{comment:wolf}} {{// fox {{char}} }}']).text).toBe('');
+		expect(scan(book([{ content: '{{//\n@@activate\n{{char}}\n}}\nMust not activate.' }]), []).text).toBe('');
 	});
 	test('field positions reach individual macros and the character blob', () => {
 		const b = book([{ content: '@@position before_desc\nBefore' }, { content: '@@position after_desc\nAfter' }, { content: '@@position personality\nExtra personality' }]);
