@@ -14,6 +14,7 @@ import type {
 	MediaPolicy,
 	ModelInfo,
 	ProfileReasoning,
+	ProviderName,
 	ReasoningDialect,
 	ReasoningEffort,
 	ReasoningPolicy,
@@ -73,6 +74,11 @@ export function declaredSamplingParams(declared: string[], generation: Pick<Gene
 	return DECLARABLE_PARAMS.filter(p => p.key === 'temperature'
 		? generation.sendTemperature !== false
 		: declared.includes(p.key)).map(p => p.key);
+}
+
+/** Providers that let a connection omit entries from a fixed sampling allow-list. */
+export function supportsSamplingOmissions(provider: ProviderName | undefined): boolean {
+	return provider === 'vertexai' || provider === 'nanogpt';
 }
 
 /**

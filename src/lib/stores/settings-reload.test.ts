@@ -75,6 +75,22 @@ test('a routing read failure cannot publish half of a connections snapshot', asy
 	expect(store.connections).toBe(initialConnections); expect(store.assignments).toBe(initialAssignments);
 });
 
+test('NanoGPT reloads saved sampling omissions and keeps legacy connections enabled by default', async () => {
+	const store = instantiate(connectionStore);
+	const reload = (store as any).load() as Promise<void>;
+	reads.shift()!.resolve(JSON.stringify([
+		{ id: 'configured', provider: 'nanogpt', disabledSamplingParams: ['seed', 'top_p', 'temperature'], generation: { sendTemperature: false, topP: 0.8 } },
+		{ id: 'legacy', provider: 'nanogpt' }
+	]));
+	await settle();
+	reads.shift()!.resolve(null);
+	await reload;
+	expect(store.get('configured')).toMatchObject({
+		disabledSamplingParams: ['top_p', 'seed'], generation: { sendTemperature: false, topP: 0.8 }
+	});
+	expect(store.get('legacy')).toMatchObject({ disabledSamplingParams: [], generation: { sendTemperature: true } });
+});
+
 test('saved connection order keeps routing intact and tolerates added or deleted connections', async () => {
 	const store = instantiate(connectionStore);
 	const load = (store as any).load() as Promise<void>;

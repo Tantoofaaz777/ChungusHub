@@ -29,7 +29,8 @@ import {
 	buildGenerationParams,
 	buildGenerationTuning,
 	imagesEnabled,
-	resolveParamPolicy
+	resolveParamPolicy,
+	supportsSamplingOmissions
 } from '#lib/config/sampling.ts';
 import { connectionStore } from '#lib/stores/connections.svelte.ts';
 import { db } from '#lib/services/database.ts';
@@ -255,7 +256,7 @@ class LLMService {
 	 */
 	getGenerationParams(conn: Connection, model: string): Record<string, string | number> {
 		const meta = this.meta[conn.provider];
-		const disabled = conn.provider === 'vertexai' ? conn.disabledSamplingParams : undefined;
+		const disabled = supportsSamplingOmissions(conn.provider) ? conn.disabledSamplingParams : undefined;
 		const policy = resolveParamPolicy(meta?.paramPolicy ?? 'base-only', conn.samplingParams, disabled);
 		const modelId = conn.provider === 'googleaistudio' ? googleAiModelId(model) : model;
 		return buildGenerationParams(conn.generation, this.getCachedModel(modelId, conn.id), policy, modelId, meta?.serviceTier ?? false);

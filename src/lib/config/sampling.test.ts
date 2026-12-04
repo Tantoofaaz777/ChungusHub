@@ -60,6 +60,23 @@ test('Vertex omits disabled sampling fields and restores their saved values when
 		.toEqual({ max_tokens: settings.maxTokens, temperature: 0.7, top_p: 0.8, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42 });
 });
 
+test('NanoGPT can omit all built-in sampling fields and restore their saved values', () => {
+	const settings = {
+		...DEFAULT_GENERATION_SETTINGS, temperature: 0.7, topP: 0.8, topK: 20,
+		minP: 0.1, topA: 0.2, repetitionPenalty: 1.2, frequencyPenalty: 0.6, presencePenalty: 0.4, seed: 42
+	};
+	const policy = nanogpt.paramPolicy!;
+	const disabled = Array.isArray(policy) ? policy.filter(key => key !== 'temperature') : [];
+	const model = 'z-ai/glm-5.4';
+	const params = buildGenerationParams({ ...settings, sendTemperature: false }, undefined,
+		resolveParamPolicy(policy, [], disabled), model, false);
+	expect(params).toEqual({ max_tokens: settings.maxTokens });
+	expect(buildGenerationParams(settings, undefined, resolveParamPolicy(policy, []), model, false)).toEqual({
+		max_tokens: settings.maxTokens, temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.1,
+		top_a: 0.2, repetition_penalty: 1.2, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42
+	});
+});
+
 test('NanoGPT uses the advertised effort levels in settings and when building a generation', () => {
 	const policy = resolveReasoningPolicy(nanogpt.reasoning ?? null, 'none');
 	const glmModel: ModelInfo = { id: 'z-ai/glm-5.4', reasoningEfforts: ['low', 'high', 'max'] };

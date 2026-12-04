@@ -405,7 +405,7 @@ export interface Connection {
 	 * connection stays in until its owner says otherwise). See DECLARABLE_PARAMS.
 	 */
 	samplingParams: string[];
-	/** Vertex AI sampling omissions alongside the separate sendTemperature preference. */
+	/** Disabled sampling fields for Vertex AI and NanoGPT. Temperature uses sendTemperature. */
 	disabledSamplingParams?: string[];
 	/**
 	 * The reasoning wire shape this endpoint speaks, the same declaration as

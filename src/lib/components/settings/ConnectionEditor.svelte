@@ -39,6 +39,7 @@
 		declaredSamplingParams,
 		REASONING_DIALECTS,
 		resolveParamPolicy,
+		supportsSamplingOmissions,
 		resolveReasoningPolicy,
 		sliderVisible,
 		seedVisible,
@@ -124,7 +125,7 @@
 	);
 
 	const googleAi = $derived(conn?.provider === 'googleaistudio');
-	const showModelPricing = $derived(conn?.provider !== 'nanogpt');
+	const nanoGpt = $derived(conn?.provider === 'nanogpt');
 	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '')
 		: googleAi ? googleAiModelId(conn?.model ?? '') : conn?.model ?? '');
 	const modelInfo = $derived(models.find((m) => m.id === pickerModel));
@@ -132,14 +133,14 @@
 
 	const providerSamplingPolicy = $derived(meta?.paramPolicy ?? 'base-only');
 	const declaresParams = $derived(providerSamplingPolicy === 'declared');
-	const vertexSampling = $derived(conn?.provider === 'vertexai');
+	const canOmitSampling = $derived(supportsSamplingOmissions(conn?.provider));
 	const samplingPolicy = $derived(resolveParamPolicy(providerSamplingPolicy, conn?.samplingParams ?? [],
-		vertexSampling ? conn?.disabledSamplingParams : undefined));
-	const samplingOptions = $derived(vertexSampling && Array.isArray(providerSamplingPolicy)
+		canOmitSampling ? conn?.disabledSamplingParams : undefined));
+	const samplingOptions = $derived(canOmitSampling && Array.isArray(providerSamplingPolicy)
 		? DECLARABLE_PARAMS.filter(p => providerSamplingPolicy.includes(p.key))
 		: DECLARABLE_PARAMS);
 	const selectedSampling = $derived(declaredSamplingParams(
-		vertexSampling && Array.isArray(samplingPolicy) ? samplingPolicy : conn?.samplingParams ?? [], gen));
+		canOmitSampling && Array.isArray(samplingPolicy) ? samplingPolicy : conn?.samplingParams ?? [], gen));
 
 	// The numeric fields mirror exactly what this connection sends ("visible === sent").
 	const temperatureSupported = $derived(sliderVisible(SAMPLING_SLIDERS[0], modelInfo, samplingPolicy));
@@ -423,7 +424,7 @@
 		if (!conn) return;
 		const chosen = samplingOptions.filter(p => params.includes(p.key)).map(p => p.key);
 		connectionStore.update(id, {
-			...(vertexSampling
+			...(canOmitSampling
 				? { disabledSamplingParams: samplingOptions.filter(p => p.key !== 'temperature' && !chosen.includes(p.key)).map(p => p.key) }
 				: { samplingParams: chosen }),
 			generation: { ...conn.generation, sendTemperature: chosen.includes('temperature') }
@@ -497,7 +498,7 @@
 				{models}
 				value={pickerModel}
 				loading={loadingModels}
-				showPricing={showModelPricing}
+				showPricing={!nanoGpt}
 				{emptyHint}
 				{routedModels}
 				onpick={pickModel}
@@ -515,11 +516,11 @@
 				<p class="mode-hint">{conn.provider === 'vertexai' ? 'Using a custom model ID.' : 'Not in the loaded model list. Sent exactly as typed.'}</p>
 			{/if}
 
-			{#if modelInfo}
+			{#if modelInfo && !nanoGpt}
 				{@const info = modelInfo}
 				{@const ctx = formatContext(info.contextLength)}
-				{@const inPrice = showModelPricing ? formatPricePerMillion(info.pricing?.prompt) : null}
-				{@const outPrice = showModelPricing ? formatPricePerMillion(info.pricing?.completion) : null}
+				{@const inPrice = formatPricePerMillion(info.pricing?.prompt)}
+				{@const outPrice = formatPricePerMillion(info.pricing?.completion)}
 				{@const cutoff = formatMonthYear(info.knowledgeCutoff)}
 				{@const vision = !!info.inputModalities?.includes('image')}
 				{@const hasStats = !!(ctx || inPrice || outPrice || cutoff)}
@@ -861,12 +862,12 @@
 			</div>
 
 			<div class="card-body">
-				{#if declaresParams || vertexSampling}
+				{#if declaresParams || canOmitSampling}
 					<div class="declare">
 						<div class="declare-head">
-							<span class="section-label">{vertexSampling ? 'Send with requests' : 'Accepted by this endpoint'}</span>
+							<span class="section-label">{canOmitSampling ? 'Send with requests' : 'Accepted by this endpoint'}</span>
 							<InfoTip
-								text={vertexSampling
+								text={canOmitSampling
 									? 'Turn off a parameter to omit its built-in value from requests. Turning it back on restores your value.'
 									: 'Turn on the parameters your endpoint accepts. Turn off a parameter to omit it from requests.'}
 							/>
@@ -891,7 +892,7 @@
 							{/each}
 						</div>
 						{#if selectedSampling.length === 0}
-						<p class="declare-hint">{vertexSampling ? 'No built-in sampling parameters selected.' : 'No sampling parameters selected. The model uses its own defaults.'}</p>
+							<p class="declare-hint">{canOmitSampling ? 'No built-in sampling parameters selected.' : 'No sampling parameters selected. The model uses its own defaults.'}</p>
 						{/if}
 					</div>
 				{:else if temperatureSupported}

@@ -17,7 +17,7 @@ import { readSetting, writeSetting, registerSettingsReload, reloadSettings } fro
 import { db } from '#lib/services/database.ts';
 import { customBodyError } from '#shared/custom-body.ts';
 import { ENGINES } from '#lib/engines/registry.ts';
-import { DECLARABLE_PARAMS, REASONING_DIALECTS } from '#lib/config/sampling.ts';
+import { DECLARABLE_PARAMS, REASONING_DIALECTS, supportsSamplingOmissions } from '#lib/config/sampling.ts';
 import {
 	DEFAULT_CONTEXT_SIZE,
 	DEFAULT_GENERATION_SETTINGS,
@@ -105,7 +105,7 @@ function normalizeConnection(raw: Partial<Connection> | null): Connection | null
 				: DEFAULT_PROMPT_PLACEHOLDER,
 		routing: raw.routing ?? null,
 		samplingParams: normalizeSamplingParams(raw.samplingParams),
-		disabledSamplingParams: provider === 'vertexai'
+		disabledSamplingParams: supportsSamplingOmissions(provider)
 			? normalizeSamplingParams(raw.disabledSamplingParams).filter(key => key !== 'temperature')
 			: undefined,
 		reasoningDialect: dialect,
