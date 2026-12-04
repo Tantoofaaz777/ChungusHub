@@ -123,7 +123,6 @@
 	const savedVersions = $derived(message.variants?.length || 1);
 	const canDeleteThis = $derived(!hasBelow || canSpliceMessage(allMessages, message.id));
 	const deleteTitle = $derived(confirmingLater ? 'Delete these messages?' : 'Delete this message?');
-	const confirmCount = $derived(confirmingLater ? deleteBlast.turns : 1);
 	const confirmVersions = $derived(confirmingLater ? deleteBlast.versions : savedVersions);
 
 	async function handleEdit(newContent: string, action: EditAction) {
@@ -645,11 +644,9 @@
 		<div class="delete-dialog-body panel-scroll" bind:this={deleteDialogBody}>
 			{#if !canConfirm}
 				<p class="delete-dialog-note">This message can only be deleted together with the messages that follow it.</p>
-			{:else if confirmingLater || savedVersions > 1}
-				<p class="delete-dialog-note">
-					This deletes {confirmCount} turn{confirmCount === 1 ? '' : 's'} and {confirmVersions} saved version{confirmVersions === 1 ? '' : 's'}.
-					This cannot be undone.
-				</p>
+			{/if}
+			{#if hasBelow || confirmingLater || savedVersions > 1}
+				<p class="delete-dialog-note">This cannot be undone.</p>
 			{/if}
 			<div class="delete-confirm-actions">
 				<Button variant="secondary" data-dialog-initial-focus onclick={cancelDelete}>Cancel</Button>
