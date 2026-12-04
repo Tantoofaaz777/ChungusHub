@@ -9,13 +9,11 @@
 	 * the Connections page and the Library keep speaking for the app.
 	 *
 	 * The panel is **two levels in one place**, and that is what makes it survive a library
-	 * of forty personas and a fifth claimable thing landing next year. Level 1 is a summary
-	 * with exactly one row per category, so its height is a function of how many categories
-	 * exist and never of how many items any of them holds. Level 2 replaces the same panel's
+	 * of forty personas and a fifth claimable thing landing next year. Level 1 groups the
+	 * summary rows by character, persona and connection. Level 2 replaces the same panel's
 	 * contents with one category's list, drilled in place rather than raised as a second
 	 * floating layer, since a popover growing another popover has nowhere to go inside a
-	 * composer. Everything a category needs to render at either level is declared once in
-	 * `categories`: a new claimable thing is one entry there and nothing else.
+	 * composer. `categories` defines the rows and their pickers, and the sections set their order.
 	 *
 	 * The chip stands whenever a chat is open rather than appearing on divergence: it is a
 	 * readout of the story's setup first and a control second, and a control that shows up
@@ -23,7 +21,7 @@
 	 */
 	import { tick } from 'svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import OverrideMark from '#lib/components/ui/OverrideMark.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -63,6 +61,11 @@
 	const SEARCH_FROM = 8;
 
 	type CategoryId = 'persona' | 'persona-version' | 'preset' | 'connection' | 'version' | 'lorebook';
+	const SETUP_SECTIONS: { label: string; icon: IconName; ids: CategoryId[] }[] = [
+		{ label: 'Character', icon: 'users', ids: ['version', 'lorebook'] },
+		{ label: 'Persona', icon: 'user', ids: ['persona', 'persona-version'] },
+		{ label: 'Connection', icon: 'globe', ids: ['connection', 'preset'] }
+	];
 
 	interface SetupOption {
 		id: string;
@@ -83,6 +86,7 @@
 	interface SetupCategory {
 		id: CategoryId;
 		label: string;
+		summaryLabel?: string;
 		/** What the list holds, for the search placeholder. Always plural: the field only
 		 *  appears once there are at least SEARCH_FROM of them. */
 		noun: string;
@@ -281,8 +285,8 @@
 			}
 		];
 		if (persona && (personaVersions.length > 1 || claimedPersonaVersion && !personaVersion)) {
-			list.splice(1, 0, {
-				id: 'persona-version', label: 'Persona version', noun: 'versions',
+			list.push({
+				id: 'persona-version', label: 'Persona version', summaryLabel: 'Version', noun: 'versions',
 				value: personaVersion?.name ?? 'Unknown', diverged: false,
 				lost: personaVersion ? null : 'Choose another persona version for this conversation.',
 				options: personaVersions.map(version => ({ id: version.id, name: version.name })),
@@ -313,11 +317,7 @@
 				pick: (id) => id && pickVersion(id)
 			});
 		}
-		// Last, and apart from the four above it: this is the one row that CHANGES what the app
-		// hands this story rather than standing in for it, adding books of its own and leaving
-		// out ones the wider setup brings, so it trails the claims that answer "instead of the
-		// app's". Hidden on an empty shelf, the rule the Version row follows too: a drill into
-		// a list of nothing.
+		// Lorebooks add or mute books for this chat. The row needs a shelf to choose from.
 		if (books.length > 0) {
 			list.push({
 				id: 'lorebook',
@@ -356,6 +356,10 @@
 		}
 		return list;
 	});
+	const sections = $derived(SETUP_SECTIONS.map(({ ids, ...section }) => ({
+		...section,
+		rows: ids.map(id => categories.find(category => category.id === id)).filter(row => row !== undefined)
+	})).filter(section => section.rows.length > 0));
 
 	// ===== Panel state =====
 
@@ -555,28 +559,31 @@
 				</div>
 
 				{#if !active}
-					<!-- Level 1: one row per category, whatever each of them holds. -->
-					{#each categories as category (category.id)}
-						<button
-							type="button"
-							class="setup-summary"
-							data-category={category.id}
-							data-dialog-initial-focus={category.id === 'persona' ? '' : undefined}
-							disabled={busy}
-							onclick={() => drill(category.id)}
-						>
-							<span class="setup-summary-label">{category.label}</span>
-							<span class="setup-summary-value">{category.value}</span>
-							<!-- The app's one mark for "this has left what it would inherit", the same
-							     star the lorebook and steering wear. A mark rather than the revert
-							     button those get: the row IS a button, and the way back is already the
-							     first item in the list it opens. -->
-							<OverrideMark
-								overridden={category.diverged}
-								label="Set for this chat, so the app's has no say here"
-							/>
-							<Icon name="chevronRight" class="w-3.5 h-3.5 setup-summary-chevron" />
-						</button>
+					{#each sections as section, sectionIndex (section.label)}
+						<section class="setup-section" aria-label={section.label}>
+							<h3 class="setup-section-heading">
+								<Icon name={section.icon} class="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+								{section.label}
+							</h3>
+							{#each section.rows as category, rowIndex (category.id)}
+								<button
+									type="button"
+									class="setup-summary"
+									data-category={category.id}
+									data-dialog-initial-focus={sectionIndex === 0 && rowIndex === 0 ? '' : undefined}
+									disabled={busy}
+									onclick={() => drill(category.id)}
+								>
+									<span class="setup-summary-label">{category.summaryLabel ?? category.label}</span>
+									<span class="setup-summary-value">{category.value}</span>
+									<OverrideMark
+										overridden={category.diverged}
+										label="Set for this chat, so the app's has no say here"
+									/>
+									<Icon name="chevronRight" class="w-3.5 h-3.5 setup-summary-chevron" />
+								</button>
+							{/each}
+						</section>
 					{/each}
 				{:else}
 					<!-- Level 2: the same panel, one category's list. -->
@@ -846,12 +853,29 @@
 
 	/* ===== Level 1 ===== */
 
+	.setup-section + .setup-section {
+		margin-top: 0.25rem;
+		padding-top: 0.28rem;
+		border-top: 1px solid var(--color-border-subtle);
+	}
+
+	.setup-section-heading {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.3rem 0.75rem;
+		color: var(--color-text-primary);
+		font-family: var(--font-ui);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
 	.setup-summary {
 		width: 100%;
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
-		padding: 0.42rem 0.5rem 0.42rem 0.75rem;
+		padding: 0.32rem 0.5rem 0.32rem 0.75rem;
 		border: 0;
 		background: transparent;
 		color: var(--color-text-secondary);
@@ -869,7 +893,7 @@
 
 	.setup-summary-label {
 		flex-shrink: 0;
-		width: 5.25rem;
+		width: 4.125rem;
 		color: var(--color-text-muted);
 		font-size: 0.72rem;
 	}
