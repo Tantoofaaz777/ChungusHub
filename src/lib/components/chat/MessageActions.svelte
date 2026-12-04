@@ -209,6 +209,7 @@
 		onclick={onDelete}
 		{disabled}
 		aria-label="Delete message"
+		aria-haspopup="dialog"
 		title="Delete"
 	>
 		<Icon name="trash" class="w-3.5 h-3.5" strokeWidth={1.75} />

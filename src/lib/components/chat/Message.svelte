@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { Message, DeleteAction } from '#lib/types/chat.ts';
 	import MessageActions from './MessageActions.svelte';
 	import MessageEditor from './MessageEditor.svelte';
@@ -20,6 +21,7 @@
 	import MessageMeta from './MessageMeta.svelte';
 	import MessageHeader from './MessageHeader.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import HoldToConfirmButton, { holdMsForBlast } from '#lib/components/ui/HoldToConfirmButton.svelte';
 	import { deleteGuard } from '#lib/stores/delete-guard.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
@@ -42,7 +44,6 @@
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { canSpliceMessage } from '#lib/utils/message-tree.ts';
 	import { deletionStats } from '#lib/utils/response-versions.ts';
-	import { responseVersionsStore } from '#lib/stores/responseVersions.svelte.ts';
 	import { countTokens } from '#lib/tokenizer/index.ts';
 	import { tokenEstimate } from '#lib/tokenizer/reactive.svelte.ts';
 	import { liveTokenCount } from '#lib/utils/live-token-count.svelte.ts';
@@ -113,29 +114,17 @@
 		try { await messageStore.setBookmarked(message.id, !message.isBookmarked); }
 		finally { bookmarkBusy = false; }
 	}
-	let showDeleteMenu = $state(false);
-	/** The delete the user has been asked to confirm, or null while the menu offers choices. */
-	let confirmingDelete = $state<DeleteAction | null>(null);
-	let deleteMenuElement = $state<HTMLDivElement | undefined>(undefined);
+	let deleteDialogOpen = $state(false);
+	let confirmingLater = $state(false);
+	let deleteDialogBody = $state<HTMLDivElement>();
 
-	// Blast radius of the destructive actions on this message, since the confirmations always
-	// state the real numbers. (Lazy deriveds: only computed while a menu/editor shows them.)
 	const deleteBlast = $derived(deletionStats(allMessages, message.id));
-	const belowBlast = $derived(deletionStats(allMessages, message.id, false));
-	// With nothing below it, "this only" and "with all responses" delete the exact same single
-	// row. Offering both is a lie about a choice that doesn't exist, so the menu collapses to
-	// one delete. It always takes the this_only path: allMessages is a snapshot, and if a reply
-	// landed since it was taken, a splice costs one row where a subtree delete costs the remaining conversation.
-	const hasBelow = $derived(belowBlast.turns > 0);
-	const canSplice = $derived(canSpliceMessage(allMessages, message.id));
-	const confirmCount = $derived(confirmingDelete === 'this_only' ? 1 : deleteBlast.turns);
-	const confirmVersions = $derived(confirmingDelete === 'this_only' ? message.variants?.length || 1 : deleteBlast.versions);
-
-	$effect(() => {
-		if (showDeleteMenu && deleteMenuElement) {
-			deleteMenuElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-		}
-	});
+	const hasBelow = $derived(deleteBlast.turns > 1);
+	const savedVersions = $derived(message.variants?.length || 1);
+	const canDeleteThis = $derived(!hasBelow || canSpliceMessage(allMessages, message.id));
+	const deleteTitle = $derived(confirmingLater ? 'Delete these messages?' : 'Delete this message?');
+	const confirmCount = $derived(confirmingLater ? deleteBlast.turns : 1);
+	const confirmVersions = $derived(confirmingLater ? deleteBlast.versions : savedVersions);
 
 	async function handleEdit(newContent: string, action: EditAction) {
 		// Ask before closing: a busy store rejects the edit, and closing first would
@@ -153,24 +142,29 @@
 	}
 
 	function handleDeleteClick() {
-		showDeleteMenu = true;
+		deleteDialogOpen = true;
 	}
 
-	async function handleDeleteAction(action: DeleteAction) {
-		if (deleteGuard.asks && (action === 'with_descendants' || (message.variants?.length ?? 1) > 1) && confirmingDelete !== action) {
-			confirmingDelete = action;
+	async function requestDeleteLater() {
+		if (deleteGuard.asks) {
+			confirmingLater = true;
+			await tick();
+			deleteDialogBody?.querySelector<HTMLButtonElement>('[data-dialog-initial-focus]')?.focus({ preventScroll: true });
 			return;
 		}
+		await deleteTurn('with_descendants');
+	}
+
+	async function deleteTurn(action: DeleteAction) {
 		try {
 			await messageStore.deleteMessage(message.id, action);
-			showDeleteMenu = false;
-			confirmingDelete = null;
+			cancelDelete();
 		} catch (error) { toastStore.failed('delete the turn', error); }
 	}
 
 	function cancelDelete() {
-		showDeleteMenu = false;
-		confirmingDelete = null;
+		deleteDialogOpen = false;
+		confirmingLater = false;
 	}
 
 	async function handleRegenerateClick() {
@@ -271,7 +265,7 @@
 				if (showSwipes && (versionIndex < versionCount - 1 || canGenerateSwipe)) void handleSwipeNavigate('next');
 				break;
 			// Every one of these is this row's own button and never a second path to the act:
-			// Delete opens its menu; regeneration replaces the swipes directly.
+			// Delete opens its dialog; regeneration replaces the swipes directly.
 			case 'e':
 				handleEditClick();
 				break;
@@ -629,100 +623,6 @@
 									onBranch={handleBranchClick}
 									showBranch
 								/>
-
-								{#if showDeleteMenu}
-									<div
-										class="fixed inset-0 z-10"
-										onclick={cancelDelete}
-										onkeydown={(e) => {
-											if (e.key === 'Escape') {
-												// Consume the press so the workspace's global Esc stands down.
-												e.preventDefault();
-												e.stopPropagation();
-												cancelDelete();
-											}
-										}}
-										role="button"
-										tabindex="-1"
-										aria-label="Close menu"
-									></div>
-									<div
-										bind:this={deleteMenuElement}
-										class="message-menu absolute top-full mt-2 w-72 surface-float rounded-[var(--radius-lg)] overflow-hidden z-20 slide-up"
-										style="box-shadow: var(--shadow-md);"
-									>
-										{#if confirmingDelete}
-											<div class="p-3 border-b border-border-subtle bg-error/10">
-												<p class="text-sm font-ui font-medium text-error">Are you sure?</p>
-												<p class="text-xs text-text-muted mt-1">
-													This deletes {confirmCount} turn{confirmCount === 1 ? '' : 's'} and {confirmVersions} saved version{confirmVersions === 1 ? '' : 's'}.
-													This cannot be undone.
-												</p>
-
-											</div>
-											<div class="p-1.5 space-y-1.5">
-												<HoldToConfirmButton
-													holdMs={holdMsForBlast(confirmVersions)}
-													onconfirm={() => handleDeleteAction(confirmingDelete!)}
-												>
-													<Icon name="trash" class="w-3.5 h-3.5" />
-													Delete {confirmCount} turn{confirmCount === 1 ? '' : 's'}
-												</HoldToConfirmButton>
-												<button
-													class="w-full px-3 py-2 text-left text-sm font-ui font-medium text-text-secondary hover:bg-bg-tertiary rounded-[var(--radius-lg)] transition-all duration-150"
-													onclick={cancelDelete}
-												>
-													Cancel
-												</button>
-											</div>
-										{:else}
-											<div class="p-3 border-b border-border-subtle bg-bg-secondary">
-												<p class="text-sm font-ui font-medium text-text-primary">Delete turn</p>
-											</div>
-											<div class="p-1.5">
-												{#if (message.variants?.length ?? 0) > 1}
-													<button type="button" class="w-full text-left px-3 py-2.5 hover:bg-bg-tertiary rounded-[var(--radius-lg)] text-sm font-ui" onclick={() => { cancelDelete(); responseVersionsStore.show(message.chatId, message.id, message.selectedVariantId); }}>
-														Manage swipes… <span class="block text-xs text-text-muted">{showSwipes ? 'Inspect versions or delete only one swipe' : 'Inspect saved versions'}</span>
-													</button>
-												{/if}
-												{#if hasBelow}
-													{#if canSplice}
-														<button
-															class="w-full text-left px-3 py-2.5 hover:bg-bg-tertiary rounded-[var(--radius-lg)] text-sm font-ui transition-all duration-150"
-															onclick={() => handleDeleteAction('this_only')}
-														>
-															<span class="font-medium text-text-primary">Delete this turn and its versions</span>
-															<p class="text-text-muted text-xs mt-0.5">Replies below are kept and reattach to the previous turn</p>
-														</button>
-													{/if}
-													<button
-														class="w-full text-left px-3 py-2.5 hover:bg-error/5 rounded-[var(--radius-lg)] text-sm font-ui transition-all duration-150"
-														onclick={() => handleDeleteAction('with_descendants')}
-													>
-														<span class="font-medium text-error">Delete this and later turns</span>
-														<p class="text-text-muted text-xs mt-0.5">
-															{deleteBlast.turns} turns · {deleteBlast.versions} saved versions
-														</p>
-													</button>
-												{:else}
-													<button
-														class="w-full text-left px-3 py-2.5 hover:bg-error/5 rounded-[var(--radius-lg)] text-sm font-ui transition-all duration-150"
-														onclick={() => handleDeleteAction('this_only')}
-													>
-														<span class="font-medium text-error">Delete this turn and its versions</span>
-														<p class="text-text-muted text-xs mt-0.5">{message.variants?.length || 1} saved version{(message.variants?.length || 1) === 1 ? '' : 's'} · this can't be undone</p>
-													</button>
-												{/if}
-												<button
-													class="w-full text-left px-3 py-2.5 hover:bg-bg-tertiary rounded-[var(--radius-lg)] text-sm font-ui text-text-muted transition-all duration-150"
-													onclick={cancelDelete}
-												>
-													Cancel
-												</button>
-											</div>
-										{/if}
-									</div>
-								{/if}
 							</div>
 							{#if showSwipes}
 								<div class="message-pager-slot">
@@ -736,6 +636,35 @@
 		</div>
 	</div>
 </article>
+
+{#if deleteDialogOpen}
+	{@const action = confirmingLater ? 'with_descendants' : 'this_only'}
+	{@const holdMs = holdMsForBlast(confirmVersions)}
+	{@const canConfirm = confirmingLater || canDeleteThis}
+	<Dialog open onClose={cancelDelete} title={deleteTitle} size="sm" placement="center" bare>
+		<div class="delete-dialog-body panel-scroll" bind:this={deleteDialogBody}>
+			{#if !canConfirm}
+				<p class="delete-dialog-note">This message can only be deleted together with the messages that follow it.</p>
+			{:else if confirmingLater || savedVersions > 1}
+				<p class="delete-dialog-note">
+					This deletes {confirmCount} turn{confirmCount === 1 ? '' : 's'} and {confirmVersions} saved version{confirmVersions === 1 ? '' : 's'}.
+					This cannot be undone.
+				</p>
+			{/if}
+			<div class="delete-confirm-actions">
+				<Button variant="secondary" data-dialog-initial-focus onclick={cancelDelete}>Cancel</Button>
+				{#if holdMs > 0}
+					<HoldToConfirmButton {holdMs} shape="inline" disabled={!canConfirm} onconfirm={() => deleteTurn(action)}>Delete</HoldToConfirmButton>
+				{:else}
+					<Button variant="danger" disabled={!canConfirm} onclick={() => deleteTurn(action)}>Delete</Button>
+				{/if}
+				{#if hasBelow && !confirmingLater}
+					<Button variant="secondary" class="col-span-2 !text-error" onclick={requestDeleteLater}>Delete this and later</Button>
+				{/if}
+			</div>
+		</div>
+	</Dialog>
+{/if}
 
 {#if !isEditing && showSwipes && canWriteOpening}
 	<OpeningScenePopover
@@ -1050,26 +979,27 @@
 		}
 	}
 
-	/* Keep DOM order for every role and chat style: actions first, swipes on the right.
-	   Only the action buttons scroll when space is tight; menus stay outside that scroller. */
-
-	/* The cap is the column, not the viewport: the styles that draw a portrait
-	   column take its width off the message column, so on a phone the column is
-	   narrower than the menu's 18rem and a viewport-sized cap never engages. */
-	.message-menu {
-		max-width: 100%;
+	.delete-dialog-body {
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.875rem 1.25rem 1.25rem;
+		scrollbar-gutter: auto;
 	}
 
-	/* Which column edge each menu opens from. It follows whichever edge the
-	   toolbar was packed against, not the speaker: driving it from the same
-	   selectors that set justify-content is what keeps the two in step, so a
-	   chat style that moves the toolbar moves the menu with it in one place. */
-	.message-toolbar-shell-user .message-menu {
-		right: 0;
+	.delete-confirm-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.625rem;
+		max-width: 16rem;
+		margin-inline: auto;
 	}
 
-	.message-toolbar-shell-assistant .message-menu {
-		left: 0;
+	.delete-dialog-note {
+		color: var(--color-text-muted);
+		font-size: 0.75rem;
+		text-align: center;
+		margin-bottom: 0.875rem;
 	}
 
 	@media (max-width: 900px) {
@@ -1121,12 +1051,6 @@
 	/* Left-packed line: footnotes hug the left edge, actions take the inner end. */
 	:global([data-chat-style='flat']) .message-toolbar-shell-user {
 		justify-content: flex-start;
-	}
-
-	/* Toolbar is left-packed in this style, so the menu opens rightwards. */
-	:global([data-chat-style='flat']) .message-toolbar-shell-user .message-menu {
-		left: 0;
-		right: auto;
 	}
 
 	/* ===== Chat style: Portraits =====
@@ -1183,12 +1107,6 @@
 		justify-content: flex-start;
 	}
 
-	/* Toolbar is left-packed in this style, so the menu opens rightwards. */
-	:global([data-chat-style='portrait']) .message-toolbar-shell-user .message-menu {
-		left: 0;
-		right: auto;
-	}
-
 	:global([data-chat-style='portrait']) .message-toolbar {
 		justify-content: flex-start;
 	}
@@ -1217,12 +1135,6 @@
 	/* Left-packed line: footnotes hug the left edge, actions take the inner end. */
 	:global([data-chat-style='manuscript']) .message-toolbar-shell-user {
 		justify-content: flex-start;
-	}
-
-	/* Toolbar is left-packed in this style, so the menu opens rightwards. */
-	:global([data-chat-style='manuscript']) .message-toolbar-shell-user .message-menu {
-		left: 0;
-		right: auto;
 	}
 
 	:global([data-chat-style='manuscript']) .message-toolbar {
