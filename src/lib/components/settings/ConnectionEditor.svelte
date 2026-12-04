@@ -124,6 +124,7 @@
 	);
 
 	const googleAi = $derived(conn?.provider === 'googleaistudio');
+	const showModelPricing = $derived(conn?.provider !== 'nanogpt');
 	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '')
 		: googleAi ? googleAiModelId(conn?.model ?? '') : conn?.model ?? '');
 	const modelInfo = $derived(models.find((m) => m.id === pickerModel));
@@ -281,7 +282,8 @@
 	}
 
 	/**
-	 * Validate + (OpenRouter) fetch the account, then load the model list. A sequence
+	 * Check the connection and load its model list. NanoGPT uses the detailed catalog
+	 * directly, so the same request supplies the models and their reasoning options. A sequence
 	 * guard drops stale results so a fast re-type can't clobber the latest state.
 	 */
 	async function connect(): Promise<void> {
@@ -309,7 +311,7 @@
 				if (seq !== connectSeq) return;
 				account = acc;
 				status = 'valid';
-			} else {
+			} else if (provider !== 'nanogpt') {
 				const { valid, error: reason } = await llmService.validateConnection(id, provider);
 				if (seq !== connectSeq) return;
 				status = valid ? 'valid' : 'invalid';
@@ -318,9 +320,10 @@
 					apiNotFound = !!reason;
 				}
 			}
-			if (status === 'valid') {
+			if (status === 'valid' || provider === 'nanogpt') {
 				const list = await llmService.fetchAvailableModels(id, provider);
 				if (seq !== connectSeq) return;
+				status = 'valid';
 				models = list;
 				resolvedBaseUrl = llmService.getResolvedBaseUrl(id);
 			} else {
@@ -494,6 +497,7 @@
 				{models}
 				value={pickerModel}
 				loading={loadingModels}
+				showPricing={showModelPricing}
 				{emptyHint}
 				{routedModels}
 				onpick={pickModel}
@@ -514,8 +518,8 @@
 			{#if modelInfo}
 				{@const info = modelInfo}
 				{@const ctx = formatContext(info.contextLength)}
-				{@const inPrice = formatPricePerMillion(info.pricing?.prompt)}
-				{@const outPrice = formatPricePerMillion(info.pricing?.completion)}
+				{@const inPrice = showModelPricing ? formatPricePerMillion(info.pricing?.prompt) : null}
+				{@const outPrice = showModelPricing ? formatPricePerMillion(info.pricing?.completion) : null}
 				{@const cutoff = formatMonthYear(info.knowledgeCutoff)}
 				{@const vision = !!info.inputModalities?.includes('image')}
 				{@const hasStats = !!(ctx || inPrice || outPrice || cutoff)}

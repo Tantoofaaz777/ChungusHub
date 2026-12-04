@@ -3,7 +3,7 @@ import type { LLMCompletionOptions } from './types';
 import { OpenAICompatibleProvider } from './openai-compatible';
 import { nanogpt } from './providers/nanogpt';
 
-test('NanoGPT loads effort levels from the detailed model catalog', async () => {
+test('NanoGPT loads effort levels from the detailed catalog without requesting balances or exposing prices', async () => {
 	const provider = new OpenAICompatibleProvider(nanogpt);
 	provider.configure({ apiKey: 'test-key' });
 	const network = spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -18,6 +18,7 @@ test('NanoGPT loads effort levels from the detailed model catalog', async () => 
 		] });
 	});
 	try {
+		expect(await provider.fetchAccountInfo()).toBeNull();
 		const models = await provider.fetchAvailableModels();
 		expect(models.map(({ id, reasoningEfforts }) => [id, reasoningEfforts])).toEqual([
 			['z-ai/glm-5.4', ['low', 'high', 'max']],
@@ -25,8 +26,8 @@ test('NanoGPT loads effort levels from the detailed model catalog', async () => 
 			['openai/example', ['off', 'xhigh', 'max']],
 			['unreported-model', undefined]
 		]);
-		expect(models[0].pricing?.prompt).toBeCloseTo(0.0000014, 12);
-		expect(models[0].pricing?.completion).toBeCloseTo(0.0000044, 12);
+		expect(models[0].pricing).toBeUndefined();
+		expect(network).toHaveBeenCalledTimes(1);
 	} finally { network.mockRestore(); }
 });
 

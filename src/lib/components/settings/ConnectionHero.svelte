@@ -206,7 +206,7 @@
 		</div>
 	{/if}
 
-	{#if status === 'binding'}
+	{#if status === 'binding' && selectedProvider !== 'nanogpt'}
 		<p class="status-line muted"><Icon name="radar" class="w-3.5 h-3.5" strokeWidth={1.75} /> Reading your key…</p>
 	{:else if error}
 		<p class="status-line err"><Icon name="warning" class="w-3.5 h-3.5" strokeWidth={1.75} /> {error}</p>
@@ -219,7 +219,7 @@
 	{/if}
 
 	<!-- The ledger wakes up once a key is bound -->
-	{#if account}
+	{#if account && selectedProvider !== 'nanogpt'}
 		<div class="ledger fade-in">
 			<div class="identity">
 				<span class="dot dot-{health}"></span>
@@ -266,7 +266,7 @@
 				<p class="ledger-warn soft">Key expires {expiryLabel(account.expiresAt)}.</p>
 			{/if}
 		</div>
-	{:else if status === 'valid'}
+	{:else if status === 'valid' && selectedProvider !== 'nanogpt'}
 		<div class="connected fade-in">
 			<span class="dot dot-ok"></span>
 			Connected{modelCount ? ` · ${modelCount} models` : ''}

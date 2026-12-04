@@ -13,6 +13,7 @@
 		models: ModelInfo[];
 		value: string;
 		loading?: boolean;
+		showPricing?: boolean;
 		emptyHint?: string;
 		/** Model ids that have OpenRouter routing configured (drives the route badge). */
 		routedModels?: Set<string>;
@@ -26,6 +27,7 @@
 		models,
 		value,
 		loading = false,
+		showPricing = true,
 		emptyHint = 'No models available.',
 		routedModels,
 		onpick,
@@ -36,6 +38,7 @@
 	let search = $state('');
 	let highlighted = $state(-1);
 	let sortMode = $state<SortMode>('relevance');
+	const activeSort = $derived(!showPricing && sortMode === 'priceAsc' ? 'relevance' : sortMode);
 	let grouped = $state(false);
 
 	let inputEl = $state<HTMLInputElement | null>(null);
@@ -60,7 +63,7 @@
 
 	const sorted = $derived.by(() => {
 		const list = [...filtered];
-		switch (sortMode) {
+		switch (activeSort) {
 			case 'name':
 				return list.sort((a, b) => a.id.localeCompare(b.id));
 			case 'priceAsc':
@@ -187,7 +190,7 @@
 		moderated: boolean;
 	} {
 		return {
-			price: formatPricePerMillion(m.pricing?.completion),
+			price: showPricing ? formatPricePerMillion(m.pricing?.completion) : null,
 			ctx: formatContext(m.contextLength),
 			vision: !!m.inputModalities?.includes('image'),
 			tools: !!m.supportedParameters?.includes('tools'),
@@ -266,11 +269,11 @@
 		<div bind:this={dropdownEl} transition:menuMotion class="dropdown surface-float" role="listbox">
 			<div class="toolbar">
 				<div class="sorts">
-					{#each SORTS as s (s.mode)}
+					{#each (showPricing ? SORTS : SORTS.filter((sort) => sort.mode !== 'priceAsc')) as s (s.mode)}
 						<button
 							type="button"
 							class="sort-chip"
-							class:active={sortMode === s.mode}
+							class:active={activeSort === s.mode}
 							onclick={() => (sortMode = s.mode)}
 						>
 							{s.label}
