@@ -706,6 +706,7 @@
 	.setup-chip-wrap {
 		display: flex;
 		min-width: var(--composer-control-size);
+		max-width: 100%;
 	}
 
 	/* Height, border tier and radius are the composer's icon buttons' (InputArea), including
@@ -770,14 +771,20 @@
 		white-space: nowrap;
 	}
 
-	@container composer-controls (width < 18rem) {
-		.setup-chip {
-			width: var(--composer-control-size);
-			justify-content: center;
-			padding: 0;
-		}
+	@media (pointer: coarse), (max-width: 560px) {
+		.setup-chip { max-width: 100%; }
+	}
 
-		.setup-chip-label { display: none; }
+	@media (pointer: fine) and (width > 560px) {
+		@container composer-controls (width < 18rem) {
+			.setup-chip {
+				width: var(--composer-control-size);
+				justify-content: center;
+				padding: 0;
+			}
+
+			.setup-chip-label { display: none; }
+		}
 	}
 
 	/* One width for both levels: the panel's contents change, the panel does not, so a drill

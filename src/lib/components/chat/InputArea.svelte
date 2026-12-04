@@ -1177,10 +1177,8 @@
 							<Icon name="star" class="w-4 h-4" />
 						</button>
 					{/if}
-
-					<ChatSetupChip />
 				</div>
-
+				<ChatSetupChip />
 			</div>
 		</div>
 	</div>
@@ -1366,16 +1364,14 @@
 		border-top: 1px solid var(--color-border-raised);
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
+		gap: 0.25rem;
 	}
 
 	.composer-feature-group {
 		display: flex;
 		align-items: center;
+		flex-shrink: 0;
 		gap: 0.25rem;
-		width: 100%;
-		min-width: 0;
 	}
 
 	/* The button wrapper must be a flex box: a block wrapper around an inline-flex
@@ -1418,7 +1414,14 @@
 			--composer-control-size: 2.4rem;
 		}
 		.composer-feature-group:has(.ooc-trigger) {
-			--composer-control-size: min(2.4rem, calc((100cqw - 1.5rem) / 7));
+			--composer-control-size: min(2.4rem, calc((100cqw - 1.25rem) / 6));
+		}
+	}
+
+	@media (pointer: coarse), (max-width: 560px) {
+		.composer-meta {
+			flex-direction: column;
+			align-items: flex-start;
 		}
 	}
 
