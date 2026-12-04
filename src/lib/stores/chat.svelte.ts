@@ -496,6 +496,7 @@ class ChatStore {
 
 	/** The chat row and messages from the same fresh delta, reusable within one action. */
 	async freshSnapshot(chatId: string): Promise<{ chat: Chat; messages: Message[]; rev: number }> {
+		await this.featureStateQueues.get(chatId);
 		await this.flushLeafWrites(chatId);
 		const { chat, messages, rev } = await this.fetchMessages(chatId);
 		const state = this.currentChatState;
@@ -1028,7 +1029,7 @@ class ChatStore {
 		});
 	}
 
-	// ===== Chat feature state (steering reuse history + impersonate) =====
+	// ===== Chat feature state =====
 
 	private featureStateQueues = new Map<string, Promise<void>>();
 
@@ -1037,7 +1038,7 @@ class ChatStore {
 		return this.chats.find((c) => c.id === chatId);
 	}
 
-	/** Normalized read of a chat's steering/impersonate state. Reactive for the active
+	/** Normalized read of a chat's feature state. Reactive for the active
 	 *  chat, where it reads off currentChatState, so a $derived over this re-runs when it
 	 *  changes; falls back to the chat-list copy for a background chat, and to the
 	 *  defaults when neither is loaded. */
@@ -1085,6 +1086,13 @@ class ChatStore {
 		return this.queueFeatureStateWrite(chatId, async () => {
 			const current = await this.freshFeatureState(chatId);
 			await this.writeFeatureState(chatId, { ...current, ...patch });
+		});
+	}
+
+	toggleOocMode(chatId: string): Promise<void> {
+		return this.queueFeatureStateWrite(chatId, async () => {
+			const current = await this.freshFeatureState(chatId);
+			await this.writeFeatureState(chatId, { ...current, oocMode: !current.oocMode });
 		});
 	}
 

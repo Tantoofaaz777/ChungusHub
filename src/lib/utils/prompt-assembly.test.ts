@@ -71,6 +71,46 @@ const CHAT = [
 	msg('m5', 'user', 'Latest user turn.')
 ];
 
+describe('OOC prompt', () => {
+	const p = preset([item('Start.'), item('{{chatHistory}}'), item('Post-history.')]);
+	const ooc = '[OOC for {{char}}]';
+	const expanded = '[OOC for Mira]';
+	const options: Partial<AssembleInput> = {
+		ooc,
+		resolvedCharacters: [{ name: 'Mira', traits: {} }],
+		postProcessing: { mode: 'none' }
+	};
+
+	test('inserts the expanded prompt immediately before the latest user turn and counts it as context', () => {
+		const chatMessages = [...CHAT, msg('reply', 'assistant', 'A later reply.')];
+		const result = assemblePrompt(input(p, { ...options, chatMessages }));
+		const baseline = assemblePrompt(input(p, { ...options, chatMessages, ooc: undefined }));
+		expect(result.messages.slice(-4)).toEqual([
+			{ role: 'user', content: expanded },
+			{ role: 'user', content: 'Latest user turn.' },
+			{ role: 'assistant', content: 'A later reply.' },
+			{ role: 'system', content: 'Post-history.' }
+		]);
+		expect(result.breakdown.context - baseline.breakdown.context).toBe(countTokens(expanded, MODEL));
+		expect(result.breakdown.chat).toBe(baseline.breakdown.chat);
+	});
+
+	test('keeps the prompt and user text in order when merging consecutive roles and trimming history', () => {
+		const p = preset([item('{{chatHistory}}')]);
+		const contextBudget = countTokens(expanded, MODEL) + countTokens(CHAT[4].content, MODEL);
+		const result = assemblePrompt(input(p, { ...options, chatMessages: CHAT, contextBudget, postProcessing: { mode: 'merge' } }));
+		expect(result.messages).toEqual([{ role: 'user', content: `${expanded}\n\nLatest user turn.` }]);
+		expect(result.trimmedMessages).toBe(4);
+		expect(result.overBudget).toBe(false);
+	});
+
+	test('does not inject an instruction when no user turn reaches the prompt', () => {
+		const chatMessages = [CHAT[1], { ...CHAT[4], excludedFromPrompt: true }];
+		expect(assemblePrompt(input(p, { ...options, chatMessages })))
+			.toEqual(assemblePrompt(input(p, { ...options, chatMessages, ooc: undefined })));
+	});
+});
+
 test('lorebook keys see live identity references at their original message depth', () => {
 	const book = createEmptyLorebook('Story');
 	book.entries = [

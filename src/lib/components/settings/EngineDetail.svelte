@@ -174,7 +174,7 @@
 			<p class="model-line">{connectionLine({ engine: engine.id })}</p>
 		{:else}
 			<p class="model-line">
-				No model call. The guidance you type rides the story generation itself.
+				Uses the chat’s model as part of reply generation.
 			</p>
 		{/if}
 	</section>

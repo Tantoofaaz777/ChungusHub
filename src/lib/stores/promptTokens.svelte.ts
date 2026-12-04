@@ -46,7 +46,7 @@ class PromptTokensStore {
 		if (!last) return this.activePath;
 		return [...this.activePath, {
 			...last, id: '__composer_draft__', parentId: last.id, role: 'user',
-			content: '', attachments: null, thinking: null
+			content: '', attachments: null, thinking: null, excludedFromPrompt: false
 		}];
 	});
 	private steering = $derived.by(() => {
@@ -74,7 +74,8 @@ class PromptTokensStore {
 		recall: { text: null, archivedIds: memoryStore.archivedMessageIds, scenes: memoryStore.scenes },
 		model: this.target.model, postProcessing: this.target.postProcessing,
 		contextBudget: this.target.contextBudget,
-		regexRules: regexRulesStore.effectiveFor(this.currentPreset), steering: this.steering
+		regexRules: regexRulesStore.effectiveFor(this.currentPreset), steering: this.steering,
+		ooc: featurePromptsStore.oocPromptFor(this.chat)
 	})) : null);
 	private ratio = $derived(tokenCalibration.ratioFor(this.target.model));
 	model = $derived(this.target.model);

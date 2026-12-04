@@ -15,6 +15,7 @@ import { readSetting, writeSetting, registerSettingsReload, reloadSettings } fro
 import { DEFAULT_PREVIOUS_SUMMARIES, normalizePreviousSummaries } from '#lib/memory/generation-context.ts';
 import { DEFAULT_MEMORY_REMINDER_INTERVAL, normalizeReminderInterval } from '#lib/memory/reminders.ts';
 import { clampSteeringDepth, STEERING_ROLES, type SteeringDefaults, type SteeringRole } from '#lib/types/steering.ts';
+import { normalizeChatFeatureState, type Chat } from '#lib/types/chat.ts';
 
 const SETTINGS_KEY = 'featurePrompts';
 
@@ -28,7 +29,8 @@ export type FeaturePromptKey =
 	| 'memoryVolume'
 	| 'steeringWrapper'
 	| 'spellcheck'
-	| 'impersonate';
+	| 'impersonate'
+	| 'ooc';
 
 const DEFAULT_OPENING_SCENE_PROMPT = `((OOC: Generate the opening scene. {{idea}}
 
@@ -91,6 +93,7 @@ Return ONLY the JSON, no other text.`,
 	steeringWrapper: DEFAULT_STEERING_WRAPPER_PROMPT,
 	spellcheck: DEFAULT_SPELLCHECK_PROMPT,
 	impersonate: DEFAULT_IMPERSONATE_PROMPT,
+	ooc: '[OOC Mode: The following user message is an Out Of Character (OOC) message. Stop the roleplay and answer as the GM, never as an NPC. Do not resume the roleplay until the user tells you to.]',
 };
 
 interface FeaturePromptsState {
@@ -109,6 +112,7 @@ interface FeaturePromptsState {
 	steeringEnabled: boolean;
 	spellcheckEnabled: boolean;
 	impersonateEnabled: boolean;
+	oocEnabled: boolean;
 	/** The placement every steering note inherits until it overrides one (a note's own
 	 *  `depth`/`role` are tri-state, `null` = inherit; see types/steering.ts). */
 	steeringDefaultDepth: number;
@@ -129,6 +133,7 @@ export function normalizeFeaturePrompts(raw: Partial<FeaturePromptsState> | null
 		steeringEnabled: raw?.steeringEnabled ?? true,
 		spellcheckEnabled: raw?.spellcheckEnabled ?? true,
 		impersonateEnabled: raw?.impersonateEnabled ?? true,
+		oocEnabled: raw?.oocEnabled ?? true,
 		steeringDefaultDepth: clampSteeringDepth(raw?.steeringDefaultDepth ?? 0),
 		steeringDefaultRole: STEERING_ROLES.includes(raw?.steeringDefaultRole as SteeringRole)
 			? (raw?.steeringDefaultRole as SteeringRole)
@@ -150,6 +155,7 @@ class FeaturePromptsStore {
 		steeringEnabled: true,
 		spellcheckEnabled: true,
 		impersonateEnabled: true,
+		oocEnabled: true,
 		steeringDefaultDepth: 0,
 		steeringDefaultRole: 'system',
 	});
@@ -250,6 +256,16 @@ class FeaturePromptsStore {
 		return this.state.impersonateEnabled;
 	}
 
+	get oocEnabled(): boolean {
+		return this.state.oocEnabled;
+	}
+
+	oocPromptFor(chat: Pick<Chat, 'featureState'> | null): string | undefined {
+		if (this.oocEnabled && normalizeChatFeatureState(chat?.featureState).oocMode) {
+			return this.promptFor('ooc');
+		}
+	}
+
 	/** The effective template for a feature: the user's override or the shipped default. */
 	promptFor(key: FeaturePromptKey): string {
 		if (key === 'threads' || key === 'threadsSummary') return activeThreadsPrompt(this.threadsPromptLibrary(key)).content;
@@ -313,6 +329,11 @@ class FeaturePromptsStore {
 
 	setImpersonateEnabled(value: boolean): void {
 		this.state = { ...this.state, impersonateEnabled: value };
+		this.persist();
+	}
+
+	setOocEnabled(value: boolean): void {
+		this.state = { ...this.state, oocEnabled: value };
 		this.persist();
 	}
 

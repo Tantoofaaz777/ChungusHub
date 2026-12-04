@@ -144,9 +144,8 @@ class MessageStore {
 			const appendContext = state.chat.conversationVersion === 2 ? await db.getConversationPlacement(state.chat.id, 'append') : null;
 			let prompt: BuiltPrompt | null = null;
 			if (generateReply) {
-				const path = state.chat.activeLeafId
-					? findActivePath(await chatStore.freshMessages(state.chat.id), state.chat.activeLeafId)
-					: [];
+				const messages = await chatStore.freshMessages(state.chat.id);
+				const path = state.chat.activeLeafId ? findActivePath(messages, state.chat.activeLeafId) : [];
 				prompt = await this.prepare('send', {
 					chatId: state.chat.id,
 					chatMessages: [...path, draftTurn],

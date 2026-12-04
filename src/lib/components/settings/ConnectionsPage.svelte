@@ -13,7 +13,7 @@
 	 * app: the Engines page shows resolution read-only (architecture/engines.md), and a chat
 	 * that has claimed its own connection is announced here and changes nothing.
 	 */
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
@@ -40,17 +40,7 @@
 	interface RoutePoint {
 		id: string;
 		label: string;
-		icon:
-			| 'threads'
-			| 'chat'
-			| 'annotation'
-			| 'brain'
-			| 'sparkles'
-			| 'feather'
-			| 'checkCircle'
-			| 'mask'
-			| 'compass'
-			| 'image';
+		icon: IconName;
 	}
 
 	// The point the user talks to directly, slightly emphasized: the story.

@@ -23,6 +23,7 @@ const SOURCE_COLORS: Record<EngineId | 'chat' | 'continue', string> = {
 	steering: '#6366f1',
 	spellcheck: '#06b6d4',
 	impersonate: '#f43f5e',
+	ooc: '#8b5cf6',
 };
 
 /** Unlabeled callers render gray as "completion". Deliberate, see architecture/engines.md. */

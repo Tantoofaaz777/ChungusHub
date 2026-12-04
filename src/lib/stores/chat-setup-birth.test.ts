@@ -837,6 +837,23 @@ describe('a claim outlives the thing it names', () => {
 });
 
 describe('one blob, every feature', () => {
+	test('OOC is off by default and persists per chat alongside other feature writes', async () => {
+		const characterId = await character();
+		const chatId = await chatStore.createChat({ characterId });
+		const otherChatId = await chatStore.createChat({ characterId });
+		expect(claims(chatId).oocMode).toBeUndefined();
+
+		await Promise.all([
+			chatStore.toggleOocMode(chatId),
+			chatStore.updateChatFeatureState(chatId, { authorsNote: { text: 'Keep this note.' } })
+		]);
+		expect(claims(chatId)).toMatchObject({ oocMode: true, authorsNote: { text: 'Keep this note.' } });
+		expect(claims(otherChatId).oocMode).toBeUndefined();
+
+		await chatStore.toggleOocMode(chatId);
+		expect(claims(chatId).oocMode).toBeUndefined();
+	});
+
 	test('the four claims and the composer state share it without disturbing each other', async () => {
 		const chatId = await chatStore.createChat({ characterId: await character(), presetId: OWN_PRESET });
 

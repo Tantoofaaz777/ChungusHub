@@ -106,6 +106,12 @@
 	let menuOpen = $state(false);
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
+	let oocMode = $derived(!!chatStore.activeChatId && chatStore.featureState(chatStore.activeChatId).oocMode === true);
+
+	function toggleOocMode() {
+		const chatId = chatStore.activeChatId;
+		if (chatId) void chatStore.toggleOocMode(chatId).catch(error => toastStore.failed('toggle OOC mode', error));
+	}
 
 	// The persona currently bound to this chat's user turns (from any user message,
 	// since they're uniform once set). Feeds the picker's active mark; null reads as "You".
@@ -1157,6 +1163,13 @@
 						</button>
 					{/if}
 
+					{#if featurePromptsStore.oocEnabled && chatStore.activeChatId}
+						<button type="button" class="composer-icon-btn ooc-trigger" class:ooc-trigger--active={oocMode}
+							onclick={toggleOocMode} aria-label="OOC mode" aria-pressed={oocMode} title="OOC mode">
+							<Icon name="robot" class="w-4 h-4" />
+						</button>
+					{/if}
+
 					{#if chatStore.activeChatId}
 						<button type="button" class="composer-icon-btn" class:composer-icon-btn--active={bookmarksOpen}
 							onclick={() => bookmarksOpen = true} aria-label="Bookmarks" title="Bookmarks"
@@ -1404,6 +1417,9 @@
 		.composer-meta {
 			--composer-control-size: 2.4rem;
 		}
+		.composer-feature-group:has(.ooc-trigger) {
+			--composer-control-size: min(2.4rem, calc((100cqw - 1.5rem) / 7));
+		}
 	}
 
 	.composer-icon-btn:disabled {
@@ -1467,7 +1483,8 @@
 		position: relative;
 	}
 
-	.steering-trigger--active {
+	.steering-trigger--active,
+	.ooc-trigger--active {
 		color: var(--color-accent);
 		border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 		background: color-mix(in srgb, var(--color-accent) 10%, transparent);

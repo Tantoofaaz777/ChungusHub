@@ -30,7 +30,7 @@ export interface Chat {
 	/** Starred in the chats panel, which floats favorites into their own section above
 	 *  the time groups. Same meaning as a library entry's favorite flag. */
 	isFavorite: boolean;
-	/** Steering + impersonate state, as an opaque JSON string (or null). The server
+	/** Chat-specific feature state, as an opaque JSON string (or null). The server
 	 *  never parses this column (see server/db.ts mapChat), so it round-trips exactly
 	 *  as written. Always go through `normalizeChatFeatureState` to read it; never
 	 *  inspect the string directly. */
@@ -103,6 +103,8 @@ export interface ChatScene {
  *  so that key is simply not parsed: the blob still reads fine and drops it on the chat's
  *  next write. */
 export interface ChatFeatureState {
+	/** Enables the out-of-character prompt in this chat. Absent for older chats. */
+	oocMode?: boolean;
 	/** Notification checkpoints, anchored to message paths rather than the changing leaf. */
 	memoryReminder?: import('#lib/memory/reminders.ts').MemoryReminderProgress;
 	/** Persistent, chat-scoped text exposed only through {{authorsNote}}. */
@@ -230,6 +232,7 @@ export function normalizeChatFeatureState(raw: unknown): ChatFeatureState {
 	const androidVoice = normalizeAndroidVoice(obj.androidVoice);
 	return {
 		...(memoryReminder ? { memoryReminder } : {}),
+		...(obj.oocMode === true ? { oocMode: true } : {}),
 		authorsNote: normalizeAuthorsNote(obj.authorsNote),
 		steeringHistory: normalizeSteeringHistory(obj.steeringHistory),
 		scene: normalizeChatScene(obj.scene),
