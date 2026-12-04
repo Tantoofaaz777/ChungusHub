@@ -143,9 +143,11 @@ export interface ProviderProfile {
 
 	/**
 	 * Provider-specific /models field mapping, merged over the generic
-	 * normalization. Return only the fields you actually resolved.
+	 * normalization. Return null to omit an unavailable entry.
 	 */
-	normalizeModel?(raw: Record<string, unknown>): Partial<ModelInfo>;
+	normalizeModel?(raw: Record<string, unknown>): Partial<ModelInfo> | null;
+	/** Query parameters for the model catalog returned to the client. */
+	modelListQuery?: Record<string, string>;
 	/** Adjust or validate the final completion body after merging the Custom Body. */
 	prepareCompletion?(body: Record<string, unknown>, options: LLMCompletionOptions): void;
 	/** Return an error when the successful HTTP response headers conflict with the request. */

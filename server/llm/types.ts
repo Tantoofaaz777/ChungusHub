@@ -26,7 +26,7 @@ export interface LLMMessage {
 }
 
 /** Reasoning effort levels the app exposes; each provider maps them to its own values. */
-export type ReasoningEffort = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'max';
+export type ReasoningEffort = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 /**
  * How a provider's API expresses reasoning controls. Drives BOTH the request
@@ -43,6 +43,8 @@ export interface ReasoningPolicy {
 	 * API uses `thinking: {type: "disabled"}` instead.
 	 */
 	efforts?: Partial<Record<ReasoningEffort, string>>;
+	/** Offer only the levels advertised by the selected model. */
+	modelEfforts?: boolean;
 	/** Where effort values go: flat `reasoning_effort` (default) or nested `reasoning: {effort}`. */
 	effortField?: 'reasoning_effort' | 'reasoning-object';
 	/** 'off' sends `thinking: {type: "disabled"}` (DeepSeek / Z.AI / Moonshot style). */
@@ -101,6 +103,7 @@ export interface ModelInfo {
 	maxCompletionTokens?: number;
 	defaultTemperature?: number;
 	isReasoning?: boolean;
+	reasoningEfforts?: ReasoningEffort[];
 }
 
 /** One provider endpoint serving a model (OpenRouter /endpoints). */

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_GENERATION_SETTINGS, type GenerationSettings, type ResolvedParamPolicy } from '#lib/types/llm.ts';
-import { buildGenerationParams, declaredSamplingParams, resolveParamPolicy } from './sampling';
+import { DEFAULT_GENERATION_SETTINGS, type GenerationSettings, type ModelInfo, type ResolvedParamPolicy } from '#lib/types/llm.ts';
+import { buildGenerationParams, buildGenerationTuning, declaredSamplingParams, effortOptions, resolveParamPolicy, resolveReasoningPolicy, selectedReasoningEffort } from './sampling';
 import { vertexai } from '../../../server/llm/providers/vertexai';
+import { nanogpt } from '../../../server/llm/providers/nanogpt';
 
 describe('optional temperature', () => {
 	test('temperature pills preserve the old send preference and control request omission', () => {
@@ -57,4 +58,25 @@ test('Vertex omits disabled sampling fields and restores their saved values when
 		.toEqual({ max_tokens: settings.maxTokens });
 	expect(buildGenerationParams(settings, undefined, resolveParamPolicy(policy, []), model, false))
 		.toEqual({ max_tokens: settings.maxTokens, temperature: 0.7, top_p: 0.8, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42 });
+});
+
+test('NanoGPT uses the advertised effort levels in settings and when building a generation', () => {
+	const policy = resolveReasoningPolicy(nanogpt.reasoning ?? null, 'none');
+	const glmModel: ModelInfo = { id: 'z-ai/glm-5.4', reasoningEfforts: ['low', 'high', 'max'] };
+	const xhighOnly: ModelInfo = { id: 'xhigh-model', reasoningEfforts: ['high', 'xhigh'] };
+	const both: ModelInfo = { id: 'both', reasoningEfforts: ['high', 'xhigh', 'max'] };
+	const tune = (reasoningEffort: GenerationSettings['reasoningEffort'], model?: ModelInfo) =>
+		buildGenerationTuning({ ...DEFAULT_GENERATION_SETTINGS, reasoningEffort }, policy, 'none', null, false, null, model);
+
+	expect(effortOptions(policy, glmModel)).toEqual(['auto', 'low', 'high', 'max']);
+	expect(effortOptions(policy, both)).toEqual(['auto', 'high', 'xhigh', 'max']);
+	expect(effortOptions(policy)).toEqual(['auto']);
+	expect(selectedReasoningEffort('max', effortOptions(policy, xhighOnly))).toBe('xhigh');
+	expect(tune('max', glmModel)?.reasoningEffort).toBe('max');
+	expect(tune('xhigh', both)?.reasoningEffort).toBe('xhigh');
+	expect(tune('max', both)?.reasoningEffort).toBe('max');
+	expect(tune('max', xhighOnly)?.reasoningEffort).toBe('xhigh');
+	expect(tune('xhigh', glmModel)?.reasoningEffort).toBeUndefined();
+	expect(tune('medium', glmModel)?.reasoningEffort).toBeUndefined();
+	expect(tune('max')?.reasoningEffort).toBeUndefined();
 });

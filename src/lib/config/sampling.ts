@@ -284,7 +284,7 @@ export function buildGenerationParams(
 // profile documents support, and only shown values are sent.
 
 /** Selectable effort levels, in menu order ('auto' is prepended by effortOptions). */
-const EFFORT_ORDER: ReasoningEffort[] = ['off', 'minimal', 'low', 'medium', 'high', 'max'];
+const EFFORT_ORDER: ReasoningEffort[] = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 export const EFFORT_LABELS: Record<'auto' | ReasoningEffort, string> = {
 	auto: 'Auto',
@@ -293,6 +293,7 @@ export const EFFORT_LABELS: Record<'auto' | ReasoningEffort, string> = {
 	low: 'Low',
 	medium: 'Medium',
 	high: 'High',
+	xhigh: 'Extra high',
 	max: 'Max'
 };
 
@@ -304,17 +305,27 @@ function reasoningGateOpen(policy: ReasoningPolicy | null, model: ModelInfo | un
 	return true;
 }
 
-/** Effort levels selectable for this provider, 'auto' first. */
-export function effortOptions(policy: ReasoningPolicy | null): ('auto' | ReasoningEffort)[] {
+/** Effort levels selectable for this provider and model, 'auto' first. */
+export function effortOptions(policy: ReasoningPolicy | null, model?: ModelInfo): ('auto' | ReasoningEffort)[] {
 	if (!policy) return [];
 	const levels = EFFORT_ORDER.filter(
-		(level) => policy.efforts?.[level] !== undefined || (level === 'off' && policy.offViaThinking)
+		(level) => (policy.efforts?.[level] !== undefined || (level === 'off' && policy.offViaThinking))
+			&& (!policy.modelEfforts || model?.reasoningEfforts?.includes(level))
 	);
-	return levels.length ? ['auto', ...levels] : [];
+	return levels.length || policy.modelEfforts ? ['auto', ...levels] : [];
 }
 
 export function effortVisible(policy: ReasoningPolicy | null, model: ModelInfo | undefined): boolean {
-	return effortOptions(policy).length > 1 && reasoningGateOpen(policy, model);
+	return effortOptions(policy, model).length > (policy?.modelEfforts ? 0 : 1) && reasoningGateOpen(policy, model);
+}
+
+export function selectedReasoningEffort(
+	effort: GenerationSettings['reasoningEffort'], options: readonly GenerationSettings['reasoningEffort'][]
+): GenerationSettings['reasoningEffort'] {
+	if (options.includes(effort)) return effort;
+	// Older NanoGPT connections stored Max for a model whose top level was xhigh.
+	if (effort === 'max' && options.includes('xhigh')) return 'xhigh';
+	return 'auto';
 }
 
 /** The show-reasoning toggle appears only where visibility is controllable independently. */
@@ -367,9 +378,8 @@ export function buildGenerationTuning(
 ): GenerationTuning | undefined {
 	const out: GenerationTuning = {};
 	const policy = resolveReasoningPolicy(reasoning, dialect);
-	if (g.reasoningEffort !== 'auto' && effortVisible(policy, model) && effortOptions(policy).includes(g.reasoningEffort)) {
-		out.reasoningEffort = g.reasoningEffort;
-	}
+	const effort = selectedReasoningEffort(g.reasoningEffort, effortOptions(policy, model));
+	if (effort !== 'auto' && reasoningGateOpen(policy, model)) out.reasoningEffort = effort;
 	if (!g.showReasoning && showReasoningVisible(policy, model)) out.showReasoning = false;
 	// The server knows every shipped provider's dialect; only a declared one has to ride
 	// along, and only when something actually uses it. Sending it beside nothing would put

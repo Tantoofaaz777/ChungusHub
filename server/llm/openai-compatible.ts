@@ -548,17 +548,21 @@ export class OpenAICompatibleProvider implements ChatProvider {
 	}
 
 	async fetchAvailableModels(): Promise<ModelInfo[]> {
-		const probe = await this.probeModels(this.baseUrl, this.headers());
+		const query = new URLSearchParams(this.profile.modelListQuery).toString();
+		const probe = await this.probeModels(this.baseUrl, this.headers(), query);
 		if (probe.kind === 'engaged') throw new Error(await this.extractErrorMessage(probe.response));
 		if (probe.kind === 'none') throw new Error(probe.message);
 		const models = probe.models
 			.filter((m: { id?: unknown }) => typeof m.id === 'string')
-			.map((m) => this.normalizeModel(m));
+			.map((m) => this.normalizeModel(m))
+			.filter((model): model is ModelInfo => model !== null);
 		return [...new Map(models.map(model => [model.id, model])).values()];
 	}
 
 	/** Normalize one /models entry into ModelInfo, keeping only fields we trust. */
-	private normalizeModel(m: Record<string, unknown>): ModelInfo {
+	private normalizeModel(m: Record<string, unknown>): ModelInfo | null {
+		const providerFields = this.profile.normalizeModel?.(m);
+		if (providerFields === null) return null;
 		const arch = m.architecture as Record<string, unknown> | undefined;
 		const top = m.top_provider as Record<string, unknown> | undefined;
 		const pricing = m.pricing as Record<string, unknown> | undefined;
@@ -589,7 +593,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 			info.isReasoning = true;
 		}
 		// Let the provider profile shape its own /models fields over the generic pass.
-		if (this.profile.normalizeModel) Object.assign(info, this.profile.normalizeModel(m));
+		if (providerFields) Object.assign(info, providerFields);
 		return info;
 	}
 
@@ -640,7 +644,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 	 * unreachable host throws naming the typed URL: candidates differ only in
 	 * path, so reachability is host-level and walking on would repeat the failure.
 	 */
-	private async probeModels(typed: string, headers: Record<string, string>): Promise<ModelsProbe> {
+	private async probeModels(typed: string, headers: Record<string, string>, query = ''): Promise<ModelsProbe> {
 		const pinned = this.resolvedBases.get(typed);
 		const candidates = pinned ? [pinned] : this.baseCandidates(typed);
 		// Fixed-endpoint providers (and underivable URLs) have one candidate and no
@@ -652,7 +656,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 			let response: Response;
 			try {
 				response = await timedFetch(
-					`${base}/models`,
+					`${base}/models${query ? `?${query}` : ''}`,
 					{ headers },
 					CONTROL_TIMEOUT_MS,
 					`${this.displayName} /models request`
@@ -695,7 +699,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		if (pinned) {
 			// The pinned base no longer serves the API, so forget it and walk everything.
 			this.resolvedBases.delete(typed);
-			return this.probeModels(typed, headers);
+			return this.probeModels(typed, headers, query);
 		}
 		return { kind: 'none', message: this.noApiMessage(candidates, answered, probing) };
 	}

@@ -1,21 +1,38 @@
 /**
  * NanoGPT: an OpenAI-compatible aggregator at https://nano-gpt.com/api/v1.
- * Its /chat/completions forwards a wide sampling vocabulary, but /models does NOT
- * self-report per-model `supported_parameters` (the plain list is bare
- * {id, object, created, owned_by}; the richer fields only surface via a
- * `?detailed=true` query the shared client never sends), so we can't run the
- * 'reported' policy. Instead we carry a static allow-list of the sampling knobs
- * NanoGPT documents whose request field name matches what sampling.ts sends
- * verbatim. Because plain /models is bare, no normalizeModel hook is needed (the
- * generic pass already reads id + created). It exposes a balance endpoint that
- * auto-enables the connection ledger.
+ * The detailed model catalog supplies reasoning effort levels. Sampling uses the
+ * documented provider-wide allow-list. The balance endpoint enables the ledger.
  * Docs: https://docs.nano-gpt.com/api-reference/endpoint/chat-completion
  *       https://docs.nano-gpt.com/api-reference/endpoint/models
  *       https://docs.nano-gpt.com/api-reference/endpoint/check-balance
  */
-import type { ProviderAccount } from '../types';
+import type { ModelInfo, ProviderAccount, ReasoningEffort } from '../types';
 import type { ProviderProfile, ProviderRuntime } from './types';
 import { num } from './util';
+
+const REASONING_EFFORTS = {
+	off: 'none', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max'
+} satisfies Record<ReasoningEffort, string>;
+
+function normalizeModel(raw: Record<string, unknown>): Partial<ModelInfo> | null {
+	if (raw.available === false) return null;
+	const advertised = raw.reasoning_efforts;
+	const reasoningEfforts = Array.isArray(advertised)
+		? (Object.keys(REASONING_EFFORTS) as ReasoningEffort[]).filter(level => advertised.includes(REASONING_EFFORTS[level]))
+		: undefined;
+	// NanoGPT reports USD per million tokens. ModelInfo stores USD per token.
+	const price = raw.pricing as Record<string, unknown> | null | undefined;
+	const prompt = num(price?.prompt);
+	const completion = num(price?.completion);
+	return {
+		reasoningEfforts,
+		...(reasoningEfforts?.length ? { isReasoning: true } : {}),
+		pricing: prompt === undefined && completion === undefined ? undefined : {
+			prompt: prompt === undefined ? undefined : prompt / 1_000_000,
+			completion: completion === undefined ? undefined : completion / 1_000_000
+		}
+	};
+}
 
 /**
  * POST /api/check-balance → { usd_balance, nano_balance, nanoDepositAddress },
@@ -55,18 +72,14 @@ export const nanogpt: ProviderProfile = {
 	defaultBaseUrl: 'https://nano-gpt.com/api/v1',
 	requiresApiKey: true,
 	baseUrlEditable: false,
+	modelListQuery: { detailed: 'true' },
+	normalizeModel,
 	// Documented /chat/completions sampling fields whose names match sampling.ts's
 	// fixed apiField (max_tokens is universal, so it's implicit and not listed).
 	// max_completion_tokens is intentionally excluded: NanoGPT documents max_tokens.
 	paramPolicy: ['temperature', 'top_p', 'top_k', 'min_p', 'top_a', 'repetition_penalty', 'frequency_penalty', 'presence_penalty', 'seed'],
-	// `reasoning_effort` (none→xhigh) plus `reasoning: {exclude: true}` to hide
-	// reasoning output; both documented in the Extended Thinking reference.
-	reasoning: {
-		efforts: { off: 'none', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', max: 'xhigh' },
-		exclude: true
-	},
-	// image_url parts (base64 png/jpeg/webp) are forwarded, with a documented
-	// `detail` field. Plain /models is bare, so no per-model gate.
+	reasoning: { efforts: REASONING_EFFORTS, modelEfforts: true, exclude: true },
+	// image_url parts (base64 png/jpeg/webp) and `detail` are supported.
 	media: { images: true, detail: true },
 	// Treated as automatic: OpenAI/Gemini routes cache automatically and reads are
 	// reported. (Claude routes accept explicit cache_control, but that's per-model,

@@ -45,6 +45,7 @@
 		serviceTierEligible,
 		effortOptions,
 		effortVisible,
+		selectedReasoningEffort,
 		showReasoningVisible,
 		verbosityVisible,
 		imagesEnabled,
@@ -155,8 +156,8 @@
 		conn ? REASONING_DIALECTS.find((d) => d.value === conn.reasoningDialect)?.hint : undefined
 	);
 
-	const reasoningEffortOptions = $derived(effortOptions(reasoningPolicy));
-	const showEffort = $derived(effortVisible(reasoningPolicy, modelInfo));
+	const reasoningEffortOptions = $derived(effortOptions(reasoningPolicy, modelInfo));
+	const showEffort = $derived((!reasoningPolicy?.modelEfforts || !!pickerModel) && effortVisible(reasoningPolicy, modelInfo));
 	const showShowReasoning = $derived(showReasoningVisible(reasoningPolicy, modelInfo));
 	const showVerbosity = $derived(verbosityVisible(meta?.verbosity ?? false, modelInfo));
 	const showSendImages = $derived(imagesEnabled(meta?.media ?? null, modelInfo));
@@ -192,7 +193,7 @@
 		: { ...option, disabled: !googleAiTierSupported }) : TIER_OPTIONS);
 
 	const effortPills = $derived(reasoningEffortOptions.map((l) => ({ value: l as string, label: EFFORT_LABELS[l] })));
-	const effortCurrent = $derived(reasoningEffortOptions.includes(gen.reasoningEffort) ? gen.reasoningEffort : 'auto');
+	const effortCurrent = $derived(selectedReasoningEffort(gen.reasoningEffort, reasoningEffortOptions));
 
 	const emptyHint = $derived(
 		conn?.provider === 'vertexai' ? 'Enter a Gemini model ID.' : connectionError
@@ -797,6 +798,9 @@
 								onpick={(v) => updateGen('reasoningEffort', v as GenerationSettings['reasoningEffort'])}
 								label="Reasoning effort"
 							/>
+							{#if reasoningPolicy?.modelEfforts && reasoningEffortOptions.length === 1 && !loadingModels}
+								<p class="mode-hint">No effort levels reported for this model.</p>
+							{/if}
 						</div>
 					{/if}
 					{#if showShowReasoning}

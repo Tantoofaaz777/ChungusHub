@@ -34,11 +34,12 @@ export interface LLMMessage {
 }
 
 /** Reasoning effort levels the app exposes; each provider maps them to its own values. */
-export type ReasoningEffort = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'max';
+export type ReasoningEffort = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 /** Mirrors the server-side ReasoningPolicy: which reasoning knobs a provider's API takes. */
 export interface ReasoningPolicy {
 	efforts?: Partial<Record<ReasoningEffort, string>>;
+	modelEfforts?: boolean;
 	effortField?: 'reasoning_effort' | 'reasoning-object';
 	offViaThinking?: boolean;
 	exclude?: boolean;
@@ -183,6 +184,7 @@ export interface ModelInfo {
 	defaultTemperature?: number;
 	/** True when the model is a reasoning model (drives the reasoning badge). */
 	isReasoning?: boolean;
+	reasoningEfforts?: ReasoningEffort[];
 }
 
 /**
