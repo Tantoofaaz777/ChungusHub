@@ -79,7 +79,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 	private readonly profile: ProviderProfile;
 	private readonly extraHeaders: Record<string, string>;
 	private apiKey = '';
-	private baseUrl: string;
+	protected baseUrl: string;
 	/** Typed base URL → the base that PROVED it serves the API (a JSON model list
 	 *  answered there). Nothing weaker is ever pinned. See probeModels(). */
 	private readonly resolvedBases = new Map<string, string>();
@@ -548,12 +548,16 @@ export class OpenAICompatibleProvider implements ChatProvider {
 	}
 
 	async fetchAvailableModels(): Promise<ModelInfo[]> {
+		return this.fetchModelCatalog();
+	}
+
+	protected async fetchModelCatalog(baseUrl = this.baseUrl, include?: (raw: Record<string, unknown>) => boolean): Promise<ModelInfo[]> {
 		const query = new URLSearchParams(this.profile.modelListQuery).toString();
-		const probe = await this.probeModels(this.baseUrl, this.headers(), query);
+		const probe = await this.probeModels(baseUrl, this.headers(), query);
 		if (probe.kind === 'engaged') throw new Error(await this.extractErrorMessage(probe.response));
 		if (probe.kind === 'none') throw new Error(probe.message);
 		const models = probe.models
-			.filter((m: { id?: unknown }) => typeof m.id === 'string')
+			.filter((m) => typeof m.id === 'string' && (include?.(m) ?? true))
 			.map((m) => this.normalizeModel(m))
 			.filter((model): model is ModelInfo => model !== null);
 		return [...new Map(models.map(model => [model.id, model])).values()];

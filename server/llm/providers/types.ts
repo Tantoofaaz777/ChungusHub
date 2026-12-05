@@ -160,11 +160,9 @@ export interface ProviderProfile {
 	fetchModelEndpoints?(rt: ProviderRuntime, model: string): Promise<ModelEndpoint[]>;
 
 	/**
-	 * Native (non-OpenAI-compatible) implementation. When present the registry
-	 * instantiates this instead of wrapping the profile in the generic
-	 * OpenAICompatibleProvider, for vendors whose real API is worth speaking
-	 * directly (Anthropic's Messages API). Everything else about the profile
-	 * (metadata, display order, one-line registration) stays identical.
+	 * Custom provider implementation. When present the registry instantiates
+	 * this instead of wrapping the profile in the generic OpenAICompatibleProvider.
+	 * Metadata and registration still come from the profile.
 	 */
 	createProvider?(profile: ProviderProfile): ChatProvider;
 }

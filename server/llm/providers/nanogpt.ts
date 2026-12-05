@@ -5,8 +5,13 @@
  * Docs: https://docs.nano-gpt.com/api-reference/endpoint/chat-completion
  *       https://docs.nano-gpt.com/api-reference/endpoint/models
  */
+import { OpenAICompatibleProvider } from '../openai-compatible';
 import type { ModelInfo, ReasoningEffort } from '../types';
 import type { ProviderProfile } from './types';
+import { num } from './util';
+
+const BASE_URL = 'https://nano-gpt.com/api/v1';
+const EXTRAS_BASE_URL = 'https://nano-gpt.com/api/paid/v1';
 
 const REASONING_EFFORTS = {
 	off: 'none', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max'
@@ -26,12 +31,33 @@ function normalizeModel(raw: Record<string, unknown>): Partial<ModelInfo> | null
 	};
 }
 
+function isFreeModel(raw: Record<string, unknown>): boolean {
+	const pricing = raw.pricing as Record<string, unknown> | undefined;
+	return num(pricing?.prompt) === 0 && num(pricing?.completion) === 0;
+}
+
+class NanoGptProvider extends OpenAICompatibleProvider {
+	async fetchAvailableModels(): Promise<ModelInfo[]> {
+		const catalog = super.fetchAvailableModels();
+		if (this.baseUrl !== BASE_URL) return catalog;
+
+		// The subscription-filtered catalog can omit free models in the extras catalog.
+		const [models, extras] = await Promise.all([
+			catalog,
+			this.fetchModelCatalog(EXTRAS_BASE_URL, isFreeModel).catch(() => [])
+		]);
+		const listed = new Set(models.map(model => model.id));
+		return [...models, ...extras.filter(model => !listed.has(model.id))];
+	}
+}
+
 export const nanogpt: ProviderProfile = {
 	name: 'nanogpt',
 	displayName: 'NanoGPT',
-	defaultBaseUrl: 'https://nano-gpt.com/api/v1',
+	defaultBaseUrl: BASE_URL,
 	requiresApiKey: true,
 	baseUrlEditable: false,
+	createProvider: (profile) => new NanoGptProvider(profile),
 	modelListQuery: { detailed: 'true' },
 	normalizeModel,
 	// Documented /chat/completions sampling fields whose names match sampling.ts's
