@@ -71,6 +71,29 @@ const CHAT = [
 	msg('m5', 'user', 'Latest user turn.')
 ];
 
+test('userLower expands the active persona name in prompt items and author notes', () => {
+	const p = preset([item('{{user}} / {{userLower}}'), item('{{authorsNote}}')]);
+	const result = assemblePrompt(input(p, {
+		resolvedPersona: { name: 'Íris Vale', traits: {} },
+		authorsNote: 'Write about {{ USERLOWER }}.{{// hide {{userLower}}}}',
+		postProcessing: { mode: 'none' }
+	}));
+	expect(result.messages.map(message => message.content)).toEqual([
+		'Íris Vale / íris vale', 'Write about íris vale.'
+	]);
+});
+
+test('charLower expands the character name in prompt items and card fields', () => {
+	const p = preset([item('{{char}} / {{charLower}}'), item('{{character}}')]);
+	const result = assemblePrompt(input(p, {
+		resolvedCharacters: [{ name: 'Érica Luz', traits: { description: 'Username: {{ CHARLOWER }}.' } }],
+		postProcessing: { mode: 'none' }
+	}));
+	expect(result.messages.map(message => message.content)).toEqual([
+		'Érica Luz / érica luz', '**Name:** Érica Luz\n**Description:** Username: érica luz.'
+	]);
+});
+
 describe('OOC prompt', () => {
 	const p = preset([item('Start.'), item('{{chatHistory}}'), item('Post-history.')]);
 	const ooc = '[OOC for {{char}}]';
@@ -115,21 +138,21 @@ test('lorebook keys see live identity references at their original message depth
 	const book = createEmptyLorebook('Story');
 	book.entries = [
 		{ ...createEmptyLorebookEntry(), key: ['Aster'], content: 'The persona was mentioned.' },
-		{ ...createEmptyLorebookEntry(), key: ['{{user}}'], content: 'A placeholder was mentioned.' },
+		{ ...createEmptyLorebookEntry(), key: ['{{userLower}}'], content: 'A placeholder was mentioned: {{userLower}} follows {{charLower}}.' },
 		{ ...createEmptyLorebookEntry(), key: ['secret'], content: 'A hidden comment was matched.' }
 	];
 	const message = msg('m1', 'user', '{{ user }} returns with {{char}}.');
-	const rawMessage = msg('m2', 'assistant', '{{user}} responds. {{// secret}}');
+	const rawMessage = msg('m2', 'assistant', '{{userLower}} responds. {{// secret}}');
 	const result = assemblePrompt(input(preset([item('{{lorebook}}'), item('{{chatHistory}}')]), {
 		resolvedPersona: { name: 'Aster', traits: {} },
 		resolvedCharacters: [{ name: 'Mira', traits: {} }],
 		chatMessages: [message, rawMessage], lorebooks: [book], postProcessing: { mode: 'none' }
 	}));
 	expect(result.messages.map(m => m.content).join('\n')).toContain('The persona was mentioned.');
-	expect(result.messages.map(m => m.content).join('\n')).toContain('A placeholder was mentioned.');
+	expect(result.messages.map(m => m.content).join('\n')).toContain('A placeholder was mentioned: aster follows mira.');
 	expect(result.messages.map(m => m.content).join('\n')).not.toContain('A hidden comment was matched.');
 	expect(result.lorebook.records.find(r => r.entryId === book.entries[0].id)?.matches[0])
-		.toMatchObject({ source: { kind: 'message', depth: 0 }, excerpt: 'Aster responds.' });
+		.toMatchObject({ source: { kind: 'message', depth: 0 }, excerpt: 'aster responds.' });
 	expect(message.content).toBe('{{ user }} returns with {{char}}.');
 });
 
@@ -483,12 +506,13 @@ describe('assemblePrompt: macros inside preset-control text', () => {
 			label: 'No echo',
 			type: 'toggle',
 			defaultOn: true,
-			onText: '<no_echo>React to {{user}} without repeating {{poss}} words.</no_echo>',
+			onText: '<no_echo>React to {{ USERLOWER }} as {{CHARLOWER}} without repeating {{poss}} words.</no_echo>',
 			offText: ''
 		} as any;
 		const a = assemblePrompt(
 			input(preset([item('{{no_echo}}')], { controls: [noEcho] }), {
 				controls: [noEcho],
+				resolvedCharacters: [{ name: 'Mira', traits: {} }],
 				resolvedPersona: {
 					name: 'Mara',
 					traits: {},
@@ -500,7 +524,7 @@ describe('assemblePrompt: macros inside preset-control text', () => {
 		expect(a.messages).toEqual([
 			{
 				role: 'system',
-				content: '<no_echo>React to Mara without repeating her words.</no_echo>'
+				content: '<no_echo>React to mara as mira without repeating her words.</no_echo>'
 			}
 		]);
 	});

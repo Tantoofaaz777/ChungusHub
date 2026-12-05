@@ -16,14 +16,14 @@
 	onDestroy(() => { revision++; });
 	const format = (value: number) => value.toLocaleString('en-US');
 	const storyWindow = $derived(input ? threadsStoryWindow(input.previous, normalizeThreadsConfig(input.config)) : null);
-	const summariesPending = $derived(storyWindow?.older.some(round => !round.summary) ?? false);
+	const summariesPending = $derived(storyWindow?.older.some(round => round.summary === undefined) ?? false);
 	const shownTitles = $derived.by(() => {
 		if (!input || !storyWindow) return [];
 		const { older, full } = storyWindow;
 		const start = input.previous.length - full.length;
 		const fullTitles = full.map((round, i) => installmentOrRoundLabel(round.label, start + i + 1))
 			.filter((title, i, titles) => i === 0 || title !== titles[i - 1]);
-		return [...older.map((r, i) => `${installmentOrRoundLabel(r.label, i + 1)} (${r.summary ? 'summary' : 'summary pending'})`), ...fullTitles];
+		return [...older.map((r, i) => `${installmentOrRoundLabel(r.label, i + 1)} (${r.summary === undefined ? 'summary pending' : 'summary'})`), ...fullTitles];
 	});
 	const hasCount = $derived(recentTokens !== null && fullTokens !== null);
 	$effect(() => {

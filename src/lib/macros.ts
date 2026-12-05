@@ -92,7 +92,9 @@ export const MACROS: readonly MacroDef[] = [
 	{ name: 'comment:text', description: 'An inline comment shown in the story but excluded from prompts and scans.', engine: true, parameterized: true, group: 'context' },
 	// ----- Engine-owned (resolved from real story + chat state, everywhere) -----
 	{ name: 'user', description: 'Persona / protagonist name.', engine: true, group: 'names' },
+	{ name: 'userLower', description: 'Persona / protagonist name in lowercase.', engine: true, group: 'names' },
 	{ name: 'char', description: 'Character name (resolved per-character inside their own fields).', engine: true, group: 'names' },
+	{ name: 'charLower', description: 'Character name in lowercase (resolved per-character inside their own fields).', engine: true, group: 'names' },
 	{ name: 'sub', description: 'Persona subjective pronoun, such as she.', engine: true, group: 'persona-pronoun' },
 	{ name: 'obj', description: 'Persona objective pronoun, such as her.', engine: true, group: 'persona-pronoun' },
 	{ name: 'poss', description: 'Persona possessive determiner, such as her in “her book”.', engine: true, group: 'persona-pronoun' },
@@ -583,10 +585,15 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 	// Data system macros. With nothing resolved they resolve empty (still not shadowable).
 	switch (name) {
 		case 'user':
-			return resolvedPersona?.name || context.fallbackNames?.user || '';
+		case 'userLower': {
+			const userName = resolvedPersona?.name || context.fallbackNames?.user || '';
+			return name === 'userLower' ? userName.toLowerCase() : userName;
+		}
 		case 'char':
-			// The character the chat is bound to.
-			return resolvedCharacters?.[0]?.name || context.fallbackNames?.char || '';
+		case 'charLower': {
+			const charName = resolvedCharacters?.[0]?.name || context.fallbackNames?.char || '';
+			return name === 'charLower' ? charName.toLowerCase() : charName;
+		}
 		case 'sub':
 			return resolvedPersona ? personaPronouns(resolvedPersona.pronouns).subjective.trim() : '';
 		case 'obj':
@@ -721,7 +728,8 @@ function resolveCustomControl(name: string, context: MacroContext): string | und
 	// than smuggling native-role chat messages into an inline control value.
 	const engineValues: Record<string, string> = {};
 	for (const nestedName of extractMacroNames(formatted)) {
-		if (!SYSTEM_MACROS.includes(nestedName) && cappedHistoryTurns(nestedName) === undefined) {
+		const foldedName = nestedName.toLowerCase();
+		if (!SYSTEM_MACROS.some(name => name.toLowerCase() === foldedName) && cappedHistoryTurns(nestedName) === undefined) {
 			continue;
 		}
 		const value = resolveMacro(nestedName, context);
@@ -743,7 +751,12 @@ export function expandSelfRefs(
 	mode: CardTextMode = 'prompt'
 ): string {
 	if (!text) return text;
-	const values: Record<string, string> = { char: charName, user: userName };
+	const values: Record<string, string> = {
+		char: charName,
+		charLower: charName.toLowerCase(),
+		user: userName,
+		userLower: userName.toLowerCase()
+	};
 	if (userPronouns !== undefined || mode !== 'display') {
 		const pronouns = userPronouns === undefined ? null : personaPronouns(userPronouns);
 		values.sub = pronouns?.subjective.trim() ?? '';

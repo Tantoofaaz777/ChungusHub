@@ -235,6 +235,8 @@ export class ThreadsStore {
 		const pathById = new Map(this.path.map(m => [m.id, m]));
 		const context = this.templateContext(cast, messages, pathById);
 		const expandTemplate = (text: string) => expandPromptTemplate(text, context);
+		// A saved summary can expand to empty without becoming pending again.
+		const expandSummary = (summary: string | undefined) => summary ? expandPromptSelfRefs(summary, context) : undefined;
 		const expandMessage = (m: ThreadsMessage) => ({
 			...m, content: expandPromptSelfRefs(m.content, context)
 		});
@@ -246,7 +248,8 @@ export class ThreadsStore {
 		const input = $state.snapshot({
 			messages: messages.map(expandMessage), label: expandTemplate(label),
 			previous: previous.map(r => ({
-				...r, label: expandPromptTemplate(r.label, this.templateContext(cast, r.messages, pathById)), messages: r.messages.map(expandMessage)
+				...r, label: expandPromptTemplate(r.label, this.templateContext(cast, r.messages, pathById)),
+				messages: r.messages.map(expandMessage), summary: expandSummary(r.summary)
 			})),
 			notes: expandTemplate(this.notes), ao3, instructions: expandTemplate(this.instructions),
 			config: threadsConfigStore.value
@@ -255,7 +258,7 @@ export class ThreadsStore {
 		const summaryPromptFor = (scene: ThreadsRound) => buildThreadsSummaryPrompt(
 			expandPromptTemplate(summaryInstructions, this.templateContext(cast, scene.messages, pathById)), scene.label, scene.messages
 		);
-		return { messages, branchLeafId, label, input, summaryPromptFor };
+		return { messages, branchLeafId, label, input, summaryPromptFor, expandSummary };
 	}
 	get promptPreview(): Parameters<typeof threadsPrompt>[0] | null {
 		if (!this.loaded) return null;
@@ -269,7 +272,7 @@ export class ThreadsStore {
 		const current = () => !controller.signal.aborted && this.controller === controller && this.chatId === chatId;
 		try {
 			if (!featurePromptsStore.threadsEnabled) throw new Error('Enable Threads in Settings → Engines to generate a thread.');
-			const { messages, branchLeafId, label, input, summaryPromptFor } = this.preparePrompt(round);
+			const { messages, branchLeafId, label, input, summaryPromptFor, expandSummary } = this.preparePrompt(round);
 			await this.flushNotes();
 			if (!current()) return;
 			const feedTarget = { engine: 'threads' }, feedModel = llmService.modelFor(feedTarget);
@@ -316,7 +319,7 @@ export class ThreadsStore {
 			let prompt = await assemble();
 			if (!current()) return;
 			const { older } = threadsStoryWindow(input.previous, normalizeThreadsConfig(input.config));
-			const missing = older.filter(scene => !scene.summary);
+			const missing = older.filter(scene => scene.summary === undefined);
 			const summaryTarget = { engine: THREADS_SUMMARY_POINT };
 			const summaryModel = missing.length ? llmService.modelFor(summaryTarget) : '';
 			if (missing.length && !summaryModel) throw new Error('Choose a model for Threads summaries on Connections before generating.');
@@ -333,7 +336,7 @@ export class ThreadsStore {
 				const saved = await db.saveThreadsSummary(chatId, scene.id, summary);
 				if (!current()) return;
 				this.rounds = this.rounds.map(r => r.id === saved.id && r.revision < saved.revision ? saved : r);
-				scene.summary = saved.summary;
+				scene.summary = expandSummary(saved.summary);
 			}
 			if (missing.length) {
 				prompt = await assemble();

@@ -65,11 +65,13 @@ function harness() {
 
 test('impersonation sends history and its own filled prompt without consulting RP inputs', () => {
 	const { service, fixture, params } = harness();
+	fixture.messages[0].content = '{{charLower}} greets {{user}}.';
+	fixture.template = 'Write {{userLower}} in third person: {{draft}}';
 	const messages = service.buildComposerTransformPrompt(params);
 	expect(messages).toEqual([
-		{ role: 'user', content: 'Sephiroth greets Alice.' },
+		{ role: 'user', content: 'sephiroth greets Alice.' },
 		{ role: 'assistant', content: 'I greet him back.' },
-		{ role: 'user', content: 'Write Alice in third person: Say hello' }
+		{ role: 'user', content: 'Write alice in third person: Say hello' }
 	]);
 	expect(fixture.access).toEqual([]);
 	fixture.preset.items = [{ content: 'A DIFFERENT ROLEPLAY PRESET' }];

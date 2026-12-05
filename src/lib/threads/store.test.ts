@@ -81,16 +81,18 @@ describe('Threads generation lifecycle',()=>{
 		store.rounds = [round];
 		store.tab = 'summaries';
 		const reload = store.load('a');
-		await store.updateSummary(round, 'Original recap', 'Corrected recap');
+		const edited = 'Corrected recap for {{userLower}} and {{charLower}}.{{// {{userLower}}}}';
+		await store.updateSummary(round, 'Original recap', edited);
 		reads.shift()!.resolve({ ...empty(), rounds: [round] });
 		await reload;
 		expect(store.tab).toBe('summaries');
-		expect(store.rounds[0].summary).toBe('Corrected recap');
+		expect(store.rounds[0].summary).toBe(edited);
 		expect(calls).toHaveLength(0);
 		threadsConfigStore.value = { ...DEFAULT_THREADS_CONFIG, previousRounds: 1, summarizeOlderRounds: true };
+		expect(store.promptPreview?.previous[0].summary).toBe('Corrected recap for user and narrator.');
 		const { p } = await start();
 		expect(calls[0].source).toBe('threads');
-		expect(calls[0].messages[0].content).toContain('Corrected recap');
+		expect(calls[0].messages[0].content).toContain('Corrected recap for user and narrator.');
 		expect(calls[0].messages[0].content).not.toContain('Original recap');
 		calls[0].resolve({ content: JSON.stringify(feed) });
 		await p;
@@ -99,7 +101,7 @@ describe('Threads generation lifecycle',()=>{
 	test('summarizes only the story round leaving the full window and reuses it on the next generation', async () => {
 		await open();
 		threadsConfigStore.value = { ...DEFAULT_THREADS_CONFIG, summarizeOlderRounds: true, fandomThreads: 0 };
-		featurePromptsStore.state.threadsSummaryPrompts = { activeId: 'summary', prompts: [{ id: 'summary', name: 'Recap', content: 'Summarize only {{lastMessage}}{{//private summary instruction {{char}}}}' }] };
+		featurePromptsStore.state.threadsSummaryPrompts = { activeId: 'summary', prompts: [{ id: 'summary', name: 'Recap', content: 'Summarize only {{lastMessage}} for {{userLower}}{{//private summary instruction {{charLower}}}}' }] };
 		const makeRound = (index: number) => ({ ...previous(), id: `round-${index + 1}`, label: `Episode ${index + 1}`,
 			messages: [{ ...previous().messages[0], ...path[index], role: 'assistant' as const, index }] });
 		const archived = { ...previous(), id: 'fork', summary: 'Archived recap', messages: [{ ...previous().messages[0], id: 'outside-branch' }] };
@@ -108,11 +110,12 @@ describe('Threads generation lifecycle',()=>{
 		const fourth = store.generate();
 		for (let i = 0; i < 100 && calls.length < 1; i++) await Promise.resolve();
 		expect(calls[0].source).toBe('threads-summary');
-		expect(calls[0].messages[0].content).toBe('Summarize only Turn 1\n\n# Story scene\n\n## Episode 1\nTurn 1');
-		calls[0].resolve({ content: 'First recap' });
+		expect(calls[0].messages[0].content).toBe('Summarize only Turn 1 for user\n\n# Story scene\n\n## Episode 1\nTurn 1');
+		const firstRecap = '{{charLower}}: First recap';
+		calls[0].resolve({ content: firstRecap });
 		for (let i = 0; i < 100 && calls.length < 2; i++) await Promise.resolve();
 		expect(calls[1].source).toBe('threads');
-		expect(calls[1].messages[0].content).toContain('First recap\n\n## Episode 2\nTurn 2\n\n## Episode 3\nTurn 3\n\n# Recent context\n\n## CURRENT RANGE\nTurn 4');
+		expect(calls[1].messages[0].content).toContain('narrator: First recap\n\n## Episode 2\nTurn 2\n\n## Episode 3\nTurn 3\n\n# Recent context\n\n## CURRENT RANGE\nTurn 4');
 		expect(calls[1].messages[0].content).not.toContain('Archived recap');
 		calls[1].resolve({ content: JSON.stringify(feed) });
 		await fourth;
@@ -127,7 +130,7 @@ describe('Threads generation lifecycle',()=>{
 		expect(calls[3].messages[0].content).not.toContain('Turn 2');
 		calls[3].resolve({ content: JSON.stringify(feed) });
 		await fifth;
-		expect(savedSummaries).toEqual([{ id: 'round-1', summary: 'First recap' }, { id: 'round-2', summary: 'Second recap' }]);
+		expect(savedSummaries).toEqual([{ id: 'round-1', summary: firstRecap }, { id: 'round-2', summary: 'Second recap' }]);
 
 		const regenerate = store.generate(store.rounds.find(r => r.messages[0].id === '4')!);
 		for (let i = 0; i < 100 && calls.length < 5; i++) await Promise.resolve();
@@ -227,13 +230,13 @@ describe('Threads generation lifecycle',()=>{
 			store.label=newLabel;
 			store.selected=['2','5'];
 			const original=featurePromptsStore.activeThreadsPrompt;
-			const visible=DEFAULT_THREADS_INSTRUCTIONS+'\nScene recap: {{chatHistoryLast1}}.';
+			const visible=DEFAULT_THREADS_INSTRUCTIONS+'\nScene recap for {{userLower}}: {{chatHistoryLast1}}.';
 			const template=visible+'{{//private feed instruction {{user}}}}';
 			featurePromptsStore.state={...featurePromptsStore.state,threadsPrompts:{
 				...featurePromptsStore.threadsPrompts,
 				prompts:featurePromptsStore.threadsPrompts.prompts.map(p=>p.id===original.id?{...p,content:template}:p)
 			}};
-			const expected=visible.replaceAll('{{user}}','Aster').replace('{{chatHistoryLast1}}','Narrator: Turn 5');
+			const expected=visible.replaceAll('{{user}}','Aster').replace('{{userLower}}','aster').replace('{{chatHistoryLast1}}','Narrator: Turn 5');
 			expect(store.promptPreview!.instructions).toBe(expected);
 			expect(store.promptPreview!.notes).toBe(expandedNotes);
 			expect(store.promptPreview!.ao3.relationships).toBe('Narrator/Aster');
