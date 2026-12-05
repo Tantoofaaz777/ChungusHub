@@ -85,6 +85,7 @@ class LLMService {
 	/** Last-fetched model list per CONNECTION id: two connections on the same
 	 *  provider can carry different keys/base URLs and thus different model lists. */
 	private modelsCache: Record<string, ModelInfo[]> = {};
+	private credentialVersions = new Map<string, number>();
 	/** Per connection: the base URL that answered, when it isn't the typed one. */
 	private resolvedBaseUrls: Record<string, string | null> = {};
 	private initialized = false;
@@ -166,15 +167,16 @@ class LLMService {
 		return this.modelsCache[connectionId]?.find((m) => m.id === model);
 	}
 
-	async fetchAvailableModels(connectionId: string, provider: ProviderName): Promise<ModelInfo[]> {
-		const data = (await apiSend('/api/llm/models', 'POST', { connectionId, provider })) as {
+	async fetchAvailableModels(connectionId: string, provider: ProviderName, refresh = false): Promise<ModelInfo[]> {
+		const credentialVersion = this.credentialVersions.get(connectionId);
+		const data = (await apiSend('/api/llm/models', 'POST', { connectionId, provider, refresh })) as {
 			models?: ModelInfo[];
 			baseUrl?: string | null;
 			error?: string;
 		};
 		if (data.error) throw new Error(data.error);
 		const list = data.models ?? [];
-		if (provider !== 'vertexai') {
+		if (provider !== 'vertexai' && credentialVersion === this.credentialVersions.get(connectionId)) {
 			this.modelsCache[connectionId] = list;
 			this.resolvedBaseUrls[connectionId] = data.baseUrl ?? null;
 		}
@@ -207,6 +209,9 @@ class LLMService {
 
 	async setConnectionCredentials(connectionId: string, provider: ProviderName, apiKey: string, baseUrl?: string): Promise<void> {
 		await db.setConnectionCredentials(connectionId, provider, apiKey, baseUrl);
+		this.credentialVersions.set(connectionId, (this.credentialVersions.get(connectionId) ?? 0) + 1);
+		delete this.modelsCache[connectionId];
+		delete this.resolvedBaseUrls[connectionId];
 	}
 
 	/** Validate a connection's credentials server-side. `error` names the reason when

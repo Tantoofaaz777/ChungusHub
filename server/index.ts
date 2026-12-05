@@ -1021,11 +1021,11 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 		return json({ providers: providerMetadata() });
 	}
 	if (path === '/api/llm/models' && req.method === 'POST') {
-		const { connectionId, provider } = (await req.json()) as { connectionId: string; provider: string };
+		const { connectionId, provider, refresh } = (await req.json()) as { connectionId: string; provider: string; refresh?: boolean };
 		if (!isProvider(provider)) return json({ error: 'Unknown provider' }, 400);
 		if (!connectionId) return json({ error: 'No connection specified' }, 400);
 		try {
-			const models = await fetchAvailableModels(connectionId, provider, req.signal);
+			const models = await fetchAvailableModels(connectionId, provider, req.signal, refresh === true);
 			return json({ models, baseUrl: resolvedBaseUrl(connectionId, provider) });
 		} catch (e) {
 			return json({ error: e instanceof Error ? e.message : String(e) }, 502);

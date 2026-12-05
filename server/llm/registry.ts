@@ -9,6 +9,7 @@
  * implementation instead. Either way, one profile file + one line in
  * providers/index.ts is the whole registration.
  */
+import { createHash } from 'node:crypto';
 import type {
 	LLMCompletionOptions,
 	LLMCompletionResult,
@@ -82,14 +83,52 @@ const providers = Object.fromEntries(
 	])
 ) as Record<ProviderName, ChatProvider>;
 
-function configure(connectionId: string, name: ProviderName): ChatProvider {
+function connectionCredentials(connectionId: string) {
+	return serverDb.getConnectionCredentials(connectionId) as { apiKey: string; baseUrl: string | null } | null;
+}
+
+function configure(connectionId: string, name: ProviderName, creds = connectionCredentials(connectionId)): ChatProvider {
 	const provider = providers[name];
-	const creds = serverDb.getConnectionCredentials(connectionId) as { apiKey: string; baseUrl: string | null } | null;
 	provider.configure({
 		apiKey: creds?.apiKey ?? '',
 		baseUrl: creds?.baseUrl ?? undefined
 	});
 	return provider;
+}
+
+const NANOGPT_CATALOG_TTL_MS = 60 * 60_000;
+const MAX_NANOGPT_CATALOGS = 32;
+interface NanoGptCatalog {
+	fingerprint: string;
+	result?: { models: ModelInfo[]; expiresAt: number };
+	pending?: Promise<ModelInfo[]>;
+}
+const nanoGptCatalogs = new Map<string, NanoGptCatalog>();
+
+async function fetchNanoGptModels(connectionId: string, refresh: boolean): Promise<ModelInfo[]> {
+	const credentials = connectionCredentials(connectionId);
+	const provider = configure(connectionId, 'nanogpt', credentials);
+	if (!credentials?.apiKey) {
+		nanoGptCatalogs.delete(connectionId);
+		return provider.fetchAvailableModels();
+	}
+	const fingerprint = createHash('sha256').update(JSON.stringify([credentials.apiKey, credentials.baseUrl])).digest('hex');
+	let entry = nanoGptCatalogs.get(connectionId);
+	if (entry?.fingerprint !== fingerprint) {
+		nanoGptCatalogs.delete(connectionId);
+		if (nanoGptCatalogs.size >= MAX_NANOGPT_CATALOGS) nanoGptCatalogs.delete(nanoGptCatalogs.keys().next().value!);
+		entry = { fingerprint };
+		nanoGptCatalogs.set(connectionId, entry);
+	}
+	if (entry.pending) return entry.pending;
+	if (!refresh && entry.result && entry.result.expiresAt > Date.now()) return entry.result.models;
+	const target = entry;
+	target.result = undefined;
+	target.pending = provider.fetchAvailableModels().then(models => {
+		target.result = { models, expiresAt: Date.now() + NANOGPT_CATALOG_TTL_MS };
+		return models;
+	}).finally(() => { target.pending = undefined; });
+	return target.pending;
 }
 
 async function vertexRequestCredentials(sealed: string, signal?: AbortSignal) {
@@ -199,7 +238,7 @@ export async function validateCredentials(connectionId: string, name: ProviderNa
 	return configure(connectionId, name).validateCredentials();
 }
 
-export async function fetchAvailableModels(connectionId: string, name: ProviderName, signal?: AbortSignal): Promise<ModelInfo[]> {
+export async function fetchAvailableModels(connectionId: string, name: ProviderName, signal?: AbortSignal, refresh = false): Promise<ModelInfo[]> {
 	if (name === 'vertexai') {
 		const timeout = AbortSignal.timeout(CONTROL_TIMEOUT_MS);
 		const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -207,6 +246,7 @@ export async function fetchAvailableModels(connectionId: string, name: ProviderN
 		const { accessToken } = await vertexRequestCredentials(sealed, deadline);
 		return listVertexModels(location, accessToken, deadline);
 	}
+	if (name === 'nanogpt') return fetchNanoGptModels(connectionId, refresh);
 	return configure(connectionId, name).fetchAvailableModels();
 }
 

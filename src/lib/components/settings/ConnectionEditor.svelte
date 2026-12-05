@@ -221,7 +221,7 @@
 		account = null;
 		status = 'idle';
 		connectionError = '';
-		// Paint instantly from the last-fetched list (remounts happen); connect refreshes live.
+		// Paint from the last list while the connection loads its catalog.
 		models = llmService.getCachedModels(id);
 		resolvedBaseUrl = llmService.getResolvedBaseUrl(id);
 		await connect();
@@ -287,7 +287,7 @@
 	 * directly, so the same request supplies the models and their reasoning options. A sequence
 	 * guard drops stale results so a fast re-type can't clobber the latest state.
 	 */
-	async function connect(): Promise<void> {
+	async function connect(refresh = false): Promise<void> {
 		if (!conn || !meta || conn.provider === 'vertexai') return;
 		if (meta.requiresApiKey && !apiKey.trim()) {
 			++connectSeq;
@@ -322,7 +322,7 @@
 				}
 			}
 			if (status === 'valid' || provider === 'nanogpt') {
-				const list = await llmService.fetchAvailableModels(id, provider);
+				const list = await llmService.fetchAvailableModels(id, provider, refresh);
 				if (seq !== connectSeq) return;
 				status = 'valid';
 				models = list;
@@ -374,7 +374,7 @@
 	}
 
 	async function onRefresh(): Promise<void> {
-		await connect();
+		await connect(true);
 	}
 
 	// ===== Connection object edits =====
