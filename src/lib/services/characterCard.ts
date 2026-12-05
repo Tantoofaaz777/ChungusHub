@@ -17,7 +17,11 @@ export function validateCharacterCard(value: unknown): Record<string, unknown> {
 	if (root.spec !== undefined && root.spec !== 'chara_card_v2' && root.spec !== 'chara_card_v3') {
 		throw new Error(`Unsupported character card specification: ${String(root.spec)}`);
 	}
-	const data = root.data === undefined ? root : cardObject(root.data, 'data');
+	const data = { ...(root.data === undefined ? root : cardObject(root.data, 'data')) };
+	// Some card exporters use null for optional metadata they leave empty.
+	for (const field of ['nickname', 'source', 'creator_notes_multilingual']) {
+		if (data[field] === null) delete data[field];
+	}
 	if (typeof data.name !== 'string') throw new Error('Invalid character card: name must be a string.');
 	for (const name of TEXT_FIELDS) if (data[name] !== undefined && typeof data[name] !== 'string') {
 		throw new Error(`Invalid character card: ${name} must be a string.`);

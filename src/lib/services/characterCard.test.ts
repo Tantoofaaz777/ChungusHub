@@ -194,6 +194,19 @@ describe('Character Card V3 interchange', () => {
 		const png = new Uint8Array(PNG); new DataView(png.buffer).setUint32(8, 0xffffffff);
 		await expect(importSillyTavernCard(new File([png], 'broken.png'))).rejects.toThrow(/Truncated/);
 	});
+	test('imports a V3 PNG with null optional metadata', async () => {
+		const card = fixture();
+		const data = { ...card.data, nickname: null, source: null, creator_notes_multilingual: null };
+		const json = encodeBase64Utf8(JSON.stringify({ ...card, data }));
+		const png = insertTextChunk(PNG, buildTextChunk('ccv3', json), []);
+		const result = await importSillyTavernCard(new File([png as BlobPart], 'card.png'));
+		expect(result.character.name).toBe(card.data.name);
+		expect(result.character.alias).toBeUndefined();
+		expect(result.character.cardMetadata?.source).toBeUndefined();
+		expect(result.character.cardMetadata?.creatorNotesMultilingual).toBeUndefined();
+		expect(result.imageFile?.type).toBe('image/png');
+		expect(result.warnings).toEqual([]);
+	});
 	test.each(['V1', 'V2', 'V3'])('treats a null character_book as absent in %s JSON and PNG cards', async (format) => {
 		const data = { name: 'Alice', description: 'A curious traveler.', first_mes: 'Hello {{user}}', character_book: null };
 		const card = format === 'V1' ? data : { spec: `chara_card_${format.toLowerCase()}`, spec_version: format === 'V3' ? '3.0' : '2.0', data };
@@ -215,7 +228,9 @@ describe('Character Card V3 interchange', () => {
 		await expect(importSillyTavernCard(new File([JSON.stringify({ name: 'Alice', character_book: book })], 'card.json')))
 			.rejects.toThrow('character_book must be an object');
 	});
-	test.each([{ name: [] }, { name: 'A', assets: [{}] }, { name: 'A', source: [1] }, { name: 'A', creation_date: -1 }])('rejects malformed V3 data %j', async (data) => {
+	test.each([{ name: [] }, { name: 'A', assets: [{}] }, { name: 'A', nickname: false },
+		{ name: 'A', source: [1] }, { name: 'A', creator_notes_multilingual: [] }, { name: 'A', creation_date: -1 }
+	])('rejects malformed V3 data %j', async (data) => {
 		await expect(importSillyTavernCard(new File([JSON.stringify({ spec: 'chara_card_v3', spec_version: '3.0', data })], 'card.json'))).rejects.toThrow();
 	});
 });
