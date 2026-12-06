@@ -108,6 +108,30 @@ export const palettes: PaletteDef[] = [
 		}
 	},
 	{
+		id: 'amoled-neutral-dark',
+		name: 'AMOLED Neutral',
+		mode: 'dark',
+		colors: {
+			bgPrimary: '#000000',
+			bgSecondary: '#0a0a0a',
+			bgTertiary: '#171717',
+			bgElevated: '#1c1c1c',
+			textPrimary: '#ebebeb',
+			textSecondary: '#b3b3b3',
+			textMuted: '#8a8a8a',
+			userBubble: '#212121',
+			assistantBubble: '#0e0e0e',
+			border: '#303030',
+			borderSubtle: '#232323',
+			inputBg: '#151515',
+			cardBg: '#101010',
+			overlay: OVERLAY_BY_MODE.dark,
+			error: '#f08080',
+			success: '#6acba2',
+			warning: '#e9bc70'
+		}
+	},
+	{
 		id: 'literary-dark',
 		name: 'Literary Dark',
 		mode: 'dark',

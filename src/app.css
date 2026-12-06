@@ -84,7 +84,7 @@
 	--theme-accent: #8e9bd8;
 	--theme-accent-hover: color-mix(in oklab, #8e9bd8 82%, white);
 	--theme-accent-muted: color-mix(in srgb, #8e9bd8 23%, transparent);
-	--theme-on-accent: color-mix(in srgb, #8e9bd8 20%, #16100d);
+	--theme-on-accent: color-mix(in srgb, #8e9bd8 16%, #16100d);
 
 	--theme-user-bubble: color-mix(in srgb, #272a31 88%, transparent);
 	--theme-assistant-bubble: color-mix(in srgb, #1f2126 88%, transparent);

@@ -672,8 +672,9 @@ class ThemeStore {
 				? `color-mix(in oklab, ${accent} 82%, white)`
 				: `color-mix(in oklab, ${accent} 84%, black)`,
 			'--theme-accent-muted': `color-mix(in srgb, ${accent} ${dark ? 23 : 18}%, transparent)`,
+			// Keep small text readable on filled buttons, including Ember in dark mode.
 			'--theme-on-accent': dark
-				? `color-mix(in srgb, ${accent} 20%, #16100d)`
+				? `color-mix(in srgb, ${accent} 16%, #16100d)`
 				: `color-mix(in srgb, ${accent} 8%, white)`,
 
 			'--theme-user-bubble': tinted(
