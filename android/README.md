@@ -83,6 +83,10 @@ Na versão 0.1.1, o contêiner nativo consome os insets depois de aplicar a prot
 barras e do teclado. Isso evita que a WebView repita o espaçamento pelas áreas seguras CSS.
 As barras de status e navegação do Android continuam visíveis.
 
+A partir do APK 0.1.16, as duas barras usam a cor de fundo da paleta do Chungus
+e os ícones se ajustam ao contraste. A troca de paleta aparece na hora, inclusive
+com paletas personalizadas. O APK lê a cor que a interface já publica na página.
+
 Na versão 0.1.2, a exportação de personagens abre o seletor de destino antes de buscar
 o retrato e gerar o PNG/JSON/CHARX ou ZIP. Cancelar o seletor não gera o arquivo. Depois
 de escolher o destino, a preparação e a gravação continuam com o botão Export ocupado.

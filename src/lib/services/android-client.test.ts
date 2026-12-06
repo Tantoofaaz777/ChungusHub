@@ -11,7 +11,7 @@ import { parseSpeechRulesImport, serializeSpeechRules } from '#lib/utils/speech-
 
 const script = readFileSync(new URL('../../../android/app/src/main/assets/client.js', import.meta.url), 'utf8');
 function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boolean; holdPicker?: boolean; failCopy?: boolean; holdCopy?: boolean; dropCopy?: boolean;
-	holdShare?: boolean; failShare?: boolean; incoming?: { name: string; mime: string; bytes: Uint8Array }[] } = {}) {
+	holdShare?: boolean; failShare?: boolean; themeColor?: string; incoming?: { name: string; mime: string; bytes: Uint8Array }[] } = {}) {
 	let browserClicks = 0, objectId = 0;
 	let pickerReply: (() => void) | undefined;
 	let copyReply: (() => void) | undefined;
@@ -22,6 +22,14 @@ function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boole
 	const inbox = new Map((options.incoming ?? []).map((file, i) => [String(i), file]));
 	const messages: any[] = [], saved: Buffer[] = [], chunks: Buffer[] = [], revoked: string[] = [];
 	const events = new Map<string, (event: any) => void>();
+	const themeMeta = options.themeColor === undefined ? null : { content: options.themeColor };
+	let notifyThemeChange: (() => void) | undefined;
+	class ThemeObserver {
+		constructor(private callback: () => void) {}
+		observe(target: typeof themeMeta, options: MutationObserverInit) {
+			if (target === themeMeta && options.attributeFilter?.includes('content')) notifyThemeChange = this.callback;
+		}
+	}
 	class Anchor {
 		constructor(public href: string, public download = 'export.bin') {}
 		hasAttribute(name: string) { return name === 'download'; }
@@ -105,10 +113,19 @@ function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boole
 	const bytes = Uint8Array.from({ length: 160000 }, (_, i) => i % 256);
 	runInNewContext(script, { window, location: { href: 'https://chungus.test/', origin: 'https://chungus.test' }, URL: BrowserURL,
 		Blob, File, HTMLAnchorElement: Anchor, Element: Anchor, Event: class { constructor(public type: string) {} }, KeyboardEvent: class {}, btoa, atob, setTimeout, clearTimeout,
-		document: { addEventListener: (type: string, fn: (event: any) => void) => events.set(type, fn) },
+		MutationObserver: ThemeObserver,
+		document: {
+			addEventListener: (type: string, fn: (event: any) => void) => events.set(type, fn),
+			querySelector: (selector: string) => selector === 'meta[name="theme-color"]' ? themeMeta : null
+		},
 		fetch: async (_url: string, init: RequestInit) => { fetches++; expect(init.credentials).toBe('same-origin'); return new Response(bytes); }
 	});
 	return { window, messages, saved, bytes, revoked, Anchor, BrowserURL, events,
+		setThemeColor(color: string) {
+			if (!themeMeta) throw Error('Theme meta is missing');
+			themeMeta.content = color;
+			notifyThemeChange?.();
+		},
 		shared, get sharedText() { return sharedText; },
 		confirmShare() { if (!shareReply) throw Error('No share to confirm'); shareReply(); shareReply = undefined; },
 		get copiedText() { return copiedText; },
@@ -125,6 +142,34 @@ test('browser builds do not install Android navigation hooks', () => {
 	expect(isAndroidClient()).toBe(false);
 	expect(() => installAndroidBack(() => true)()).not.toThrow();
 	expect(canPinChatShortcut()).toBe(false);
+});
+
+test('system bars receive the cached theme and later palette changes from the page', () => {
+	const h = harness({ themeColor: '#131417' });
+	h.setThemeColor('#f7f2ea'); // The first-paint cache runs before DOMContentLoaded.
+	h.events.get('DOMContentLoaded')!(null);
+	h.setThemeColor('#f7f2ea');
+	h.setThemeColor('#151211');
+	h.setThemeColor('#135ace');
+	expect(h.messages).toMatchObject([
+		{ type: 'systemBars.theme', color: '#f7f2ea' },
+		{ type: 'systemBars.theme', color: '#151211' },
+		{ type: 'systemBars.theme', color: '#135ace' }
+	]);
+
+	h.window.ChungusAndroidClient.setForeground(false);
+	h.window.ChungusAndroidClient.setForeground(true);
+	expect(h.messages.at(-1)).toMatchObject({ type: 'systemBars.theme', color: '#135ace' });
+	expect(h.messages).toHaveLength(4);
+});
+
+test('an absent theme color resets the native bars and subframes report nothing', () => {
+	const h = harness();
+	h.events.get('DOMContentLoaded')!(null);
+	expect(h.messages).toMatchObject([{ type: 'systemBars.theme', color: null }]);
+	const frame = harness({ frame: true, themeColor: '#f7f2ea' });
+	expect(frame.events.has('DOMContentLoaded')).toBe(false);
+	expect(frame.messages).toHaveLength(0);
 });
 
 test('native reader preserves speech text, bounds metadata and exposes transport state', async () => {

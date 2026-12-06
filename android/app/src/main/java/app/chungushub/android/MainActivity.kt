@@ -32,6 +32,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
@@ -57,6 +58,8 @@ class MainActivity : AppCompatActivity() {
     private val sharedText = ClipboardTransfer { }
     private var browser: WebView? = null
     private var server: ServerAddress? = null
+    private var pageBarColor = DEFAULT_BAR_COLOR
+    private var appliedBarColor: Int? = null
     private var chooserCallback: ValueCallback<Array<Uri>>? = null
     private var imeVisible = false
     private var backPending = false
@@ -94,11 +97,8 @@ class MainActivity : AppCompatActivity() {
         status = findViewById(R.id.setup_message)
         resume = findViewById(R.id.resume)
         progress = findViewById(R.id.progress)
-        WindowInsetsControllerCompat(window, root).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-            show(WindowInsetsCompat.Type.systemBars())
-        }
+        applySystemBarColor(DEFAULT_BAR_COLOR)
+        WindowCompat.getInsetsController(window, root).show(WindowInsetsCompat.Type.systemBars())
         // The native root owns system-bar/cutout/IME padding. Consume the insets so
         // WebView does not apply them again through its viewport and CSS safe areas.
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -120,6 +120,7 @@ class MainActivity : AppCompatActivity() {
         chatShortcuts = ChatShortcuts(this)
         appLock = AppLock(this, root as FrameLayout, findViewById(R.id.lock_settings), {
             browser?.visibility = if (appLock.locked) View.INVISIBLE else View.VISIBLE
+            updateSystemBarColor()
             updatePageLifecycle()
         }, {
             hideKeyboard()
@@ -218,6 +219,7 @@ class MainActivity : AppCompatActivity() {
         exports.cancel()
         chooserCallback?.onReceiveValue(null); chooserCallback = null
         browser?.let { (it.parent as FrameLayout).removeView(it); it.destroy() }
+        pageBarColor = DEFAULT_BAR_COLOR
         server = selected
         chatShortcuts.serverChanged(selected)
         preferences.edit().putString("url", selected.url).apply()
@@ -241,7 +243,7 @@ class MainActivity : AppCompatActivity() {
                 return connection
             }
         }
-        view.setBackgroundColor(Color.rgb(16, 22, 25))
+        view.setBackgroundColor(DEFAULT_BAR_COLOR)
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -371,6 +373,16 @@ class MainActivity : AppCompatActivity() {
             if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) runCatching { proxy.postMessage(result.toString()) }
         }
         when (val type = message.optString("type")) {
+            "systemBars.theme" -> {
+                val color = message.opt("color")
+                pageBarColor = when {
+                    color == JSONObject.NULL -> DEFAULT_BAR_COLOR
+                    color is String && BAR_COLOR_PATTERN.matches(color) -> Color.parseColor(color)
+                    else -> { reply(false, "Invalid theme color.", null); return }
+                }
+                updateSystemBarColor()
+                reply(true, "", null)
+            }
             "speech.rules", "speech.rules.save" -> {
                 try {
                     if (type == "speech.rules.save") SpeechRules.save(this, message.getJSONArray("rules"))
@@ -462,6 +474,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateSystemBarColor() {
+        val showPageColor = browser != null && setup.visibility != View.VISIBLE && !appLock.locked
+        applySystemBarColor(if (showPageColor) pageBarColor else DEFAULT_BAR_COLOR)
+    }
+
+    private fun applySystemBarColor(color: Int) {
+        if (appliedBarColor == color) return
+        appliedBarColor = color
+        // The root's padding is drawn behind both transparent system bars.
+        root.setBackgroundColor(color)
+        val darkIcons = ColorUtils.calculateContrast(Color.BLACK, color) >= ColorUtils.calculateContrast(Color.WHITE, color)
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = darkIcons
+            isAppearanceLightNavigationBars = darkIcons
+        }
+    }
+
     private fun showSetup(message: String = "") {
         setup.visibility = View.VISIBLE
         progress.visibility = View.GONE
@@ -541,5 +570,9 @@ class MainActivity : AppCompatActivity() {
         browser?.let { (it.parent as? FrameLayout)?.removeView(it); it.destroy() }; browser = null
         super.onDestroy()
     }
-    companion object { private const val SETTINGS_ACTION = "app.chungushub.android.SETTINGS" }
+    companion object {
+        private const val SETTINGS_ACTION = "app.chungushub.android.SETTINGS"
+        private const val DEFAULT_BAR_COLOR = 0xff101619.toInt()
+        private val BAR_COLOR_PATTERN = Regex("#[0-9a-fA-F]{6}")
+    }
 }

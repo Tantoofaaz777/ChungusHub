@@ -27,6 +27,20 @@
     });
   }
 
+  const themeColorSelector = 'meta[name="theme-color"]';
+  let reportedThemeColor;
+  function syncSystemBars(force = false) {
+    const color = document.querySelector(themeColorSelector)?.content || null;
+    if (!force && color === reportedThemeColor) return;
+    reportedThemeColor = color;
+    void request('systemBars.theme', { color }, 5000).catch(() => {});
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const meta = document.querySelector(themeColorSelector);
+    if (meta) new MutationObserver(() => syncSystemBars()).observe(meta, { attributeFilter: ['content'] });
+    syncSystemBars();
+  }, { once: true });
+
   async function transferText(text, operation) {
     if (typeof text !== 'string' || !text.length || text.length > 1000000) throw Error('The text is empty or too large.');
     let transfer;
@@ -161,6 +175,7 @@
       active = Boolean(active);
       if (foreground === active) return;
       foreground = active;
+      if (active && reportedThemeColor !== undefined) syncSystemBars(true);
       window.dispatchEvent(new Event('chungus-android-lifecycle'));
     },
     settings: () => request('settings'),
