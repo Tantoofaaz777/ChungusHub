@@ -438,9 +438,12 @@ describe('turn and variant persistence', () => {
 		const copy = db.duplicateChat({ chatId: id, title: 'Copy', includeMemory: false });
 		const control = db.duplicateChat({ chatId: id, title: 'Control', includeMemory: false });
 		expect(db.getChatContentGroups()[copy]).toBe(db.getChatContentGroups()[id]);
-		const probe = new Database(join(dir, 'chungushub.db'));
-		try { probe.run("UPDATE message_variants SET payload_json = json_set(payload_json, '$.content', 'Different inactive version') WHERE id = ?",
-			[rows(copy)[0].variants[1].id]); } finally { probe.close(); }
+		// Through the server's own writer: it advances the chat's messages_rev, which is what
+		// tells the content-group cache that this chat's digest must be computed again.
+		const turn = rows(copy)[0];
+		expect(turn.variants[1].id).not.toBe(turn.selectedVariantId);
+		db.updateMessageVariantContent({ chatId: copy, messageId: turn.id, variantId: turn.variants[1].id,
+			expectedRevision: turn.revision, content: 'Different inactive version' });
 		const groups = db.getChatContentGroups();
 		expect(groups[id]).toBe(groups[control]);
 		expect(groups[id]).toBeDefined();

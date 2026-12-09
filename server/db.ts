@@ -599,7 +599,11 @@ const MIGRATIONS: Migration[] = [
 			);`
 	},
 	{ version: 56, name: 'vertex_connection_location', sql: 'ALTER TABLE connection_credentials ADD COLUMN vertex_location TEXT;' },
-	{ version: 57, name: 'vertex_service_tier', sql: "ALTER TABLE connection_credentials ADD COLUMN vertex_service_tier TEXT NOT NULL DEFAULT 'standard' CHECK (vertex_service_tier IN ('standard', 'flex'));" }
+	{ version: 57, name: 'vertex_service_tier', sql: "ALTER TABLE connection_credentials ADD COLUMN vertex_service_tier TEXT NOT NULL DEFAULT 'standard' CHECK (vertex_service_tier IN ('standard', 'flex'));" },
+	// Covers every per-chat activity aggregate the chat and library lists ask for (last user
+	// turn, last persona, turn ids for the version count) so they read this index alone and
+	// never the message rows, whose bodies make a table scan cost the whole database.
+	{ version: 58, name: 'messages_chat_activity_index', sql: 'CREATE INDEX idx_messages_chat_activity ON messages(chat_id, role, created_at, persona_id, id);' }
 ];
 
 /** The newest schema this build can produce. A snapshot recording a higher one was written
@@ -690,6 +694,15 @@ export const OPTIMIZE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 class ServerDatabase {
 	private _db: Database | null = null;
+	/**
+	 * Per-chat content signature and digest for getChatContentGroups, valid while the chat's
+	 * `messages_rev` is unchanged. Every write to a chat's turns or their versions advances
+	 * that counter (the delta protocol other devices sync by depends on it, and
+	 * messageRev.test.ts holds each writer to it), so an equal rev means equal content.
+	 * Held per connection: reset whenever the handle opens or closes, since another
+	 * database can reuse the same chat ids and revs.
+	 */
+	private contentMemo = new Map<string, { rev: number; signature: string | null; hash: string | null }>();
 
 	/**
 	 * Opened on first use, resolving the data dir from the env at that moment rather than
@@ -702,6 +715,7 @@ class ServerDatabase {
 	private get db(): Database {
 		if (!this._db) {
 			this._db = new Database(resolveDbPath(), { create: true });
+			this.contentMemo.clear();
 			for (const pragma of CONNECTION_PRAGMAS) this._db.exec(pragma);
 			try { this.runMigrations(); } catch (error) { this._db.close(); this._db = null; throw error; }
 			this.optimize(true);
@@ -739,6 +753,7 @@ class ServerDatabase {
 	closeForTests(): void {
 		this._db?.close();
 		this._db = null;
+		this.contentMemo.clear();
 	}
 
 	/** Highest migration applied to the open database. */
@@ -1856,16 +1871,22 @@ class ServerDatabase {
 	// Everything the chats panel needs to render a row without loading a single
 	// message body over the wire. Each method is one pass over the messages table.
 
-	/** Ids along every chat's ACTIVE path (root→active leaf), as one recursive walk up
-	 *  the parent chain from each chat's leaf. The basis for the panel's honest counts
+	/** Ids along every LEGACY chat's active path (root→active leaf), as one recursive walk
+	 *  up the parent chain from each chat's leaf. The basis for the panel's honest counts
 	 *  and for restricting search to the branch the reader actually reads. The depth
 	 *  bound is a hang guard, not a real limit: the tree can't hold a cycle, but a
-	 *  chat list that never returns would be a far worse way to find out it did. */
+	 *  chat list that never returns would be a far worse way to find out it did.
+	 *
+	 *  Modern chats are left out because their path is every turn they hold: `updateChat`
+	 *  refuses pointers that are not the first and last turn, and a reply only appends to
+	 *  the endpoint (`conversation_append_guard`). Walking them cost one index probe per
+	 *  message in the database, on every chat-list refresh and every search. */
 	private activePathRows(): { chat_id: string; id: string }[] {
 		return this.select<{ chat_id: string; id: string }[]>(
 			`WITH RECURSIVE path(chat_id, id, parent_id, depth) AS (
 				SELECT c.id, m.id, m.parent_id, 0
 				FROM chats c JOIN messages m ON m.id = c.active_leaf_id
+				WHERE c.conversation_version = 1
 				UNION ALL
 				SELECT p.chat_id, m.id, m.parent_id, p.depth + 1
 				FROM messages m JOIN path p ON m.id = p.parent_id
@@ -1873,6 +1894,10 @@ class ServerDatabase {
 			)
 			SELECT chat_id, id FROM path`
 		);
+	}
+
+	private modernChatIds(): string[] {
+		return this.select<{ id: string }[]>('SELECT id FROM chats WHERE conversation_version = 2').map((r) => r.id);
 	}
 
 	/** Per-chat counts without message text. Modern chats count turns separately from
@@ -1887,6 +1912,12 @@ class ServerDatabase {
 			'SELECT chat_id, COUNT(*) AS count FROM messages GROUP BY chat_id'
 		)) {
 			out[r.chat_id] = { ...blank(), total: r.count };
+		}
+		// A modern chat's path is all of its turns (see activePathRows).
+		const modern = new Set(this.modernChatIds());
+		for (const chatId of modern) {
+			const entry = out[chatId];
+			if (entry) entry.path = entry.total;
 		}
 
 		const pathIds = new Map<string, string[]>();
@@ -1903,14 +1934,20 @@ class ServerDatabase {
 			 FROM chats c JOIN messages m ON m.id = c.active_leaf_id`
 		);
 		const leafByChat = new Map(leaves.map((r) => [r.chat_id, r.created_at]));
+		for (const chatId of modern) {
+			const entry = out[chatId];
+			if (entry) entry.lastAt = leafByChat.get(chatId) ?? null;
+		}
 
 		for (const [chatId, ids] of pathIds) {
 			const entry = (out[chatId] ??= blank());
 			entry.path = ids.length;
 			entry.lastAt = leafByChat.get(chatId) ?? null;
 		}
+		// COUNT(v.message_id), not COUNT(v.id): the (message_id, ordinal) index answers it
+		// alone, where v.id would read every variant row and its whole payload.
 		for (const r of this.select<{ chat_id: string; count: number }[]>(
-			`SELECT c.id AS chat_id, COUNT(v.id) AS count FROM chats c
+			`SELECT c.id AS chat_id, COUNT(v.message_id) AS count FROM chats c
 			 LEFT JOIN messages m ON m.chat_id = c.id
 			 LEFT JOIN message_variants v ON v.message_id = m.id
 			 WHERE c.conversation_version = 2 GROUP BY c.id`
@@ -1929,15 +1966,36 @@ class ServerDatabase {
 	 *  independent of row ids and of insertion order, which a copy never reproduces.
 	 *  Timestamps are deliberately out of it: same story, same text = same chat. */
 	getChatContentGroups(): Record<string, string> {
-		const signatures = this.select<{ chat_id: string; n: number; len: number }[]>(
-			'SELECT chat_id, COUNT(*) AS n, SUM(LENGTH(content)) AS len FROM messages GROUP BY chat_id HAVING COUNT(*) > 0'
-		);
+		const revs = this.select<{ id: string; rev: number }[]>('SELECT id, messages_rev AS rev FROM chats');
+		const live = new Set<string>();
+		const stale: string[] = [];
+		for (const { id, rev } of revs) {
+			live.add(id);
+			if (this.contentMemo.get(id)?.rev !== rev) {
+				this.contentMemo.set(id, { rev, signature: null, hash: null });
+				stale.push(id);
+			}
+		}
+		for (const id of this.contentMemo.keys()) if (!live.has(id)) this.contentMemo.delete(id);
+		if (stale.length) {
+			// One pass when most chats are unknown (the first call after boot), one indexed
+			// lookup per chat when only a few changed since the last call.
+			const rows = stale.length > 32
+				? this.select<{ chat_id: string; n: number; len: number }[]>(
+					'SELECT chat_id, COUNT(*) AS n, SUM(LENGTH(content)) AS len FROM messages GROUP BY chat_id')
+				: stale.flatMap(chatId => this.select<{ chat_id: string; n: number; len: number }[]>(
+					'SELECT chat_id, COUNT(*) AS n, SUM(LENGTH(content)) AS len FROM messages WHERE chat_id = ? GROUP BY chat_id', [chatId]));
+			for (const r of rows) {
+				const memo = this.contentMemo.get(r.chat_id);
+				if (memo && memo.signature === null) memo.signature = `${r.n}:${r.len}`;
+			}
+		}
 		const bySignature = new Map<string, string[]>();
-		for (const s of signatures) {
-			const key = `${s.n}:${s.len}`;
-			const bucket = bySignature.get(key);
-			if (bucket) bucket.push(s.chat_id);
-			else bySignature.set(key, [s.chat_id]);
+		for (const [chatId, memo] of this.contentMemo) {
+			if (memo.signature === null) continue; // no messages
+			const bucket = bySignature.get(memo.signature);
+			if (bucket) bucket.push(chatId);
+			else bySignature.set(memo.signature, [chatId]);
 		}
 
 		const out: Record<string, string> = {};
@@ -1945,7 +2003,8 @@ class ServerDatabase {
 			if (candidates.length < 2) continue;
 			const byHash = new Map<string, string[]>();
 			for (const chatId of candidates) {
-				const hash = this.hashChatTree(chatId);
+				const memo = this.contentMemo.get(chatId)!;
+				const hash = (memo.hash ??= this.hashChatTree(chatId));
 				const bucket = byHash.get(hash);
 				if (bucket) bucket.push(chatId);
 				else byHash.set(hash, [chatId]);
@@ -2026,7 +2085,9 @@ class ServerDatabase {
 
 		const onPath = new Set<string>();
 		for (const r of this.activePathRows()) onPath.add(r.id);
-		if (!onPath.size) return {};
+		// Every turn of a modern chat is on its path (see activePathRows).
+		const modern = new Set(this.modernChatIds());
+		if (!onPath.size && !modern.size) return {};
 
 		// The narrowest term first: the LIKE that survives the fewest rows does the
 		// heavy lifting, and everything after it is a check over what's left.
@@ -2039,7 +2100,7 @@ class ServerDatabase {
 
 		const out: Record<string, { hits: number; snippet: string }> = {};
 		for (const row of rows) {
-			if (!onPath.has(row.id)) continue;
+			if (!modern.has(row.chat_id) && !onPath.has(row.id)) continue;
 			const hay = foldSearchText(row.content);
 			if (!terms.every((t) => hay.includes(t))) continue;
 			const entry = (out[row.chat_id] ??= { hits: 0, snippet: '' });

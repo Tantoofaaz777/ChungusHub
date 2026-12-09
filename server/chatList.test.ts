@@ -147,6 +147,71 @@ describe('getChatContentGroups', () => {
 	});
 });
 
+/** A modern (v2) chat: greetings as versions of the opening turn, then appended turns. */
+function seedModernChat(title: string, turns: string[]): string {
+	const chatId = makeChat({ title, conversationVersion: 2 });
+	serverDb.seedConversationGreetings(chatId, [`Welcome to ${title}.`, `Another welcome to ${title}.`]);
+	turns.forEach((content, i) => {
+		const context = serverDb.getConversationPlacement(chatId, 'append');
+		serverDb.appendConversationTurn({ id: crypto.randomUUID(), chatId, content, role: i % 2 === 0 ? 'user' : 'assistant',
+			parentId: context.expectedLeafId, createdAt: (clock += 1000) }, context);
+	});
+	return chatId;
+}
+
+describe('modern chats in the list aggregates', () => {
+	test('every turn is on the path, timed off the last turn, versions counted', () => {
+		const chatId = seedModernChat('Modern stats', ['I wave.', 'They wave back.']);
+		const stats = serverDb.getChatListStats()[chatId];
+		const turns = serverDb.getMessagesByChat(chatId) as any[];
+		expect(stats.total).toBe(3);
+		expect(stats.path).toBe(3);
+		// The last turn's own time (the leaf), as for legacy chats: not the largest stamp.
+		expect(stats.lastAt).toBe(turns.at(-1).createdAt);
+		// Two greeting versions on the opening turn, one each on the appended turns.
+		expect(stats.versions).toBe(4);
+	});
+
+	test('search finds a modern chat without a path walk', () => {
+		const chatId = seedModernChat('Modern search', ['The lighthouse keeper sighs.']);
+		expect(serverDb.searchChatMessages('lighthouse keeper')[chatId]?.hits).toBe(1);
+	});
+
+	test('the content groups follow edits, new turns and deletes between calls', () => {
+		const a = seedModernChat('Cached A', ['Same words.']);
+		const b = serverDb.duplicateChat({ chatId: a, title: 'Cached B', includeMemory: false });
+		expect(serverDb.getChatContentGroups()[b]).toBe(serverDb.getChatContentGroups()[a]);
+
+		// A new turn on one side: the cached digest of that chat must not survive it.
+		const context = serverDb.getConversationPlacement(b, 'append');
+		serverDb.appendConversationTurn({ id: crypto.randomUUID(), chatId: b, content: 'Only in B.', role: 'assistant',
+			parentId: context.expectedLeafId, createdAt: (clock += 1000) }, context);
+		let groups = serverDb.getChatContentGroups();
+		expect(groups[a]).toBeUndefined();
+		expect(groups[b]).toBeUndefined();
+
+		// A third copy of A brings A's group back; deleting it drops the group again.
+		const c = serverDb.duplicateChat({ chatId: a, title: 'Cached C', includeMemory: false });
+		groups = serverDb.getChatContentGroups();
+		expect(groups[c]).toBe(groups[a]);
+		serverDb.deleteChat(c);
+		groups = serverDb.getChatContentGroups();
+		expect(groups[a]).toBeUndefined();
+		expect(groups[c]).toBeUndefined();
+	});
+});
+
+describe('the activity index', () => {
+	test('the last-user and last-persona aggregates read the index alone', () => {
+		const plan = (sql: string) => (serverDb as any).db.query(`EXPLAIN QUERY PLAN ${sql}`).all()
+			.map((r: { detail: string }) => r.detail).join(' | ');
+		expect(plan("SELECT chat_id, MAX(created_at) FROM messages WHERE role = 'user' GROUP BY chat_id"))
+			.toContain('COVERING INDEX idx_messages_chat_activity');
+		expect(plan("SELECT chat_id, MAX(created_at) FROM messages WHERE role = 'user' AND persona_id IS NOT NULL GROUP BY chat_id"))
+			.toContain('COVERING INDEX idx_messages_chat_activity');
+	});
+});
+
 describe('searchChatMessages', () => {
 	test('folds the dotted/dotless i so those words match either way', () => {
 		const chatId = makeChat({ title: 'Dotted i' });
