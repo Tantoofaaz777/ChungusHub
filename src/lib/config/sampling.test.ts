@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { DEFAULT_GENERATION_SETTINGS, type GenerationSettings, type ModelInfo, type ResolvedParamPolicy } from '#lib/types/llm.ts';
-import { buildGenerationParams, buildGenerationTuning, declaredSamplingParams, effortOptions, resolveParamPolicy, resolveReasoningPolicy, selectedReasoningEffort } from './sampling';
+import { buildGenerationParams, supportsSamplingOmissions, buildGenerationTuning, declaredSamplingParams, effortOptions, resolveParamPolicy, resolveReasoningPolicy, selectedReasoningEffort } from './sampling';
 import { vertexai } from '../../../server/llm/providers/vertexai';
 import { nanogpt } from '../../../server/llm/providers/nanogpt';
+import { googleaistudio } from '../../../server/llm/providers/googleaistudio';
 
 describe('optional temperature', () => {
 	test('temperature pills preserve the old send preference and control request omission', () => {
@@ -57,6 +58,23 @@ test('Vertex omits disabled sampling fields and restores their saved values when
 	expect(buildGenerationParams({ ...settings, sendTemperature: false }, undefined, resolveParamPolicy(policy, [], disabled), model, false))
 		.toEqual({ max_tokens: settings.maxTokens });
 	expect(buildGenerationParams(settings, undefined, resolveParamPolicy(policy, []), model, false))
+		.toEqual({ max_tokens: settings.maxTokens, temperature: 0.7, top_p: 0.8, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42 });
+});
+
+test('Google AI Studio can omit built-in sampling fields and restore their saved values', () => {
+	expect(supportsSamplingOmissions('googleaistudio')).toBe(true);
+	const settings = {
+		...DEFAULT_GENERATION_SETTINGS, temperature: 0.7, topP: 0.8,
+		frequencyPenalty: 0.6, presencePenalty: 0.4, seed: 42
+	};
+	const policy = googleaistudio.paramPolicy!;
+	const disabled = Array.isArray(policy) ? policy.filter(key => key !== 'temperature') : [];
+	const model = 'gemini-3.8-flash';
+	expect(buildGenerationParams({ ...settings, sendTemperature: false }, undefined, resolveParamPolicy(policy, [], disabled), model, true))
+		.toEqual({ max_tokens: settings.maxTokens });
+	expect(buildGenerationParams(settings, undefined, resolveParamPolicy(policy, [], ['top_p']), model, true))
+		.toEqual({ max_tokens: settings.maxTokens, temperature: 0.7, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42 });
+	expect(buildGenerationParams(settings, undefined, resolveParamPolicy(policy, []), model, true))
 		.toEqual({ max_tokens: settings.maxTokens, temperature: 0.7, top_p: 0.8, frequency_penalty: 0.6, presence_penalty: 0.4, seed: 42 });
 });
 

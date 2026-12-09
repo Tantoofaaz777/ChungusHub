@@ -78,7 +78,7 @@ export function declaredSamplingParams(declared: string[], generation: Pick<Gene
 
 /** Providers that let a connection omit entries from a fixed sampling allow-list. */
 export function supportsSamplingOmissions(provider: ProviderName | undefined): boolean {
-	return provider === 'vertexai' || provider === 'nanogpt';
+	return provider === 'vertexai' || provider === 'nanogpt' || provider === 'googleaistudio';
 }
 
 /**
