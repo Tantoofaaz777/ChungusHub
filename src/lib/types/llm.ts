@@ -144,6 +144,21 @@ export const PROMPT_POST_PROCESSING_MODES: PromptPostProcessingMode[] = [
 	'single-user'
 ];
 
+/**
+ * Providers whose API only reads the prompt correctly in one shape. Google AI Studio's
+ * OpenAI-compat layer folds `system` messages into one system_instruction and keeps only
+ * the last, so any system message after the top silently replaces the main prompt: strict
+ * keeps a single system message at the top and opens with a user turn.
+ */
+const LOCKED_POST_PROCESSING: Partial<Record<ProviderName, PromptPostProcessingMode>> = {
+	googleaistudio: 'strict'
+};
+
+/** The mode a provider forces, or undefined when the connection may choose. */
+export function lockedPostProcessing(provider: ProviderName): PromptPostProcessingMode | undefined {
+	return LOCKED_POST_PROCESSING[provider];
+}
+
 /** User turn strict mode inserts when the prompt would otherwise open with the assistant. */
 export const DEFAULT_PROMPT_PLACEHOLDER = '[Start a new chat]';
 

@@ -20,6 +20,7 @@
 		MAX_CONTEXT_SIZE,
 		MAX_RESPONSE_TOKENS,
 		isRoutingEmpty,
+		lockedPostProcessing,
 		type ProviderName,
 		type GenerationSettings,
 		type ModelInfo,
@@ -125,6 +126,7 @@
 	);
 
 	const googleAi = $derived(conn?.provider === 'googleaistudio');
+	const postProcessingLocked = $derived(conn ? lockedPostProcessing(conn.provider) !== undefined : false);
 	const nanoGpt = $derived(conn?.provider === 'nanogpt');
 	const pickerModel = $derived(conn?.provider === 'vertexai' ? conn.model.replace(/^google\//, '')
 		: googleAi ? googleAiModelId(conn?.model ?? '') : conn?.model ?? '');
@@ -569,13 +571,16 @@
 				</div>
 				<Select
 					value={conn.postProcessing}
+					disabled={postProcessingLocked}
 					onchange={(e) => updatePostProcessing((e.currentTarget as HTMLSelectElement).value as PromptPostProcessingMode)}
 				>
 					{#each POST_PROCESSING_OPTIONS as o (o.value)}
 						<option value={o.value}>{o.label}</option>
 					{/each}
 				</Select>
-				{#if postProcessingHint}<p class="mode-hint">{postProcessingHint}</p>{/if}
+				{#if postProcessingLocked}
+					<p class="mode-hint">Locked for Google AI Studio: its API keeps only the last system message, so any later one would replace the main prompt.</p>
+				{:else if postProcessingHint}<p class="mode-hint">{postProcessingHint}</p>{/if}
 				{#if conn.postProcessing === 'strict'}
 					<div class="placeholder-block">
 						<div class="slider-label-wrap">

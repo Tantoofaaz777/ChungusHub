@@ -24,6 +24,7 @@ import {
 	DEFAULT_PROMPT_PLACEHOLDER,
 	PROMPT_POST_PROCESSING_MODES,
 	PROVIDER_NAMES,
+	lockedPostProcessing,
 	type CallTarget,
 	type Connection,
 	type ProviderName,
@@ -56,7 +57,7 @@ function makeConnection(name: string, provider: ProviderName = DEFAULT_PROVIDER)
 		provider,
 		model: '',
 		contextSize: DEFAULT_CONTEXT_SIZE,
-		postProcessing: 'merge',
+		postProcessing: lockedPostProcessing(provider) ?? 'merge',
 		promptPlaceholder: DEFAULT_PROMPT_PLACEHOLDER,
 		routing: null,
 		samplingParams: [],
@@ -81,9 +82,10 @@ function normalizeConnection(raw: Partial<Connection> | null): Connection | null
 	const provider = PROVIDER_NAMES.includes(raw.provider as ProviderName)
 		? (raw.provider as ProviderName)
 		: DEFAULT_PROVIDER;
-	const post = PROMPT_POST_PROCESSING_MODES.includes(raw.postProcessing as PromptPostProcessingMode)
-		? (raw.postProcessing as PromptPostProcessingMode)
-		: 'merge';
+	const post = lockedPostProcessing(provider)
+		?? (PROMPT_POST_PROCESSING_MODES.includes(raw.postProcessing as PromptPostProcessingMode)
+			? (raw.postProcessing as PromptPostProcessingMode)
+			: 'merge');
 	// Absent (every connection until now, and every non-BYO one) or unknown = 'none',
 	// which shows no reasoning control and sends nothing: exactly today's behaviour.
 	const dialect = REASONING_DIALECTS.some((d) => d.value === raw.reasoningDialect)
@@ -242,7 +244,13 @@ class ConnectionStore {
 
 	/** Shallow-merge a patch onto one connection (callers build nested objects themselves). */
 	update(id: string, patch: Partial<Connection>): void {
-		this.connections = this.connections.map((c) => (c.id === id ? { ...c, ...patch } : c));
+		this.connections = this.connections.map((c) => {
+			if (c.id !== id) return c;
+			const next = { ...c, ...patch };
+			// A provider that only reads one prompt shape keeps it whatever the patch says.
+			const locked = lockedPostProcessing(next.provider);
+			return locked ? { ...next, postProcessing: locked } : next;
+		});
 		this.persist();
 	}
 
