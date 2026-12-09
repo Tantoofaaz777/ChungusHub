@@ -11,6 +11,10 @@ const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) removeDatabaseFixture(root, 'chungus-bootstrap-'); });
 const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/bash';
 const powershell = process.platform === 'win32' ? `${process.env.SystemRoot}/System32/WindowsPowerShell/v1.0/powershell.exe` : '';
+// The Bash fixtures run with PATH limited to fakebin plus /usr/bin:/bin. Where that has no
+// real unzip (Git Bash on GitHub's Windows images stopped shipping one in 2026-12), the
+// fixture supplies a stand-in; everywhere else the script's real unzip call is exercised.
+const hostHasUnzip = Bun.spawnSync([bash, '-c', 'PATH=/usr/bin:/bin command -v unzip']).exitCode === 0;
 
 function archive(name: string, content: string): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
@@ -32,8 +36,11 @@ async function fixture(options: FixtureOptions = {}) {
 	const filename = `bun-${target}`;
 	const archiveVersion = options.version ?? MINIMUM_BUN_VERSION;
 	const body = options.windows ? archiveVersion : `#!/usr/bin/env bash\nprintf '%s\\n' '${archiveVersion}'\n`;
-	const zip = options.corruptArchive ? Buffer.from('not a zip') : await archive(`${filename}/bun${options.windows ? '.exe' : ''}`, body);
+	const entry = `${filename}/bun${options.windows ? '.exe' : ''}`;
+	const zip = options.corruptArchive ? Buffer.from('not a zip') : await archive(entry, body);
 	writeFileSync(join(root, 'download.zip'), zip);
+	// What the unzip stand-in may hand back: only this entry, only from this exact archive.
+	if (!options.corruptArchive) writeFileSync(join(root, 'unzip-entry'), body);
 	writeFileSync(join(root, 'scripts/bun-runtime.txt'), `minimum ${MINIMUM_BUN_VERSION}\nversion ${MINIMUM_BUN_VERSION}\n${target} ${filename}.zip ${createHash('sha256').update(zip).digest('hex')}\n`);
 	copyFileSync(resolve(`scripts/ensure-bun.${options.windows ? 'ps1' : 'sh'}`), join(root, `scripts/ensure-bun.${options.windows ? 'ps1' : 'sh'}`));
 	const cached = options.windows ? join(root, `cache/bun-${MINIMUM_BUN_VERSION}/${filename}/bun.exe`) : join(root, 'cache/bin/bun');
@@ -81,6 +88,13 @@ case "$CHUNGUS_TEST_MODE" in
     checksum) printf 'wrong bytes' > "$output" ;;
     *) cp "$CHUNGUS_TEST_FIXTURE/download.zip" "$output" ;;
 esac`);
+		if (!hostHasUnzip) put('unzip', `# Stand-in for \`unzip -p ARCHIVE ENTRY\`: the fixture's own archive and entry only.
+if [[ "$1" == -p && "$3" == '${entry}' && -f "$CHUNGUS_TEST_FIXTURE/unzip-entry" ]] &&
+    [[ "$(sha256sum < "$2")" == "$(sha256sum < "$CHUNGUS_TEST_FIXTURE/download.zip")" ]]; then
+    cat "$CHUNGUS_TEST_FIXTURE/unzip-entry"
+else
+    echo "unzip: cannot read $2" >&2; exit 9
+fi`);
 		writeFileSync(join(root, 'driver.sh'), `#!/usr/bin/env bash
 set -eu
 fixture=$(cd "$1" && pwd)
