@@ -198,6 +198,8 @@ export async function createSnapshot(options: SnapshotOptions): Promise<Snapshot
 		const snapshotDbPath = join(tmpData, DB_FILE);
 		const source = new Database(dbPath, { readwrite: true, create: false });
 		try {
+			// The live server may be mid-write; wait out its lock rather than fail the backup.
+			source.exec('PRAGMA busy_timeout = 5000');
 			source.exec(`VACUUM INTO '${snapshotDbPath.replace(/'/g, "''")}'`);
 		} finally {
 			source.close();

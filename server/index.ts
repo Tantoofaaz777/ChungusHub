@@ -31,7 +31,7 @@ import {
 } from './access';
 import * as security from './security';
 import { installInfo, latestRelease } from './about';
-import { LATEST_SCHEMA_VERSION, MUTATION_SCOPES, callDbMethod, schemaVersionOnDisk, hasLegacyConversationsOnDisk, serverDb } from './db';
+import { LATEST_SCHEMA_VERSION, MUTATION_SCOPES, OPTIMIZE_INTERVAL_MS, callDbMethod, schemaVersionOnDisk, hasLegacyConversationsOnDisk, serverDb } from './db';
 import type { SyncScope } from '../shared/sync';
 import { isGenerationCommit, isContinuationCommit, type GenerationCommit, type ContinuationCommit, type ContinuationBase } from '../shared/generation';
 import { CONVERSATION_PROTOCOL } from '../shared/conversation';
@@ -1566,6 +1566,9 @@ await snapshotBeforeUpgrade(schemaOnDisk);
 // Open the database now: a broken file or failing migration kills the boot loudly
 // instead of surfacing on the first request (the handle itself binds lazily, see db.ts).
 serverDb.open();
+// Planner statistics drift as chats grow; refresh them on a slow clock that never keeps
+// the process alive by itself.
+setInterval(() => serverDb.optimize(), OPTIMIZE_INTERVAL_MS).unref();
 // Stamp the epoch only now: writing it any earlier would mean opening the database, and
 // opening runs the migrations the pre-upgrade snapshot above has to land in front of.
 if (restoredFrom) serverDb.setSetting('dataEpoch', String(Date.now()));

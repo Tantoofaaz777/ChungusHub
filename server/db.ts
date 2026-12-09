@@ -653,6 +653,41 @@ export function hasLegacyConversationsOnDisk(): boolean {
 	} finally { probe.close(); }
 }
 
+/**
+ * Applied to the server's connection, in order, before the migrations run.
+ *
+ * - `synchronous = NORMAL` is the setting SQLite recommends with WAL: a commit no longer waits
+ *   for an fsync of the WAL, only checkpoints do. The database can never be corrupted by it;
+ *   what a power loss (not a crash of this process) can cost is the last few commits.
+ * - `busy_timeout` makes this connection wait out another one's lock (a backup child's
+ *   `VACUUM INTO`, a restore probe) instead of failing the request with SQLITE_BUSY.
+ * - `cache_size` is negative, so KiB: 32 MiB of page cache instead of the default 2 MiB,
+ *   so the chat-list aggregates and searches that sweep `messages` stay in memory.
+ * - `temp_store = MEMORY` keeps the temporary b-trees of GROUP BY / ORDER BY off the disk.
+ * - `mmap_size` lets reads of the database file go through the OS page cache instead of
+ *   being copied into SQLite's own, which is what the `messages` sweeps spend their time on.
+ *   SQLite maps no more than the file holds, so a small database costs nothing extra. Under
+ *   WAL only reads use it. Safe with restore: the swap happens at the next boot, before this
+ *   connection exists (architecture/backups.md). The trade is that a disk read error ends
+ *   the process instead of failing one request.
+ * - `analysis_limit` bounds the ANALYZE that `PRAGMA optimize` may run per table.
+ */
+export const CONNECTION_PRAGMAS: readonly string[] = [
+	'PRAGMA journal_mode = WAL',
+	'PRAGMA synchronous = NORMAL',
+	'PRAGMA foreign_keys = ON',
+	'PRAGMA busy_timeout = 5000',
+	'PRAGMA cache_size = -32768',
+	'PRAGMA temp_store = MEMORY',
+	'PRAGMA mmap_size = 268435456',
+	'PRAGMA analysis_limit = 400'
+];
+/** At open SQLite recommends 0x10002: consider every table, not only those this new
+ *  connection has queried yet. Older SQLite builds ignore the bit they do not know. */
+const OPTIMIZE_AT_OPEN = 'PRAGMA optimize = 0x10002';
+/** How often a long-running server refreshes planner statistics. */
+export const OPTIMIZE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
 class ServerDatabase {
 	private _db: Database | null = null;
 
@@ -667,11 +702,22 @@ class ServerDatabase {
 	private get db(): Database {
 		if (!this._db) {
 			this._db = new Database(resolveDbPath(), { create: true });
-			this._db.exec('PRAGMA journal_mode = WAL');
-			this._db.exec('PRAGMA foreign_keys = ON');
+			for (const pragma of CONNECTION_PRAGMAS) this._db.exec(pragma);
 			try { this.runMigrations(); } catch (error) { this._db.close(); this._db = null; throw error; }
+			this.optimize(true);
 		}
 		return this._db;
+	}
+
+	/**
+	 * Refresh the query planner's statistics where they have drifted. Cheap by design:
+	 * `analysis_limit` bounds each table's ANALYZE, and SQLite skips every table whose row
+	 * count has not moved enough to matter. Never fatal: stale statistics only cost speed,
+	 * so a failure here is logged and the caller carries on.
+	 */
+	optimize(atOpen = false): void {
+		try { this.db.exec(atOpen ? OPTIMIZE_AT_OPEN : 'PRAGMA optimize'); }
+		catch (error) { console.warn('[db] PRAGMA optimize failed:', error); }
 	}
 
 	private get conversations(): ConversationStorage { return new ConversationStorage(this.db); }
