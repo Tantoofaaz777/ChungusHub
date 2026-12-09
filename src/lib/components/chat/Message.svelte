@@ -31,7 +31,8 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
-	import { renderMarkdown } from '#lib/utils/markdown.ts';
+	import { renderMarkdown, renderMarkdownCached } from '#lib/utils/markdown.ts';
+	import { timedForStream } from '#lib/utils/stream-paint-budget.ts';
 	import { renderedHtml } from '#lib/actions/renderedHtml.ts';
 	import { editOnDoublePress } from '#lib/actions/editOnDoublePress.ts';
 	import { copyText } from '#lib/utils/clipboard.ts';
@@ -417,7 +418,13 @@
 	const bodyText = $derived(chatDisplay.text(displayedContent, message.role, depth));
 	// A refreshed row or visibility flag can invalidate preprocessing without changing
 	// its result. Keep that string boundary so unchanged prose never reparses/sanitizes.
-	const bodyHtml = $derived(renderMarkdown(bodyText));
+	// A live tail (continue / replace) renders a new string per repaint: time it for the
+	// stream's pacing and keep it out of the settled-turn cache. A settled turn is cached,
+	// so paging back over it does not parse and sanitize it again.
+	const receivingStream = $derived(streamReplacement || streamTail != null);
+	const bodyHtml = $derived(receivingStream
+		? timedForStream(() => renderMarkdown(bodyText))
+		: renderMarkdownCached(bodyText));
 	// Lazy: only the message being read needs a plain-text source. Reuse it per sentence.
 	const speechText = $derived(readAloudText(chatDisplay.expand(message.content)));
 	// Portraits style renders the portrait INSIDE the card (floated top-left),

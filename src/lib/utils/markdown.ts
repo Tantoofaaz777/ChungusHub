@@ -162,6 +162,38 @@ export function renderMarkdown(content: string): string {
 }
 
 /**
+ * Rendered HTML of settled text, most recently used last. `renderMarkdown` is a pure function
+ * of its input (one fixed configuration, one fixed sanitize hook), so a hit is exactly the
+ * HTML a fresh render would produce. Bounded by the characters it holds, not by entries,
+ * because a long turn costs far more than a short one; the least recently used go first.
+ * Streaming text must not come through here: every repaint is a new, longer string, and
+ * each one would push a settled turn out.
+ */
+const RENDER_CACHE_MAX_CHARS = 2_000_000;
+const renderCache = new Map<string, string>();
+let renderCacheChars = 0;
+
+/** {@link renderMarkdown} for text that has stopped changing (a settled turn). */
+export function renderMarkdownCached(content: string): string {
+	const hit = renderCache.get(content);
+	if (hit !== undefined) {
+		renderCache.delete(content);
+		renderCache.set(content, hit);
+		return hit;
+	}
+	const html = renderMarkdown(content);
+	if (content.length > RENDER_CACHE_MAX_CHARS) return html;
+	renderCache.set(content, html);
+	renderCacheChars += content.length;
+	for (const key of renderCache.keys()) {
+		if (renderCacheChars <= RENDER_CACHE_MAX_CHARS) break;
+		renderCache.delete(key);
+		renderCacheChars -= key.length;
+	}
+	return html;
+}
+
+/**
  * Strip markdown to plain text (for previews).
  */
 export function stripMarkdown(content: string): string {

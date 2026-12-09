@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { renderMarkdown } from '#lib/utils/markdown.ts';
+	import { timedForStream } from '#lib/utils/stream-paint-budget.ts';
 	import { renderedHtml } from '#lib/actions/renderedHtml.ts';
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { liveTokenCount } from '#lib/utils/live-token-count.svelte.ts';
@@ -47,7 +48,8 @@
 	// a preset parses the chat's feature-state blob.
 	const displayPreset = $derived(openChatSetup.preset);
 	let displayContent = $derived(regexRulesStore.forDisplay(content, 'assistant', 0, displayPreset));
-	let bodyHtml = $derived(renderMarkdown(displayContent));
+	// Timed: what this costs paces the next repaint (stream-paint-budget.ts).
+	let bodyHtml = $derived(timedForStream(() => renderMarkdown(displayContent)));
 	// Counts the raw stream, not the display transform: it estimates what the model emits.
 	const estimate = liveTokenCount({ text: () => content,
 		enabled: () => themeStore.appearance.showTokenCount, streaming: () => true,

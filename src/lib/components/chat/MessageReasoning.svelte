@@ -4,6 +4,7 @@
 	import { reasoningDuration, reasoningLabel } from '#lib/utils/reasoning-time.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { renderMarkdown } from '#lib/utils/markdown.ts';
+	import { timedForStream } from '#lib/utils/stream-paint-budget.ts';
 	import { renderedHtml } from '#lib/actions/renderedHtml.ts';
 	import { liveTokenCount } from '#lib/utils/live-token-count.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -30,7 +31,8 @@
 	const estimate = liveTokenCount({ text: () => thinking, enabled: () => showTokens,
 		streaming: () => isStreaming, identity: () => chatStore.stream });
 	let thinkingTokens = $derived(estimate.value);
-	let bodyHtml = $derived(renderMarkdown(thinking));
+	// While streaming, its cost joins the reply body's in pacing the next repaint.
+	let bodyHtml = $derived(isStreaming ? timedForStream(() => renderMarkdown(thinking)) : renderMarkdown(thinking));
 	const activeThinking = $derived(isStreaming && timing?.active === true);
 	const timer = liveGenerationTime({
 		startedAt: () => timing?.startedAt ?? null,

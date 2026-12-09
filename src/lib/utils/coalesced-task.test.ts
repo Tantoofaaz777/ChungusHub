@@ -43,4 +43,11 @@ describe('coalesced display work', () => {
 		task.flush();task.queue(()=>calls++);task.flush();task.flush();task.queue(()=>calls++);time.advance(50);
 		expect(calls).toBe(2);
 	});
+	test('a dynamic delay is read when each burst starts, so pacing follows the latest cost', () => {
+		const time=clock(); let delay=50; const task=new CoalescedTask(()=>delay,time.schedule), shown:number[]=[];
+		task.queue(()=>shown.push(1)); time.advance(50); expect(shown).toEqual([1]);
+		delay=200;
+		task.queue(()=>shown.push(2)); time.advance(150); expect(shown).toEqual([1]);
+		time.advance(50); expect(shown).toEqual([1,2]);
+	});
 });

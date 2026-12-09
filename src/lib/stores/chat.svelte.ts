@@ -21,6 +21,7 @@ import { uiStore } from '#lib/stores/ui.svelte.ts';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 import { trackReasoning } from '#lib/utils/reasoning-time.ts';
 import { CoalescedTask } from '#lib/utils/coalesced-task.ts';
+import { streamPaintBudget } from '#lib/utils/stream-paint-budget.ts';
 import { nextMemoryReminder, type ReminderCount } from '#lib/memory/reminders.ts';
 import type { SceneMessage } from '#shared/memory-scenes.ts';
 import { normalizeAndroidVoice } from '#shared/android-speech.ts';
@@ -48,7 +49,8 @@ class ChatStore {
 	stream = $state<ChatStream | null>(null);
 	/** A display-only copy. Raw received text above is never delayed or truncated. */
 	private streamPreview = $state<ChatStream | null>(null);
-	private streamPaint = new CoalescedTask(50);
+	// Paced by what a repaint of the live reply costs (stream-paint-budget.ts).
+	private streamPaint = new CoalescedTask(() => streamPaintBudget.delay());
 	/** A reply being written for a chat that THIS page never asked for: one it started before
 	 *  a reload, or one another device is running. Found by asking the server, since a
 	 *  generation outlives the socket but not the page's memory of it. Without this the chat
@@ -976,6 +978,7 @@ class ChatStore {
 	): void {
 		this.clearLiveElsewhereFor(chatId);
 		this.streamPaint.cancel();
+		streamPaintBudget.reset();
 		this.stream = {
 			chatId,
 			startedAt: Date.now(),

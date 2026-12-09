@@ -5,11 +5,14 @@ const schedule: TaskScheduler = (run, delayMs) => {
 	return () => clearTimeout(timer);
 };
 
+/** A fixed interval, or one read fresh each time a burst starts (see stream-paint-budget.ts). */
+export type TaskDelay = number | (() => number);
+
 export class CoalescedTask {
 	private pending: (() => void) | null = null;
 	private clearTimer: (() => void) | null = null;
 	private revision = 0;
-	constructor(private delayMs: number, private scheduler: TaskScheduler = schedule) {}
+	constructor(private delayMs: TaskDelay, private scheduler: TaskScheduler = schedule) {}
 
 	queue(task: () => void): void {
 		this.pending = task;
@@ -21,7 +24,7 @@ export class CoalescedTask {
 			const pending = this.pending;
 			this.pending = null;
 			pending?.();
-		}, this.delayMs);
+		}, typeof this.delayMs === 'function' ? this.delayMs() : this.delayMs);
 	}
 	/** Publish the latest work now, including a final update shorter than one interval. */
 	flush(): void {
