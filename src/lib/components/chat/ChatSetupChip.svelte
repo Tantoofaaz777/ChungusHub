@@ -877,6 +877,12 @@
 		padding-left: 0.75rem;
 	}
 
+	/* On the sheet the title above is centred, so its subtitle sits centred under it. */
+	.setup-panel.is-sheet .setup-head.is-root {
+		justify-content: center;
+		padding-left: 0.5rem;
+	}
+
 	.setup-head-label {
 		font-family: var(--font-ui);
 		font-size: 10px;

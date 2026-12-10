@@ -28,6 +28,9 @@
 	interface Props {
 		open: boolean;
 		onClose: () => void;
+		/** After the closing motion has finished. For an owner that unmounts the dialog once
+		 *  it is shut: unmounting at `open = false` would cut the motion off. */
+		onClosed?: () => void;
 		/** A panel with internal navigation may use Escape to go back before closing.
 		 *  The X and backdrop still use onClose. */
 		onEscape?: (event: KeyboardEvent) => void;
@@ -69,6 +72,7 @@
 	let {
 		open,
 		onClose,
+		onClosed,
 		onEscape,
 		title,
 		titleIcon,
@@ -250,7 +254,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} use:portal class="dialog-portal" transition:portalMotion>
+<div bind:this={portalEl} use:portal class="dialog-portal" transition:portalMotion onoutroend={() => onClosed?.()}>
 	<!-- Backdrop -->
 	<div
 		class="dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll {mobileFullscreen

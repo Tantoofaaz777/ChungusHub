@@ -87,12 +87,26 @@
 		else timer = setTimeout(persist, 400);
 	}
 
+	// The composer mounts this editor only while it is open, and a dialog that mounts already
+	// open has nothing to animate from: its motion belongs to `open` changing. So it mounts
+	// shut, opens once mounted, and on close shuts first and leaves once the sheet is down.
+	let shown = $state(false);
+	let left = false;
+	function leave(): void {
+		if (left || !mounted) return;
+		left = true;
+		onClose();
+	}
+
 	async function close(): Promise<void> {
 		if (closing) return;
 		closing = true;
 		try {
 			await flush();
-			if (mounted) onClose();
+			if (!mounted) return;
+			shown = false;
+			// Backstop for a motion that never reports its end (reduced motion, a hidden tab).
+			setTimeout(leave, 600);
 		} catch (error) {
 			toastStore.failed("save author's notes", error);
 		} finally {
@@ -107,6 +121,9 @@
 		else clearTimeout(timer);
 	});
 	onMount(() => {
+		// After mount, so the dialog's block is created by an update of its own and plays its
+		// intro. Not a frame later: a frame never comes in a hidden tab.
+		shown = true;
 		const hide = () => { if (dirty || characterDirty) persist(); };
 		const visibility = () => { if (document.hidden) hide(); };
 		window.addEventListener('pagehide', hide);
@@ -122,7 +139,7 @@
      keyboard up is squeezed into what is left between them. `fill` keeps the sheet one height
      whatever the notes hold, so it does not jump as sections open; only its grip drags it.
      Like the other sheets: centred title, no X, closed by the grip or the backdrop. -->
-<Dialog open={true} onClose={close} title="Author's notes" size="lg"
+<Dialog open={shown} onClose={close} onClosed={leave} title="Author's notes" size="lg"
 	titleAlign={viewport.desktopLayout ? 'left' : 'center'} titleDivider={viewport.desktopLayout}
 	hideClose={!viewport.desktopLayout}
 	placement={viewport.desktopLayout ? 'center' : 'sheet'} fill={!viewport.desktopLayout} bare>
