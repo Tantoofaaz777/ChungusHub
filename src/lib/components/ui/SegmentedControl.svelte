@@ -29,7 +29,8 @@
 		max-inline-size: 100%;
 		padding: 2px;
 		border: 1px solid var(--color-border-subtle);
-		border-radius: var(--radius-lg);
+		/* A pill holding pills, like the Library's shelf switcher. */
+		border-radius: var(--radius-full);
 		background: var(--color-bg-tertiary);
 	}
 	.segments span {
@@ -37,19 +38,19 @@
 		place-items: center;
 		min-height: 1.75rem;
 		padding-inline: 0.6rem;
-		border: 1px solid transparent;
-		border-radius: var(--radius-md);
-		color: var(--color-text-secondary);
+		border-radius: var(--radius-full);
+		color: var(--color-text-muted);
 		font: 600 0.74rem/1.1 var(--font-ui);
 		white-space: nowrap;
 		cursor: pointer;
 	}
 	.compact span { padding-inline: 0; font-size: 0.66rem; }
 	.segments label:hover span { color: var(--color-text-primary); }
+	/* The chosen segment reads like the touch navigation bar's active tab: a neutral
+	   capsule and the primary ink, no accent and no outline. */
 	.segments input:checked + span {
-		background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg-tertiary));
-		border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
-		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		color: var(--color-text-primary);
 	}
 	.segments input:focus-visible + span {
 		outline: 2px solid var(--color-accent);

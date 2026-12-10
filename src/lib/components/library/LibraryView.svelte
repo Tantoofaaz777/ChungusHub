@@ -145,7 +145,8 @@
 		gap: 0.35rem;
 		padding: 0.25rem;
 		border: 1px solid var(--color-border-subtle);
-		border-radius: var(--radius-lg);
+		/* A pill holding pills: the 0.25rem inset keeps the two curves concentric. */
+		border-radius: var(--radius-full);
 		background: color-mix(in srgb, var(--color-bg-secondary) 40%, transparent);
 	}
 
@@ -171,10 +172,10 @@
 		min-width: 0;
 		height: 2.1rem;
 		padding: 0 0.5rem;
-		border: 1px solid transparent;
-		border-radius: var(--radius-md);
+		border: 0;
+		border-radius: var(--radius-full);
 		background: transparent;
-		color: var(--color-text-secondary);
+		color: var(--color-text-muted);
 		font-family: var(--font-ui);
 		font-size: 0.78rem;
 		font-weight: 640;
@@ -183,17 +184,15 @@
 	}
 
 	.library-tab-btn:hover {
-		background: color-mix(in srgb, var(--color-bg-tertiary) 84%, transparent);
 		color: var(--color-text-primary);
 	}
 
-	/* Scoped active tint: the shared .is-active-tint recipe lives in a cascade layer,
-	   so this unlayered scoped base would override it. Re-apply the recipe values at
-	   scoped specificity, after :hover so the active tab stays tinted while hovered. */
+	/* The active shelf reads like the touch navigation bar's active tab: a neutral
+	   capsule and the primary ink, no accent and no outline. Scoped, after :hover, so
+	   the shared .is-active-tint recipe (in a cascade layer) never wins over it. */
 	.library-tab-btn.is-active-tint {
-		color: var(--color-accent);
-		background: color-mix(in srgb, var(--color-accent) 13%, transparent);
-		border-color: color-mix(in srgb, var(--color-accent) 33%, transparent);
+		color: var(--color-text-primary);
+		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
 	}
 
 	@container (min-width: 27rem) {
