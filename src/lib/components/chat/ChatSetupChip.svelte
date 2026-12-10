@@ -1099,10 +1099,12 @@
 		border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 7%, transparent);
 	}
 
+	/* Following the app is a different kind of answer from naming one of the list, so it
+	   stands apart, by the same gap that parts the root's sections. */
 	.setup-panel.is-sheet .setup-app-row {
 		width: auto;
 		align-items: center;
-		margin: 0 1rem;
+		margin: 0 1rem 0.875rem;
 		padding-block: 0.625rem;
 	}
 
