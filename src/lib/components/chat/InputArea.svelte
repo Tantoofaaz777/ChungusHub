@@ -23,6 +23,7 @@
 	import { inputHistoryStore } from '#lib/stores/inputHistory.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
+	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { chatPersonaEntry } from '#lib/utils/chat-setup.ts';
 	import { relativeClock } from '#lib/utils/time-format.svelte.ts';
 	import { llmService } from '#lib/services/llm/provider.ts';
@@ -104,6 +105,40 @@
 	let textareaElement: HTMLTextAreaElement;
 
 	let menuOpen = $state(false);
+
+	// The mobile layout beta's one-row composer: the draft, the two tools used on almost
+	// every turn, and Send. The rarely used draft tools wait behind +, and what acts on the
+	// conversation itself lives in the chat header (ChatHeader), so the strip under the box
+	// goes away.
+	let compact = $derived(mobileLayoutStore.beta && !viewport.desktopLayout);
+	let moreOpen = $state(false);
+	let moreWrap = $state<HTMLDivElement | null>(null);
+	let hasMore = $derived(!!chatStore.activeChatId &&
+		(featurePromptsStore.impersonateEnabled || featurePromptsStore.spellcheckEnabled || featurePromptsStore.oocEnabled));
+
+	function runMore(action: () => void) {
+		moreOpen = false;
+		action();
+	}
+
+	$effect(() => {
+		if (!moreOpen) return;
+		const onPointerDown = (event: PointerEvent) => {
+			if (moreWrap && !moreWrap.contains(event.target as Node)) moreOpen = false;
+		};
+		// Consumed, per the shell Esc contract: the menu closes and nothing under it does.
+		const onKeydown = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape' || event.defaultPrevented) return;
+			event.preventDefault();
+			moreOpen = false;
+		};
+		window.addEventListener('pointerdown', onPointerDown, true);
+		window.addEventListener('keydown', onKeydown);
+		return () => {
+			window.removeEventListener('pointerdown', onPointerDown, true);
+			window.removeEventListener('keydown', onKeydown);
+		};
+	});
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let oocMode = $derived(!!chatStore.activeChatId && chatStore.featureState(chatStore.activeChatId).oocMode === true);
@@ -216,6 +251,7 @@
 		steeringOpen = false;
 		authorsNotesOpen = false;
 		bookmarksOpen = false;
+		moreOpen = false;
 		transformKind = null;
 		commandArmed = false;
 		if (!chatId) return;
@@ -835,6 +871,48 @@
 
 </script>
 
+{#snippet notesButton()}
+	{#if chatStore.activeChatId}
+		<button
+			type="button"
+			onclick={() => (authorsNotesOpen = true)}
+			class="composer-icon-btn steering-trigger"
+			class:steering-trigger--active={authorsNotesActive}
+			aria-label="Author's notes"
+			aria-haspopup="dialog"
+			aria-expanded={authorsNotesOpen}
+			title="Author's notes"
+		>
+			<Icon name="document" class="w-4 h-4" />
+			{#if authorsNotesActive}
+				<span class="steering-dot" aria-hidden="true"></span>
+			{/if}
+		</button>
+	{/if}
+{/snippet}
+
+{#snippet steeringButton()}
+	<!-- Deliberately never disabled while streaming: steering is next-turn state, and lining
+	     up guidance mid-stream is the whole point. -->
+	{#if featurePromptsStore.steeringEnabled && chatStore.activeChatId}
+		<button
+			type="button"
+			onclick={toggleSteering}
+			class="composer-icon-btn steering-trigger"
+			class:steering-trigger--active={steeringActive}
+			aria-label="Steering"
+			aria-haspopup="dialog"
+			aria-expanded={steeringOpen}
+			title={steeringTitle}
+		>
+			<Icon name="compass" class="w-4 h-4" />
+			{#if steeringActive}
+				<span class="steering-dot" aria-hidden="true"></span>
+			{/if}
+		</button>
+	{/if}
+{/snippet}
+
 <div class="input-shell">
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
@@ -865,6 +943,7 @@
 			class="composer-shell input-base"
 			class:composer-shell--frozen={transformOpen}
 			class:composer-shell--command={commandOpen}
+			class:composer-shell--compact={compact}
 			style="box-shadow: var(--shadow-sm);"
 			ondragenter={handleDragEnter}
 			ondragover={handleDragOver}
@@ -910,13 +989,82 @@
 				</div>
 			{/if}
 			<div class="composer-main">
+				{#if compact && hasMore}
+					<div class="composer-menu-wrap relative self-end" bind:this={moreWrap}>
+						<button
+							type="button"
+							class="composer-icon-btn steering-trigger"
+							class:composer-icon-btn--active={moreOpen}
+							class:steering-trigger--active={oocMode}
+							onclick={() => (moreOpen = !moreOpen)}
+							aria-label={oocMode ? 'More (OOC mode is on)' : 'More'}
+							title="More"
+							aria-haspopup="menu"
+							aria-expanded={moreOpen}
+						>
+							<Icon name="plus" class="w-4 h-4" />
+							{#if oocMode}<span class="steering-dot" aria-hidden="true"></span>{/if}
+						</button>
+						{#if moreOpen}
+							<div class="composer-more surface-float" role="menu" aria-label="More">
+								{#if featurePromptsStore.impersonateEnabled}
+									<button
+										type="button"
+										role="menuitem"
+										class="composer-menu-item"
+										disabled={isStreaming || transformOpen || !content.trim()}
+										title={transformOpen
+											? 'Finish the one already open first'
+											: content.trim()
+												? 'Expand the draft into a full in-character message'
+												: 'Type a draft first'}
+										onclick={() => runMore(() => startTransform('impersonate'))}
+									>
+										<Icon name="mask" class="w-4 h-4" />
+										Impersonate
+									</button>
+								{/if}
+								{#if featurePromptsStore.spellcheckEnabled}
+									<button
+										type="button"
+										role="menuitem"
+										class="composer-menu-item"
+										disabled={isStreaming || transformOpen || !content.trim()}
+										title={transformOpen
+											? 'Finish the one already open first'
+											: content.trim()
+												? 'Fix spelling and grammar, then review the changes before they apply'
+												: 'Type a draft first'}
+										onclick={() => runMore(() => startTransform('spellcheck'))}
+									>
+										<Icon name="checkCircle" class="w-4 h-4" />
+										Spellcheck draft
+									</button>
+								{/if}
+								{#if featurePromptsStore.oocEnabled}
+									<button
+										type="button"
+										role="menuitemcheckbox"
+										aria-checked={oocMode}
+										class="composer-menu-item"
+										onclick={() => runMore(toggleOocMode)}
+									>
+										<Icon name="robot" class="w-4 h-4" />
+										OOC mode
+										<span class="composer-more-state">{oocMode ? 'On' : 'Off'}</span>
+									</button>
+								{/if}
+							</div>
+						{/if}
+					</div>
+				{/if}
 				<textarea
 					bind:this={textareaElement}
 					bind:value={content}
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
-				placeholder="Type your message…"
+				placeholder={compact ? 'Message…' : 'Type your message…'}
 				disabled={draftLocked || transformOpen}
 					rows="1"
 					class="composer-textarea bg-transparent font-body text-text-primary resize-none
@@ -927,6 +1075,10 @@
 				></textarea>
 
 				<div class="flex items-center gap-1 self-end">
+					{#if compact}
+						{@render notesButton()}
+						{@render steeringButton()}
+					{/if}
 					{#if isStreaming}
 						<button
 							type="button"
@@ -959,6 +1111,7 @@
 				</div>
 			</div>
 
+			{#if !compact}
 			<div class="composer-meta">
 				<div class="composer-feature-group">
 					<div class="composer-menu-wrap relative">
@@ -1085,59 +1238,8 @@
 						</Dialog>
 					</div>
 
-					{#if chatStore.activeChatId}
-						<button
-							type="button"
-							onclick={() => (authorsNotesOpen = true)}
-							class="composer-icon-btn steering-trigger"
-							class:steering-trigger--active={authorsNotesActive}
-							aria-label="Author's notes"
-							aria-haspopup="dialog"
-							aria-expanded={authorsNotesOpen}
-							title="Author's notes"
-						>
-							<Icon name="document" class="w-4 h-4" />
-							{#if authorsNotesActive}
-								<span class="steering-dot" aria-hidden="true"></span>
-							{/if}
-						</button>
-					{/if}
-
-					{#if featurePromptsStore.steeringEnabled && chatStore.activeChatId}
-						<div class="composer-menu-wrap relative">
-							<!-- Deliberately never disabled while streaming: steering is next-turn
-							     state, and lining up guidance mid-stream is the whole point. -->
-							<button
-								type="button"
-								onclick={toggleSteering}
-								class="composer-icon-btn steering-trigger"
-								class:steering-trigger--active={steeringActive}
-								aria-label="Steering"
-								aria-haspopup="dialog"
-								aria-expanded={steeringOpen}
-								title={steeringTitle}
-							>
-								<Icon name="compass" class="w-4 h-4" />
-								{#if steeringActive}
-									<span class="steering-dot" aria-hidden="true"></span>
-								{/if}
-							</button>
-
-							<!-- Every dismissal route reaches closeSteering, which commits quick text
-							     and flushes pending note edits before the surface unmounts. -->
-							<Dialog
-								open={steeringOpen}
-								onClose={closeSteering}
-								title="Steering"
-								titleAlign="left"
-								size="sm"
-								placement="center"
-								bare
-							>
-								<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
-							</Dialog>
-						</div>
-					{/if}
+					{@render notesButton()}
+					{@render steeringButton()}
 
 					{#if featurePromptsStore.impersonateEnabled && chatStore.activeChatId}
 						<button
@@ -1174,9 +1276,26 @@
 				</div>
 				<ChatSetupChip />
 			</div>
+			{/if}
 		</div>
 	</div>
 </div>
+
+{#if featurePromptsStore.steeringEnabled && chatStore.activeChatId}
+	<!-- Every dismissal route reaches closeSteering, which commits quick text and flushes
+	     pending note edits before the surface unmounts. -->
+	<Dialog
+		open={steeringOpen}
+		onClose={closeSteering}
+		title="Steering"
+		titleAlign="left"
+		size="sm"
+		placement="center"
+		bare
+	>
+		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
+	</Dialog>
+{/if}
 
 {#if chatStore.activeChatId}
 	{#key chatStore.activeChatId}
@@ -1470,6 +1589,61 @@
 	/* The box says what it has become, in the one colour the whole app uses for "this is
 	   yours": nothing about the composer moves, so the change reads without costing a reflow
 	   of the story above it. The list itself is CommandPalette.svelte. */
+	/* ===== Mobile layout beta: the one-row composer ===== */
+
+	.composer-shell--compact {
+		padding: 0.25rem;
+		border-radius: 1.6rem;
+	}
+
+	.composer-shell--compact .composer-main {
+		--composer-control-size: 2.5rem;
+		gap: 0.1rem;
+	}
+
+	/* Borderless round tools: in one row beside the text, outlined squares would read as a
+	   second toolbar squeezed in, not as part of the box. */
+	.composer-shell--compact .composer-icon-btn,
+	.composer-shell--compact .steering-trigger--active {
+		border-color: transparent;
+		border-radius: 999px;
+	}
+
+	.composer-shell--compact .steering-dot {
+		top: 0.4rem;
+		right: 0.4rem;
+	}
+
+	.composer-shell--compact .composer-textarea {
+		align-self: center;
+	}
+
+	.composer-more {
+		position: absolute;
+		bottom: calc(100% + 0.5rem);
+		left: 0;
+		z-index: 30;
+		min-width: 13rem;
+		padding: 0.35rem;
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-md);
+		display: flex;
+		flex-direction: column;
+	}
+
+	.composer-more .composer-menu-item {
+		min-height: 2.75rem;
+		border-radius: var(--radius-md);
+		font-size: 0.875rem;
+	}
+
+	.composer-more-state {
+		margin-left: auto;
+		padding-left: 1rem;
+		font-size: 0.75rem;
+		color: var(--color-text-muted);
+	}
+
 	.composer-shell--command {
 		border-color: var(--color-accent);
 	}
