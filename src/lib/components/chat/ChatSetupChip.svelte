@@ -883,6 +883,17 @@
 		padding-left: 0.5rem;
 	}
 
+	/* On the sheet "Applies to this chat" is the title's subtitle, so it hangs from it: the
+	   heading's bottom padding and the panel's top padding together left a gap that read as
+	   a section break between two things that are one. Taken from the heading, not with a
+	   negative margin, which this scrolling panel would clip. */
+	:global(.dialog-panel:has(.setup-panel.is-sheet .setup-head.is-root) .dialog-heading) {
+		padding-bottom: 0.25rem;
+	}
+	.setup-panel.is-sheet:has(.setup-head.is-root) {
+		padding-top: 0;
+	}
+
 	.setup-head-label {
 		font-family: var(--font-ui);
 		font-size: 10px;

@@ -6,6 +6,7 @@
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import type { ReadingCommand } from '#lib/services/android-client.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	function settings() {
 		if (uiStore.guardBlocksNav()) return;
 		uiStore.gotoSettingsPage('tts');
@@ -16,6 +17,60 @@
 		try { await reader.command(value); }
 		catch (error) { toastStore.failed('control the reader', error); }
 	}
+	// ===== Touch layout: the side pill =====
+	// A full-width row above the header is a whole band of the story given to three buttons.
+	// On a phone the player is a pill held to the right edge just under the header, floating
+	// over the story's top corner, and its grip slides it into the edge, leaving play/pause.
+	// Collapsed or not is this device's choice, so it is kept here and nowhere else.
+	const COLLAPSED_KEY = 'chungushub-reading-pill-collapsed';
+	let collapsed = $state(readCollapsed());
+	function readCollapsed(): boolean {
+		try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; }
+	}
+	function setCollapsed(value: boolean) {
+		collapsed = value;
+		try { localStorage.setItem(COLLAPSED_KEY, value ? '1' : '0'); } catch { /* private mode */ }
+	}
+
+	// The grip is the only part that drags, like a sheet's: toward the edge folds the pill
+	// away, away from it brings it back, a tap flips it, and a long press opens the voice
+	// settings (the pill has no room for a fifth button).
+	const DRAG_PX = 24;
+	const HOLD_MS = 500;
+	let grip: { id: number; x: number; moved: boolean; held: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+	function gripDown(event: PointerEvent) {
+		if (!event.isPrimary || grip) return;
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		const press = { id: event.pointerId, x: event.clientX, moved: false, held: false, timer: setTimeout(() => {
+			if (grip !== press || press.moved) return;
+			press.held = true;
+			settings();
+		}, HOLD_MS) };
+		grip = press;
+	}
+	function gripMove(event: PointerEvent) {
+		if (!grip || event.pointerId !== grip.id || grip.held) return;
+		const dx = event.clientX - grip.x;
+		if (Math.abs(dx) < DRAG_PX) return;
+		grip.moved = true;
+		clearTimeout(grip.timer);
+		if (dx > 0 && !collapsed) setCollapsed(true);
+		else if (dx < 0 && collapsed) setCollapsed(false);
+	}
+	function gripUp(event: PointerEvent) {
+		if (!grip || event.pointerId !== grip.id) return;
+		clearTimeout(grip.timer);
+		const tap = !grip.moved && !grip.held && event.type === 'pointerup';
+		grip = null;
+		if (tap) setCollapsed(!collapsed);
+	}
+	function gripKey(event: KeyboardEvent) {
+		if (event.key === 'Enter' || event.key === ' ') {
+			event.preventDefault();
+			setCollapsed(!collapsed);
+		}
+	}
+
 	onMount(() => {
 		let stopped = false;
 		let polling = false;
@@ -48,7 +103,35 @@
 	});
 </script>
 
-{#if reader.available && reader.state.phase !== 'idle'}
+{#if reader.available && reader.state.phase !== 'idle' && !viewport.desktopLayout}
+	{@const blocked = reader.busy || reader.state.phase === 'error'}
+	<div class="reading-pill" class:is-collapsed={collapsed} role="region" aria-label="Read aloud player">
+		<div
+			class="reading-grip"
+			role="button"
+			tabindex="0"
+			aria-label={collapsed ? 'Show reading controls' : 'Hide reading controls'}
+			aria-expanded={!collapsed}
+			title="Drag to the edge to tuck away · Hold for voice settings"
+			data-no-tap-rescue
+			onpointerdown={gripDown}
+			onpointermove={gripMove}
+			onpointerup={gripUp}
+			onpointercancel={gripUp}
+			onkeydown={gripKey}
+			oncontextmenu={(event) => event.preventDefault()}
+		><span class="reading-grip-bar"></span></div>
+		{#if !collapsed}
+			<button type="button" class="pill-btn" disabled={blocked} onclick={() => command('previous')} aria-label="Previous sentence"><Icon name="skipBack" class="w-4 h-4" /></button>
+		{/if}
+		<button type="button" class="pill-btn pill-main" disabled={blocked} onclick={() => command(active ? 'pause' : 'play')} aria-label={active ? 'Pause reading' : 'Resume reading'}><Icon name={active ? 'pause' : 'play'} class="w-4 h-4" /></button>
+		{#if !collapsed}
+			<button type="button" class="pill-btn" disabled={blocked || (!!reader.state.total && reader.state.sentence === reader.state.total)} onclick={() => command('next')} aria-label="Next sentence"><Icon name="skipForward" class="w-4 h-4" /></button>
+			<button type="button" class="pill-btn pill-stop" disabled={reader.busy} onclick={() => command('stop')} aria-label="Stop reading"><Icon name="close" class="w-3.5 h-3.5" /></button>
+		{/if}
+	</div>
+	{#if reader.state.error && !collapsed}<p class="reading-pill-error" role="alert">{reader.state.error}</p>{/if}
+{:else if reader.available && reader.state.phase !== 'idle'}
 	<div class="read-aloud-bar" role="region" aria-label="Read aloud player">
 		<div class="reading-row">
 			<button type="button" class="reading-settings" onclick={settings} title="TTS settings" aria-label="TTS settings"><Icon name="settings" class="w-3.5 h-3.5" /></button>
@@ -75,4 +158,28 @@
 	button { display:flex; flex-shrink:0; align-items:center; justify-content:center; height:2.5rem; padding:0 .5rem; border:1px solid transparent; border-radius:var(--radius-md); color:var(--color-accent); }
 	button:hover { background:var(--color-bg-tertiary); }
 	button:disabled { opacity:.35; }
+
+	/* Below the chat header (3.5rem) with a little air, against the right edge. The glass is
+	   the floating composer's, so the things that float over the story read as one family. */
+	.reading-pill { position:absolute; z-index:30; top:4rem; right:0; display:flex; align-items:center; gap:.375rem; padding:.3125rem .5rem .3125rem 0;
+		border:1px solid color-mix(in srgb, var(--color-border) 78%, transparent); border-right:0; border-radius:999px 0 0 999px;
+		background:color-mix(in srgb, var(--color-input-bg) 86%, transparent); -webkit-backdrop-filter:var(--backdrop-blur); backdrop-filter:var(--backdrop-blur);
+		box-shadow:var(--shadow-md); font-family:var(--font-ui); }
+	.reading-pill.is-collapsed { padding-right:.375rem; }
+	.reading-grip { align-self:stretch; display:flex; align-items:center; justify-content:center; width:1.75rem; touch-action:none; cursor:grab; }
+	.reading-grip-bar { width:.1875rem; height:1.25rem; border-radius:999px; background:var(--color-border-raised); }
+	/* Each control on a disc of its own, so it stands off the pill rather than floating as a
+	   bare glyph over the story. The discs wear the composer's glass too, a step denser than
+	   the pill under them, and play/pause the accent in the same see-through recipe. */
+	.pill-btn { width:2.5rem; height:2.5rem; padding:0; border-radius:999px; color:var(--color-text-primary);
+		border:1px solid color-mix(in srgb, var(--color-border-raised) 80%, transparent);
+		background:color-mix(in srgb, var(--color-input-bg) 72%, color-mix(in srgb, var(--color-text-primary) 10%, transparent));
+		-webkit-backdrop-filter:var(--backdrop-blur); backdrop-filter:var(--backdrop-blur); }
+	.pill-btn:hover { border-color:var(--color-border-raised); }
+	.pill-main { color:var(--color-on-accent); border-color:color-mix(in srgb, var(--color-accent) 90%, transparent);
+		background:color-mix(in srgb, var(--color-accent) 82%, transparent); }
+	.pill-main:hover { border-color:var(--color-accent); }
+	.pill-stop { width:2.25rem; height:2.25rem; color:var(--color-text-muted); }
+	.reading-pill-error { position:absolute; z-index:30; top:7.25rem; right:.5rem; max-width:16rem; margin:0; padding:.375rem .625rem; border-radius:var(--radius-md);
+		background:color-mix(in srgb, var(--color-input-bg) 92%, transparent); border:1px solid var(--color-border); font-family:var(--font-ui); font-size:.7rem; color:var(--color-text-muted); overflow-wrap:anywhere; }
 </style>
