@@ -57,12 +57,14 @@
 	--glass-border: var(--theme-glass-border);
 	--color-float-bg: var(--theme-float-bg);
 
-	/* Fixed at 30% of the original surface scale, including before settings load.
-	   Old cached --theme-radius-* values no longer affect these tokens. */
-	--radius-sm: 0.15rem;
-	--radius-md: 0.24rem;
-	--radius-lg: 0.33rem;
-	--radius-xl: 0.435rem;
+	/* The corner scale: soft corners, short of pills. sm for chips and tags, md for
+	   buttons, fields and menu rows, lg for cards, menus and panels, xl for dialogs and
+	   sheets. Fixed, including before settings load; old cached --theme-radius-* values
+	   no longer affect these tokens. */
+	--radius-sm: 0.375rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 0.75rem;
+	--radius-xl: 1rem;
 	--radius-full: 9999px;
 }
 
