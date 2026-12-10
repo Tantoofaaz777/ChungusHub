@@ -1616,6 +1616,11 @@
 	.composer-shell--compact .composer-main.is-tall > :last-child {
 		margin-left: auto;
 	}
+	/* The + now sits on the bottom strip, so its menu, anchored to the button, would open
+	   over the draft. Anchored to the whole box instead, it opens above the composer. */
+	.composer-shell--compact .composer-main.is-tall > .composer-menu-wrap {
+		position: static;
+	}
 
 	/* Borderless round tools: in one row beside the text, outlined squares would read as a
 	   second toolbar squeezed in, not as part of the box. */

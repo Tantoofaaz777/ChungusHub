@@ -331,9 +331,9 @@
 		top: calc(100% + 0.25rem);
 		right: 0;
 		width: max-content;
-		min-width: 14rem;
+		min-width: 12rem;
 		max-width: calc(100vw - 1rem);
-		padding: 0.35rem;
+		padding: 0.25rem;
 		border-radius: var(--radius-lg);
 		box-shadow: var(--shadow-md);
 		display: flex;
@@ -343,11 +343,11 @@
 	.chat-header-item {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		min-height: 2.75rem;
-		padding: 0 0.75rem;
+		gap: 0.6rem;
+		min-height: 2.35rem;
+		padding: 0 0.65rem;
 		border-radius: var(--radius-md);
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
 		color: var(--color-text-primary);
 		text-align: left;
 	}
@@ -363,7 +363,7 @@
 
 	.chat-header-sep {
 		height: 1px;
-		margin: 0.3rem 0.4rem;
+		margin: 0.2rem 0.4rem;
 		background: var(--color-border-subtle);
 	}
 </style>
