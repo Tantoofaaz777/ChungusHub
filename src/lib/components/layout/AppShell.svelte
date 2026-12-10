@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Workspace from '#lib/components/layout/Workspace.svelte';
 	import TitleBar from '#lib/components/layout/TitleBar.svelte';
-	import NavPill from '#lib/components/layout/NavPill.svelte';
+	import NavBar from '#lib/components/layout/NavBar.svelte';
 	import { inChat } from '#lib/components/layout/nav-actions.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -254,13 +254,13 @@
 
 	onMount(boot);
 
-	// The touch layout navigates with a floating pill at the bottom; the title bar is the
-	// desktop rail only. Not over an open chat, whose header carries the way back and Tools.
-	let pillShown = $derived(!viewport.desktopLayout && !inChat());
+	// The touch layout navigates with a bar docked to the bottom; the title bar is the
+	// desktop rail only. Not under an open chat, whose header carries the way back and Tools.
+	let navBarShown = $derived(!viewport.desktopLayout && !inChat());
 
 </script>
 
-<div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:touch-shell={!viewport.desktopLayout} class:pill-room={pillShown}>
+<div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:touch-shell={!viewport.desktopLayout}>
 	{#if viewport.desktopLayout}<TitleBar />{/if}
 	<ToastContainer />
 	<div class="app-body">
@@ -339,7 +339,7 @@
 		     own open flag, and there is nothing to greet anyone about while a boot state
 		     card is still on screen. -->
 		<WelcomeDialog />
-		{#if pillShown}<NavPill />{/if}
+		{#if navBarShown}<NavBar />{/if}
 	{/if}
 	</div>
 </div>
@@ -354,15 +354,11 @@
 	}
 	.app-body { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
 	.desktop-shell { flex-direction:row; }
-	/* The touch layout has no title bar to absorb the status-bar inset, and, while the pill
-	   is up, keeps room at the bottom for it: the chat-area panels read --nav-pill-room. */
+	/* The touch layout has no title bar to absorb the status-bar inset. */
 	.touch-shell {
 		padding-top: env(safe-area-inset-top, 0px);
 	}
 
-	.pill-room {
-		--nav-pill-room: calc(5.25rem + env(safe-area-inset-bottom, 0px));
-	}
 	.desktop-right { flex-direction:row-reverse; }
 
 	.app-state-wrap {

@@ -132,7 +132,7 @@
 		</ChatSetupChip>
 
 		<!-- Tools: the chat-area panels, used mid-story, so on the chat itself rather than
-		     behind the navigation pill, which the chat leaves out. -->
+		     behind the bottom bar, which the chat leaves out. -->
 		<button
 			type="button"
 			class="chat-header-btn chat-header-tools"
@@ -143,7 +143,7 @@
 			aria-haspopup="dialog"
 			aria-expanded={toolsOpen}
 		>
-			<Icon name="sliders" class="w-5 h-5" />
+			<Icon name="grid" class="w-5 h-5" />
 			{#if toolsNeedLook()}<span class="chat-header-dot" aria-hidden="true"></span>{/if}
 		</button>
 

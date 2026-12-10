@@ -189,7 +189,7 @@
 
 	// Click-away dismiss: pressing anywhere outside a panel (the empty margins or
 	// the chat itself) closes whatever is open. Clicks on a panel, or on the
-	// navigation toggles (the rail and the pill, which live outside the workspace), are left
+	// navigation toggles (the rail and the bottom bar, which live outside the workspace), are left
 	// alone.
 	function handleBackgroundMouseDown(event: MouseEvent) {
 		// A dock stays usable beside the chat until explicitly closed or replaced.
@@ -565,8 +565,6 @@
 		position: absolute;
 		inset: 0;
 		z-index: 20;
-		/* Panels end above the touch layout's floating pill (0 wherever it is not up). */
-		padding-bottom: var(--nav-pill-room, 0px);
 		display: flex;
 		justify-content: center;
 		padding: 0 1rem;

@@ -99,7 +99,7 @@
 		| 'leaf'
 		| 'flag'
 		| 'filter'
-		| 'sliders'
+		| 'sliders' | 'slidersH'
 		| 'externalLink'
 		| 'keyboard'
 		| 'arrowUpDown'
@@ -484,6 +484,14 @@
 				'M12 4v2m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v10',
 				'M6 4v8m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v4',
 				'M18 4v10m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v2'
+			]
+		},
+		// Preset: the same three sliders lying down.
+		slidersH: {
+			paths: [
+				'M4 12h2m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h10',
+				'M4 6h8m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h4',
+				'M4 18h10m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h2'
 			]
 		},
 		externalLink: {

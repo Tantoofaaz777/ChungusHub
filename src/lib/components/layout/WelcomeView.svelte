@@ -175,7 +175,7 @@
 	<div class="welcome-inner">
 		<div class="welcome-top">
 			{#if !viewport.desktopLayout}
-				<!-- The touch layout's Chats tab: a plain title, since the pill already
+				<!-- The touch layout's Chats tab: a plain title, since the bottom bar already
 				     says where you are and the logo hero costs a screen's worth of height. -->
 				<header class="hero hero-plain">
 					<h1 class="brand brand-plain">Chats</h1>

@@ -22,17 +22,17 @@
 
 	const handleGoHome = goHome;
 
-	// The desktop rail (the touch layout navigates with NavPill and the chat header instead).
+	// The desktop rail (the touch layout navigates with NavBar and the chat header instead).
 	// The tools at the top each open a chat-area overlay; Home, Library and Settings sit at
 	// the bottom. Chats is reached from the composer's Chat actions menu.
 	type NavItem = {
 		overlay: OverlayType;
-		icon: 'sliders' | 'brain' | 'threads';
+		icon: 'slidersH' | 'brain' | 'threads';
 		title: string;
 	};
 
 	const NAV: NavItem[] = [
-		{ overlay: 'presetControls', icon: 'sliders', title: 'Preset Controls' },
+		{ overlay: 'presetControls', icon: 'slidersH', title: 'Preset Controls' },
 		{ overlay: 'memory', icon: 'brain', title: 'Memory' },
 		{ overlay: 'threads', icon: 'threads', title: 'Threads' }
 	];

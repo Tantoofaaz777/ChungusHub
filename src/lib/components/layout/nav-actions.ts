@@ -1,6 +1,6 @@
 /**
  * The shell's navigation acts, shared by the desktop rail (TitleBar), the touch layout's
- * navigation pill (NavPill) and the chat header, so the two cannot drift apart on what
+ * navigation bar (NavBar) and the chat header, so the two cannot drift apart on what
  * "Home" or "close everything" does.
  */
 import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
@@ -49,11 +49,11 @@ export async function goHome(): Promise<void> {
 	}
 }
 
-export type Tool = { overlay: OverlayType; icon: 'sliders' | 'brain' | 'threads'; label: string; hint: string };
+export type Tool = { overlay: OverlayType; icon: 'slidersH' | 'brain' | 'threads'; label: string; hint: string };
 
 /** The chat-area panels behind Tools in the touch layout (Prompt Debug follows them). */
 export const TOOLS: Tool[] = [
-	{ overlay: 'presetControls', icon: 'sliders', label: 'Preset Controls', hint: "The preset's own options" },
+	{ overlay: 'presetControls', icon: 'slidersH', label: 'Preset Controls', hint: "The preset's own options" },
 	{ overlay: 'memory', icon: 'brain', label: 'Memory', hint: 'What the story keeps' },
 	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
 ];
@@ -63,16 +63,18 @@ export function toolOpen(): boolean {
 	return uiStore.debugPanelOpen || TOOLS.some((t) => t.overlay === uiStore.activeOverlay);
 }
 
-/** What the old title bar marked on its own buttons, now one tap down: a prompt warning,
- *  or memory behind or failing. Drawn as a dot on whatever opens Tools. */
+/** What the desktop rail marks on its own buttons, one tap down in the touch layout: a
+ *  prompt warning, or memory behind or failing. Drawn as a dot on the chat header's Tools. */
 export function toolsNeedLook(): boolean {
 	const standing = memoryStore.standing;
 	return !!promptTokensStore.warning || standing.kind === 'behind' || standing.kind === 'error';
 }
 
 /** The chat is on screen with nothing but its own tools over it. The touch layout leaves
- *  the navigation pill out there: the header carries the way back and the tools, and
- *  the bottom of the screen belongs to the composer. */
+ *  the navigation bar out there: the header carries the way back and the tools, and
+ *  the bottom of the screen belongs to the composer. Preset Controls is one of the bar's
+ *  destinations, so the bar stays up under it wherever it was opened from. */
 export function inChat(): boolean {
-	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen;
+	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen &&
+		uiStore.activeOverlay !== 'presetControls';
 }
