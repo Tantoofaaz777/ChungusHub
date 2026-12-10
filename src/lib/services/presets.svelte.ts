@@ -58,7 +58,6 @@ function clonePresetBody(preset: Omit<StoredPreset, 'id' | 'items'>) {
 		controls: cloneControls(preset.controls),
 		sections: preset.sections?.map((section) => ({ ...section })),
 		bundles: preset.bundles?.map((bundle) => ({ ...bundle, values: { ...bundle.values } })),
-		meta: preset.meta ? { ...preset.meta } : undefined,
 		regexRules: cloneRules(preset.regexRules),
 		pruneEmptyBlocks: preset.pruneEmptyBlocks === true,
 		exampleSeparator: preset.exampleSeparator,
@@ -409,15 +408,6 @@ export class PresetService {
 		const preset = this.getEffective(id);
 		if (!preset) throw new Error(`Preset not found: ${id}`);
 		return serializePresetJson(preset);
-	}
-
-	/** Factory reset: wipe all presets + drafts on the server, then reload defaults. */
-	async restoreDefaults(): Promise<void> {
-		await apiSend('/api/presets/restore-defaults', 'POST', { clientId: getClientId() });
-		await this.loadAll();
-		this.activePresetId = null;
-		await this.ensureActivePreset();
-		this.contentVersion++;
 	}
 
 	private generateUniqueId(name: string): string {

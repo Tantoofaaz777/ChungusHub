@@ -220,22 +220,6 @@
 		});
 	}
 
-	async function restoreDefaults(): Promise<void> {
-		const n = allPresets.length;
-		const ok = await askConfirm({
-			title: 'Restore default presets',
-			message: `This permanently deletes all ${n} preset${n === 1 ? '' : 's'} and every unsaved preset draft, then restores the factory defaults.`,
-			confirmLabel: 'Restore all defaults',
-			variant: 'danger',
-			destructive: true,
-			holdMs: holdMsForBlast(n)
-		});
-		if (!ok) return;
-		await run('restore the default presets', async () => {
-			await presetService.restoreDefaults();
-			toastStore.success('Default presets restored');
-		});
-	}
 </script>
 
 <input
@@ -340,10 +324,6 @@
 		<button type="button" role="menuitem" class="brw-menu-item pm-danger" onclick={() => closeAnd(deletePreset)}>
 			<Icon name="trash" class="w-4 h-4" strokeWidth={1.5} />
 			<span>Delete preset</span>
-		</button>
-		<button type="button" role="menuitem" class="brw-menu-item pm-danger" onclick={() => closeAnd(restoreDefaults)}>
-			<Icon name="refresh" class="w-4 h-4" strokeWidth={1.5} />
-			<span>Restore defaults</span>
 		</button>
 	</BrowsePopover>
 </div>

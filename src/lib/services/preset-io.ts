@@ -5,7 +5,6 @@ import type {
 	PromptItem,
 	PromptPreset,
 	PromptPresetBundle,
-	PromptPresetMeta,
 	PromptRole,
 	PromptSection
 } from '#lib/types/database.ts';
@@ -21,7 +20,6 @@ export interface ImportedPreset {
 	controls: PromptControl[];
 	sections?: PromptSection[];
 	bundles?: PromptPresetBundle[];
-	meta?: PromptPresetMeta;
 	regexRules?: RegexRule[];
 	pruneEmptyBlocks: boolean;
 	exampleSeparator?: string;
@@ -134,7 +132,6 @@ export function parsePresetJson(text: string): ImportedPreset {
 		controls,
 		sections: parseSections(raw.sections),
 		bundles: parseBundles(raw.bundles),
-		meta: parseMeta(raw.meta),
 		regexRules: normalizeCarriedRules(raw.regexRules),
 		pruneEmptyBlocks: raw.pruneEmptyBlocks === true,
 		exampleSeparator: asOverride(raw.exampleSeparator, DEFAULT_EXAMPLE_SEPARATOR),
@@ -180,18 +177,6 @@ function parseBundles(raw: unknown): PromptPresetBundle[] | undefined {
 	return bundles.length > 0 ? bundles : undefined;
 }
 
-function parseMeta(raw: unknown): PromptPresetMeta | undefined {
-	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-	const source = raw as Record<string, unknown>;
-	const meta: PromptPresetMeta = {
-		author: optionalString(source.author),
-		version: optionalString(source.version),
-		description: optionalString(source.description),
-		writtenFor: optionalString(source.writtenFor)
-	};
-	return Object.values(meta).some((value) => value !== undefined) ? meta : undefined;
-}
-
 /**
  * A field the export always materializes comes back as an override only when it actually
  * deviates. Storing the shipped default verbatim would freeze this install's copy of it into
@@ -219,10 +204,8 @@ export function serializePresetJson(preset: PromptPreset): string {
 
 /** The interchange document itself: what a `.json` export holds. */
 export function presetDocument(preset: PromptPreset): Record<string, unknown> {
-	const meta = preset.meta ?? {};
 	return {
 		name: preset.name,
-		meta: Object.values(meta).some((value) => value !== undefined) ? meta : undefined,
 		items: preset.items.map(promptItemBody),
 		controls: (preset.controls ?? []).map((control) => ({
 			...control,

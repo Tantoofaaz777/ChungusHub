@@ -51,7 +51,6 @@
 	import { promptItemDepth, supportsPromptDepth, validPromptDepth } from '#lib/utils/prompt-placement.ts';
 	import ControlEditor from './ControlEditor.svelte';
 	import SectionEditor from './SectionEditor.svelte';
-	import PresetIdentityEditor from './PresetIdentityEditor.svelte';
 	import BundleListEditor from './BundleListEditor.svelte';
 	import CarriedRegexEditor from './CarriedRegexEditor.svelte';
 	import { isSectionIcon } from '#lib/config/section-icons.ts';
@@ -62,7 +61,6 @@
 		PromptRole,
 		PromptControl,
 		PromptPresetBundle,
-		PromptPresetMeta,
 		PromptSection
 	} from '#lib/types/database.ts';
 	import type { RegexRule } from '#lib/utils/regex-rules.ts';
@@ -383,15 +381,9 @@
 		await persistDraft();
 	}
 
-	// ===== The preset's byline, sections, setups and carried rules =====
+	// ===== The preset's sections, setups and carried rules =====
 	// Each is a plain slice of the working copy, written the same way everything else here
 	// is: mutate the copy, then persistDraft.
-
-	async function setMeta(meta: PromptPresetMeta | undefined): Promise<void> {
-		if (!currentPreset) return;
-		currentPreset.meta = meta;
-		await persistDraft();
-	}
 
 	async function setSections(sections: PromptSection[]): Promise<void> {
 		if (!currentPreset) return;
@@ -1033,17 +1025,6 @@
 				{/if}
 			</div>
 			<CarriedRegexEditor rules={currentPreset.regexRules ?? []} onChange={setCarriedRules} {lastReply} />
-		</section>
-	{/if}
-
-	<!-- The byline. Below the machinery because it is written once and rarely revisited. -->
-	{#if currentPreset}
-		<section class="pb-sec">
-			<div class="pb-sec-head">
-				<span class="pb-sec-title">Preset identity</span>
-				<InfoTip text="What a reader meets before they touch a single control." />
-			</div>
-			<PresetIdentityEditor meta={currentPreset.meta} onChange={setMeta} />
 		</section>
 	{/if}
 

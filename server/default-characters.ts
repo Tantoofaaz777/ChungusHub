@@ -1,18 +1,17 @@
 /**
  * The example characters the app ships, seeded into the library ONCE.
  *
- * `defaults/characters/` is read as a folder, the same way `defaults/presets/` is: `<id>.json`
- * is a character and `<id>.<image>` beside it is the portrait. Dropping that set in is
- * the whole act of shipping a character, so there is no list to keep in step with the files.
+ * `defaults/characters/` is read as a folder: `<id>.json` is a character and `<id>.<image>`
+ * beside it is the portrait. Dropping that set in is the whole act of shipping a character,
+ * so there is no list to keep in step with the files.
  *
- * **What is different here is what happens after a delete.** A preset the user removes comes
- * back on the next boot, because the app must always have something to generate with. A
- * character is somebody's library, so once it is gone it stays gone: the ids already seeded are
+ * **What matters here is what happens after a delete.** A character is somebody's library,
+ * so once it is gone it stays gone: the ids already seeded are
  * kept in the `seededDefaultCharacters` setting and that ledger is never cleared. It holds ids
  * rather than a single "done" flag so a character added to a later build still reaches an
  * install that already exists, without resurrecting the one its owner threw away.
  *
- * An empty or missing folder is fine, unlike the preset one: a build that ships no example
+ * An empty or missing folder is fine: a build that ships no example
  * character is a build without one, not a broken install.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

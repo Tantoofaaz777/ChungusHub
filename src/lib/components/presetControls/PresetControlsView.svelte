@@ -2,10 +2,9 @@
   Preset Controls: the reader-facing half of the preset system. The Prompt Builder authors
   the form; this page fills it in.
 
-  The page opens with the preset's own face (name, byline, and the paragraph its
-  author wrote) because a preset is somebody's work and arriving at a bare list of eleven
-  switches tells you nothing about whose or what for. Below that: the baseline picker (the
-  author's setups plus their defaults, exactly one lit), then their sections in their order,
+  The preset's name sits in the switcher at the top, so the page goes straight to the
+  baseline picker (the author's setups plus their defaults, exactly one lit), then their
+  sections in their order,
   each with its heading note and its own fold. Everything on this page is the author
   speaking except the values and the chosen baseline, which are the reader's.
 
@@ -44,7 +43,6 @@
 	// This preset's values, which is the only set this page may read or write: another
 	// preset's knobs are not this page's business even where they share a macro name.
 	let values = $derived(presetControlsStore.valuesFor(activePreset?.id ?? null));
-	let meta = $derived(activePreset?.meta);
 
 	/**
 	 * Controls grouped into the author's declared sections, in the author's order. A group a
@@ -185,28 +183,6 @@
 		if (id === seededFor) return;
 		seededFor = id;
 		openSections = new Set(sections.filter((s) => !s.collapsed).map((s) => s.id));
-		descriptionExpanded = false;
-	});
-
-	// The description opens clamped to a few lines (the line counts live in the CSS, one
-	// per container step) and unfolds on request: a preset whose author
-	// wrote three paragraphs should not push its controls off the screen on arrival.
-	let descriptionEl = $state<HTMLParagraphElement | null>(null);
-	let descriptionOverflows = $state(false);
-	let descriptionExpanded = $state(false);
-
-	$effect(() => {
-		meta?.description; // re-measure when the text itself changes
-		const el = descriptionEl;
-		// Only ever measured while clamped: expanded, the box fits by definition, and
-		// re-reading it there would hide the control that got the reader out of the fold.
-		if (!el || descriptionExpanded) return;
-		const measure = () => (descriptionOverflows = el.scrollHeight - el.clientHeight > 1);
-		measure();
-		// Width decides how many lines the text takes, so a resized panel re-measures.
-		const observer = new ResizeObserver(measure);
-		observer.observe(el);
-		return () => observer.disconnect();
 	});
 
 	function toggleSection(id: string): void {
@@ -472,43 +448,6 @@
 						using={storyPreset.name}
 						instead={activePreset.name}
 					/>
-				{/if}
-
-				<!-- The preset's own face. Shown whenever it has one; a preset that says
-				     nothing about itself skips straight to its controls. -->
-				{#if meta?.author || meta?.version || meta?.description || meta?.writtenFor}
-					<!-- Everything the preset says about itself in one column: title line,
-					     then the author's paragraph, then the one-liner. -->
-					<section class="pcv-identity">
-						<div class="pcv-identity-text">
-							<h3 class="pcv-name">
-								{activePreset.name}{#if meta?.version}<span class="pcv-version">v{meta.version}</span>{/if}{#if meta?.author}<span class="pcv-author">by {meta.author}</span>{/if}
-							</h3>
-							{#if meta?.description}
-								<p
-									class="pcv-description"
-									class:is-open={descriptionExpanded}
-									bind:this={descriptionEl}
-								>{meta.description}</p>
-								{#if descriptionOverflows}
-									<button
-										type="button"
-										class="pcv-more"
-										aria-expanded={descriptionExpanded}
-										onclick={() => (descriptionExpanded = !descriptionExpanded)}
-									>
-										{descriptionExpanded ? 'Show less' : 'Read more'}
-									</button>
-								{/if}
-							{/if}
-							{#if meta?.writtenFor}
-								<p class="pcv-written-for">
-									<Icon name="info" class="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
-									<span>{meta.writtenFor}</span>
-								</p>
-							{/if}
-						</div>
-					</section>
 				{/if}
 
 				<!-- Above the controls, not among them: this is something the preset does to
@@ -793,125 +732,6 @@
 	@container pcv (min-width: 960px) {
 		.pcv-sheet {
 			padding: 2.25rem 2.75rem 3.5rem;
-		}
-	}
-
-	/* ---- The preset's face ---- */
-	.pcv-identity {
-		display: flex;
-		min-width: 0;
-	}
-
-	.pcv-identity-text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	/* Name, version and byline are one title line: they are all answers to "what am I
-	   holding", so they read as a run rather than three stacked labels. */
-	.pcv-name {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: 1.25rem;
-		font-weight: 700;
-		line-height: 1.25;
-		color: var(--color-text-primary);
-		text-wrap: balance;
-	}
-
-	.pcv-version,
-	.pcv-author {
-		margin-left: 0.55rem;
-		font-size: 0.74rem;
-		font-weight: 500;
-		white-space: nowrap;
-		color: var(--color-text-muted);
-	}
-
-	.pcv-version {
-		font-variant-numeric: tabular-nums;
-	}
-
-	/* Clamped, so the page opens on the controls rather than on somebody's three
-	   paragraphs. The line count grows with each container step. */
-	.pcv-description {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: 0.85rem;
-		line-height: 1.6;
-		white-space: pre-line;
-		color: var(--color-text-secondary);
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
-		overflow: hidden;
-	}
-
-	.pcv-description.is-open {
-		display: block;
-		overflow: visible;
-	}
-
-	.pcv-more {
-		align-self: flex-start;
-		margin-top: -0.15rem;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		font-family: var(--font-ui);
-		font-size: 0.74rem;
-		font-weight: 600;
-		color: var(--color-text-muted);
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
-		transition: color 140ms ease;
-	}
-
-	.pcv-more:hover {
-		color: var(--color-accent);
-	}
-
-	.pcv-written-for {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.4rem;
-		margin: 0.1rem 0 0;
-		padding: 0.5rem 0.7rem;
-		border-radius: var(--radius-md);
-		background: color-mix(in srgb, var(--color-bg-secondary) 70%, transparent);
-		font-family: var(--font-ui);
-		font-size: 0.74rem;
-		line-height: 1.45;
-		color: var(--color-text-muted);
-	}
-
-	/* Wider panels get a larger title and a longer description fold. */
-	@container pcv (min-width: 640px) {
-		.pcv-name {
-			font-size: 1.5rem;
-		}
-
-		.pcv-version,
-		.pcv-author {
-			font-size: 0.78rem;
-		}
-
-		.pcv-description {
-			font-size: 0.9rem;
-			-webkit-line-clamp: 5;
-			line-clamp: 5;
-		}
-	}
-
-	@container pcv (min-width: 960px) {
-		.pcv-description {
-			-webkit-line-clamp: 6;
-			line-clamp: 6;
 		}
 	}
 

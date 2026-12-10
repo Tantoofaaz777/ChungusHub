@@ -82,7 +82,6 @@ if (process.platform === 'darwin') {
 
 // 3. Everything the server reads from disk at runtime.
 cpSync(join(root, 'build'), join(out, 'build'), { recursive: true });
-cpSync(join(root, 'defaults', 'presets'), join(out, 'defaults', 'presets'), { recursive: true });
 cpSync(join(root, 'defaults', 'characters'), join(out, 'defaults', 'characters'), { recursive: true });
 
 // 4. A short note for people who open the zip. It has to be right about where the

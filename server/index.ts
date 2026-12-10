@@ -57,7 +57,6 @@ import {
 	listPresets,
 	listStoredImages,
 	resolveImageFile,
-	restoreDefaults,
 	saveDraft,
 	saveImage,
 	savePreset,
@@ -966,12 +965,6 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 	// ----- Presets -----
 	if (path === '/api/presets' && req.method === 'GET') {
 		return json({ presets: listPresets(), drafts: listDrafts() });
-	}
-	if (path === '/api/presets/restore-defaults' && req.method === 'POST') {
-		const { clientId } = (await req.json().catch(() => ({}))) as { clientId?: string };
-		restoreDefaults();
-		broadcastSync('presets', clientId ?? null);
-		return json({ ok: true });
 	}
 	if (path.startsWith('/api/presets/') && path.endsWith('/draft') && req.method === 'PUT') {
 		const id = decodeURIComponent(path.slice('/api/presets/'.length, -'/draft'.length));

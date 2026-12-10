@@ -19,7 +19,6 @@ import { basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { BackgroundEntry } from '../shared/backgrounds';
 import {
-	DEFAULT_PRESETS_DIR,
 	IMAGES_ROOT,
 	IMAGE_CATEGORIES,
 	PRESETS_DIR,
@@ -331,7 +330,6 @@ export interface PresetFileData {
 	controls?: unknown[];
 	sections?: unknown[];
 	bundles?: unknown[];
-	meta?: unknown;
 	regexRules?: unknown[];
 	pruneEmptyBlocks?: boolean;
 	exampleSeparator?: string;
@@ -344,14 +342,6 @@ function optionalArray(value: unknown): unknown[] | undefined {
 
 function optionalString(value: unknown): string | undefined {
 	return typeof value === 'string' ? value : undefined;
-}
-
-/** Presets once carried a cover picture (`meta.cover`). Covers are gone, so a stale path
- *  is dropped here and the next save writes the file without it. */
-function presetMeta(value: unknown): Record<string, unknown> | undefined {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-	const { cover: _cover, ...meta } = value as Record<string, unknown>;
-	return Object.keys(meta).length ? meta : undefined;
 }
 
 /**
@@ -371,29 +361,11 @@ function presetFileShape(data: Record<string, unknown>): Omit<PresetFileData, 'n
 		controls: optionalArray(data.controls) ?? [],
 		sections: optionalArray(data.sections),
 		bundles: optionalArray(data.bundles),
-		meta: presetMeta(data.meta),
 		regexRules: optionalArray(data.regexRules),
 		pruneEmptyBlocks: data.pruneEmptyBlocks === true,
 		exampleSeparator: optionalString(data.exampleSeparator),
 		continuePrompt: optionalString(data.continuePrompt)
 	};
-}
-
-/**
- * Every bundled default, discovered from the folder rather than declared in a list:
- * `defaults/presets/<id>.json` is a preset. Dropping the file into the folder is the whole
- * act of shipping one, so there is no second place to keep in step.
- *
- * An empty folder throws. A build that seeds no preset puts a first-run user in front of
- * a workspace with nothing to generate with, which is a broken build, not a valid state.
- */
-function bundledDefaults(): string[] {
-	const names = existsSync(DEFAULT_PRESETS_DIR) ? readdirSync(DEFAULT_PRESETS_DIR).sort() : [];
-	const defaults = names.filter((name) => name.endsWith('.json')).map((name) => name.replace(/\.json$/, ''));
-	if (defaults.length === 0) {
-		throw new Error(`No bundled default presets in ${DEFAULT_PRESETS_DIR}`);
-	}
-	return defaults;
 }
 
 /**
@@ -417,24 +389,33 @@ export function seedBundledImage(sourcePath: string, category: ImageCategory): s
 	return `images/${category}/${filename}`;
 }
 
-export function ensureDefaultPresets(): void {
-	mkdirSync(PRESETS_DIR, { recursive: true });
-	for (const id of bundledDefaults()) {
-		const dest = join(PRESETS_DIR, `${id}.json`);
-		if (existsSync(dest)) continue;
-		const src = join(DEFAULT_PRESETS_DIR, `${id}.json`);
-		writeFileSync(dest, JSON.stringify(presetFileShape(JSON.parse(readFileSync(src, 'utf8'))), null, 2));
+/**
+ * Presets once carried an identity block (`meta`: author, version, description, the
+ * "written against" note and a cover picture). It was retired. `presetFileShape` already
+ * leaves it out of everything it reads, so this only takes it out of the files themselves,
+ * committed and draft alike, and deletes the covers' folder, which is no longer an image
+ * category and so cannot be named or served. Runs at every boot, which also catches what a
+ * restored backup brings back. A file that does not parse is left alone: the preset list
+ * reports it, and a sweep is not the place to rewrite it.
+ */
+export function retirePresetIdentity(): void {
+	const covers = join(IMAGES_ROOT, 'presets');
+	if (existsSync(covers) && !lstatSync(covers).isSymbolicLink()) rmSync(covers, { recursive: true, force: true });
+	for (const dir of [PRESETS_DIR, TEMP_PRESETS_DIR]) {
+		if (!existsSync(dir)) continue;
+		for (const name of readdirSync(dir)) {
+			if (!name.endsWith('.json')) continue;
+			const path = join(dir, name);
+			let data: unknown;
+			try { data = JSON.parse(readFileSync(path, 'utf8')); } catch { continue; }
+			if (!data || typeof data !== 'object' || Array.isArray(data) || !('meta' in data)) continue;
+			const { meta: _meta, ...rest } = data as Record<string, unknown>;
+			writeFileSync(path, JSON.stringify(rest, null, 2));
+		}
 	}
 }
 
-/** Preset covers were retired. Their folder is no longer an image category, so nothing can
- *  name or serve what is left in it: delete it whole. */
-export function removeRetiredPresetCovers(): void {
-	const dir = join(IMAGES_ROOT, 'presets');
-	if (existsSync(dir) && !lstatSync(dir).isSymbolicLink()) rmSync(dir, { recursive: true, force: true });
-}
-
-// Keep underscores: bundled default ids (e.g. "standard_chungus") use them. Stripping
+// Keep underscores: preset ids (e.g. "standard_chungus") can carry them. Stripping
 // them rewrote files under a different id, spawning duplicates.
 const PRESET_ID_RE = /[^a-z0-9_-]/gi;
 
@@ -497,15 +478,4 @@ export function saveDraft(
 
 export function deleteDraft(id: string): void {
 	removePresetFile(TEMP_PRESETS_DIR, id);
-}
-
-// Factory reset: wipe every preset and draft, then re-seed the bundled defaults.
-export function restoreDefaults(): void {
-	for (const dir of [PRESETS_DIR, TEMP_PRESETS_DIR]) {
-		mkdirSync(dir, { recursive: true });
-		for (const name of readdirSync(dir)) {
-			if (name.endsWith('.json')) rmSync(join(dir, name));
-		}
-	}
-	ensureDefaultPresets();
 }

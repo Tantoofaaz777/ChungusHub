@@ -371,16 +371,16 @@ describe('pruning never touches structural items', () => {
 	});
 });
 
-// ===== End-to-end: the shipped Standard Chungus preset =====
+// ===== End-to-end: a full preset (Standard Chungus, kept as a test fixture) =====
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 describe('Standard Chungus end-to-end', () => {
 	const stored = JSON.parse(
-		readFileSync(join(import.meta.dir, '../../../defaults/presets/standard_chungus.json'), 'utf8')
+		readFileSync(join(import.meta.dir, 'fixtures/standard-chungus.preset.json'), 'utf8')
 	);
-	// The flag rides in from the shipped file, proving the preset actually opts in.
+	// The flag rides in from the fixture file, proving the preset actually opts in.
 	const CHUNGUS = {
 		id: 'standard_chungus',
 		name: stored.name,

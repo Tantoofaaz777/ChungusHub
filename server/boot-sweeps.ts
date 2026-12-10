@@ -7,7 +7,7 @@
  */
 import { serverDb } from './db';
 import * as promptLog from './promptLog';
-import { ensureDefaultPresets, removeRetiredPresetCovers } from './files';
+import { retirePresetIdentity } from './files';
 import { ensureDefaultCharacters } from './default-characters';
 
 export function runBootSweeps(): void {
@@ -21,11 +21,11 @@ export function runBootSweeps(): void {
 	// Reap chat-image uploads that never got a referencing row (abandoned composers):
 	// nothing else can ever reach them. Age-guarded inside.
 	serverDb.sweepAbandonedChatImages();
-	// Preset covers were retired; a restored snapshot can bring their folder back.
-	removeRetiredPresetCovers();
-	// Also reseeds after a restore: a snapshot can predate a preset this build ships.
-	ensureDefaultPresets();
-	// The example characters, which are the opposite: seeded once per id and never again, so a
-	// deleted one stays deleted (server/default-characters.ts).
+	// The preset identity block (and its covers) was retired; a restored snapshot can
+	// bring either back.
+	retirePresetIdentity();
+	// The example characters: seeded once per id and never again, so a deleted one stays
+	// deleted (server/default-characters.ts). No preset ships with the app: with none on
+	// disk the client creates an empty one.
 	ensureDefaultCharacters();
 }

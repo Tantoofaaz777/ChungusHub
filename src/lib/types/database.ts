@@ -193,18 +193,6 @@ export interface PromptPresetBundle {
 	values: Record<string, unknown>;
 }
 
-/** Everything a preset says about itself: the byline a reader sees before any control. */
-export interface PromptPresetMeta {
-	author?: string;
-	/** The author's own version string; free-form, never parsed. */
-	version?: string;
-	/** The paragraph that opens the Preset Controls page. */
-	description?: string;
-	/** One honest line about what the preset was tuned on ("Written against Claude Opus
-	 *  at 1.0 temperature"), so a reader knows what they are deviating from. */
-	writtenFor?: string;
-}
-
 export interface PromptPreset {
 	id: string;
 	name: string;
@@ -215,8 +203,6 @@ export interface PromptPreset {
 	sections?: PromptSection[];
 	/** One-click value sets the author vouches for. */
 	bundles?: PromptPresetBundle[];
-	/** The preset's byline. */
-	meta?: PromptPresetMeta;
 	/** Find & replace the preset carries itself, so the output looks the way the author
 	 *  designed it the moment it is imported. They apply on top of the user's own rules
 	 *  while this preset is active and withdraw with it; the user can mute one but never

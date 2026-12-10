@@ -294,9 +294,6 @@ export const SECURITY_PATH = join(DATA_DIR, 'security.json');
 // The built SvelteKit PWA (vite build output).
 export const CLIENT_DIR = resolve(join(BASE_DIR, 'build'));
 
-// Bundled default presets shipped with the repo (seeds data/presets on first run).
-export const DEFAULT_PRESETS_DIR = resolve(join(BASE_DIR, 'defaults', 'presets'));
-
 // Bundled example characters shipped with the repo: `<id>.json` plus the pictures under the
 // same name (`<id>.<image>` portrait). Seeded into the library ONCE,
 // tracked by id, so a character the user deletes is gone for good.

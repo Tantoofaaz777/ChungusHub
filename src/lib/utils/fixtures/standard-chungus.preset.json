@@ -1,11 +1,5 @@
 {
   "name": "Standard Chungus",
-  "meta": {
-    "author": "Patcireamo",
-    "version": "1.0",
-    "description": "The preset ChungusHub ships with. It is here to get you playing right away, and to serve as a reference for anyone writing their own. A narrator plays the whole world while you play one person inside it.",
-    "writtenFor": "Written to hold up on any model with a reasonable context window rather than tuned to one. If replies start drifting, reach for Prose style and Reply length before anything else."
-  },
   "pruneEmptyBlocks": true,
   "sections": [
     {
