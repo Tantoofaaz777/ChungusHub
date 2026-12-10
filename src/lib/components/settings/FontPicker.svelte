@@ -86,7 +86,7 @@
 	.importer { display: grid; gap: 0.45rem; }
 	.font-label { font-size: 0.75rem; color: var(--color-text-secondary); }
 	.entry input { min-width: 0; flex: 1; width: 100%; padding: 0.6rem; font-size: 0.8rem; }
-	.icon-button { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-border); border-radius: 0.4rem; color: var(--color-text-secondary); }
+	.icon-button { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-text-secondary); }
 	.icon-button:hover { color: var(--color-accent); background: var(--color-bg-elevated); }
 	.add { color: var(--color-accent); }
 	.icon-button:disabled { opacity: 0.45; cursor: default; }

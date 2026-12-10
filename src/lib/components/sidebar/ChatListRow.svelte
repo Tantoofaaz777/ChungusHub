@@ -278,7 +278,7 @@
 		width: 1rem;
 		height: 1rem;
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-xs);
 		color: var(--color-on-accent);
 		transition: background-color 120ms ease, border-color 120ms ease;
 	}

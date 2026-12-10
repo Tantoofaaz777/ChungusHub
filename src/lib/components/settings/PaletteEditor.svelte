@@ -374,7 +374,7 @@
 		width: 1.15rem;
 		height: 1.15rem;
 		flex-shrink: 0;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-xs);
 		border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
 	}
 

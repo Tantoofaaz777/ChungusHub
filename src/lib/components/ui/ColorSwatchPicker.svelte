@@ -156,7 +156,7 @@
 		flex-shrink: 0;
 		width: 0.82rem;
 		height: 0.82rem;
-		border-radius: 3px;
+		border-radius: var(--radius-xs);
 		/* The chip may be handed `currentColor` by a source that means "whatever the
 		   prose is", so it carries that color itself rather than inheriting the button's
 		   muted one, which would paint the wrong answer with no error anywhere. */

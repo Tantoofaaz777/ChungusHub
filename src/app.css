@@ -59,8 +59,9 @@
 
 	/* The corner scale: soft corners, short of pills. sm for chips and tags, md for
 	   buttons, fields and menu rows, lg for cards, menus and panels, xl for dialogs and
-	   sheets. Fixed, including before settings load; old cached --theme-radius-* values
+	   sheets; xs below them for what is barely bigger than a letter. Fixed, including before settings load; old cached --theme-radius-* values
 	   no longer affect these tokens. */
+	--radius-xs: 0.25rem; /* the tiny tier: check boxes, swatches, inline code */
 	--radius-sm: 0.375rem;
 	--radius-md: 0.5rem;
 	--radius-lg: 0.75rem;
@@ -1018,7 +1019,7 @@
 		font-size: 0.82em;
 		background-color: color-mix(in srgb, var(--color-bg-tertiary) 82%, transparent);
 		padding: 0.15em 0.38em;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-xs);
 		border: 1px solid var(--color-border-subtle);
 	}
 
@@ -1588,7 +1589,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		border-radius: 3px;
+		border-radius: var(--radius-xs);
 		border: 1px solid var(--color-border);
 		color: transparent;
 		transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;

@@ -600,7 +600,7 @@
 		align-items: center;
 		gap: 0.4rem;
 		padding: 0.35rem 0.5rem;
-		border-radius: 8px;
+		border-radius: var(--radius-md);
 		border: 1px solid var(--theme-border-raised);
 		background: var(--theme-input-bg);
 		cursor: pointer;

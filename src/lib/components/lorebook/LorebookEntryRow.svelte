@@ -1104,7 +1104,7 @@
 		justify-content: center;
 		width: 1rem;
 		height: 1rem;
-		border-radius: 4px;
+		border-radius: var(--radius-xs);
 		border: 1px solid var(--color-border);
 		color: transparent;
 		transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;

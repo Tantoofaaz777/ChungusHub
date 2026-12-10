@@ -702,7 +702,7 @@
 		width: 3.7rem;
 		height: 3.7rem;
 		margin: 0 auto 0.75rem;
-		border-radius: 1rem;
+		border-radius: var(--radius-xl);
 		display: grid;
 		place-items: center;
 		background: color-mix(in srgb, var(--color-accent) 12%, transparent);
