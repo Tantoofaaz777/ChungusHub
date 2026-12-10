@@ -65,6 +65,10 @@
 		padding: 0;
 		border-top: 1px solid var(--color-border);
 		background: var(--color-bg-secondary);
+		/* Nothing here scrolls, so a thumb that slides on its way down is not the start of
+		   one: measured on the phone, a few pixels of drift had the browser cancel the press
+		   as a pan. A drift past its tap slop is the tap rescue's (services/tap-rescue). */
+		touch-action: none;
 	}
 
 	/* One column wide, sliding by whole columns; the capsule itself is drawn centred in it,

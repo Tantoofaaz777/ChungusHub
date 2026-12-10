@@ -215,6 +215,9 @@
 	.chat-header {
 		position: relative;
 		z-index: 20;
+		/* Nothing in the header scrolls: a press that drifts on it is a press, not a pan the
+		   browser cancels it for (seen on the phone, on the Chat Setup title). */
+		touch-action: none;
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
