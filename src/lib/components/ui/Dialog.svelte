@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
 	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
@@ -139,6 +140,12 @@
 	const focusableSelector =
 		'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), audio[controls], video[controls], summary';
 
+	const TEXTLESS_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'color', 'file', 'submit', 'reset', 'image']);
+	function isTextEntry(el: HTMLElement): boolean {
+		if (el instanceof HTMLTextAreaElement || el.isContentEditable) return true;
+		return el instanceof HTMLInputElement && !TEXTLESS_INPUTS.has(el.type);
+	}
+
 	function getFocusableElements(): HTMLElement[] {
 		if (!dialogEl) return [];
 		return Array.from(dialogEl.querySelectorAll<HTMLElement>(focusableSelector)).filter(
@@ -185,7 +192,15 @@
 				// preventScroll: the panel may still be on its way in (a sheet rising from below
 				// the edge), and focus would scroll its containers to chase it there.
 				if (preferred && focusable.includes(preferred)) preferred.focus({ preventScroll: true });
-				else (bodyFirst ?? focusable[0] ?? dialogEl)?.focus({ preventScroll: true });
+				else {
+					// On a touch screen, focusing a text field raises the keyboard over half the
+					// dialog, and a dialog opened to look (Author's notes, Steering) is not one
+					// opened to type. So the generic first pick passes over text fields there; a
+					// dialog whose whole point is typing (a rename) names its field with
+					// data-dialog-initial-focus and still gets it.
+					const pick = (el: HTMLElement | undefined) => (el && !viewport.desktopLayout && isTextEntry(el) ? undefined : el);
+					(pick(bodyFirst) ?? pick(focusable[0]) ?? dialogEl)?.focus({ preventScroll: true });
+				}
 			});
 		});
 		return () => {
@@ -353,6 +368,13 @@
 	/* Never taller than the room the scrim leaves it, and without the gap a content-sized
 	   dialog keeps under itself: a filling panel that overshoots by a few pixels hands the
 	   backdrop a scrollbar of its own, which is a second scroller over one surface. */
+	/* The panel itself takes focus only as the parking spot when nothing in it should (a sheet
+	   with no X, on a touch screen, where its text fields are passed over). Chrome counts that
+	   programmatic focus as visible, which would ring the whole sheet in accent. */
+	.dialog-panel:focus-visible {
+		outline: none;
+	}
+
 	.dialog-panel--fill {
 		height: min(var(--dialog-max-h), calc(100dvh - 2 * var(--dialog-inset)));
 		margin-bottom: 0;

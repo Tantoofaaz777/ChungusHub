@@ -1265,14 +1265,18 @@
 
 {#if featurePromptsStore.steeringEnabled && chatStore.activeChatId}
 	<!-- Every dismissal route reaches closeSteering, which commits quick text and flushes
-	     pending note edits before the surface unmounts. -->
+	     pending note edits before the surface unmounts. On a touch screen it rises from the
+	     composer it was opened from, like Tools and Chat Setup, wearing their centred title with no X: the grip and the
+	     backdrop close it. -->
 	<Dialog
 		open={steeringOpen}
 		onClose={closeSteering}
 		title="Steering"
-		titleAlign="left"
+		titleAlign={compact ? 'center' : 'left'}
+		titleDivider={!compact}
+		hideClose={compact}
 		size="sm"
-		placement="center"
+		placement={compact ? 'sheet' : 'center'}
 		bare
 	>
 		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />

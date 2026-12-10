@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -117,7 +118,14 @@
 	});
 </script>
 
-<Dialog open={true} onClose={close} title="Author's notes" titleAlign="left" size="lg" placement="center" bare>
+<!-- On a touch screen, a tall sheet: notes are written at length, and a centred box with the
+     keyboard up is squeezed into what is left between them. `fill` keeps the sheet one height
+     whatever the notes hold, so it does not jump as sections open; only its grip drags it.
+     Like the other sheets: centred title, no X, closed by the grip or the backdrop. -->
+<Dialog open={true} onClose={close} title="Author's notes" size="lg"
+	titleAlign={viewport.desktopLayout ? 'left' : 'center'} titleDivider={viewport.desktopLayout}
+	hideClose={!viewport.desktopLayout}
+	placement={viewport.desktopLayout ? 'center' : 'sheet'} fill={!viewport.desktopLayout} bare>
 	<div class="notes-form panel-scroll">
 		<section class="notes-section" aria-labelledby="chat-notes-heading">
 		<h3 id="chat-notes-heading">This chat</h3>
