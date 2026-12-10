@@ -3,6 +3,7 @@
 	import { imageService } from '#lib/services/imageService.ts';
 	import { focusTrap } from '#lib/actions/focusTrap.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 
 	/** The shape a portrait usually is, held for the frame before the file reports its own. */
 	const FALLBACK_ASPECT = 3 / 4;
@@ -44,8 +45,19 @@
 <svelte:window on:keydown={handleKeydown} />
 
 {#if url}
-	<!-- The bay passes events through its empty margin; only the portrait is clickable. -->
-	<div class="portrait-bay">
+	<!-- The bay passes events through its empty margin; only the portrait is clickable.
+	     On a phone there is no margin beside the chat to hold it, so it takes the middle of
+	     the screen over a dim backdrop, and a tap on the backdrop puts it away. -->
+	<div class="portrait-bay" class:is-centered={!viewport.desktopLayout}>
+		{#if !viewport.desktopLayout}
+			<button
+				type="button"
+				class="portrait-backdrop fade-in"
+				tabindex="-1"
+				aria-label="Close portrait"
+				onclick={() => portraitViewerStore.close()}
+			></button>
+		{/if}
 		<!-- Non-modal floating card: focus lands on the close button when it opens (and is
 		     given back on close), but Tab is NOT trapped, so the chat behind stays usable. -->
 		<div class="portrait-viewer surface-float fade-in" use:focusTrap={{ trap: false }}>
@@ -94,6 +106,28 @@
 		/* Mostly empty margin, and the chat forwards the wheel from there: the box must
 		   not become the event target. The card takes its own events back. */
 		pointer-events: none;
+	}
+
+	.portrait-bay.is-centered {
+		right: 0;
+		top: 0;
+		width: auto;
+		/* Above the chat header and the composer: the portrait is the thing being looked at. */
+		z-index: 250;
+		align-items: center;
+		--picture-room: calc(100vw - var(--picture-inset) * 2);
+		--picture-height: 78dvh;
+		padding: env(safe-area-inset-top, 0px) var(--picture-inset) env(safe-area-inset-bottom, 0px);
+	}
+
+	.portrait-backdrop {
+		position: absolute;
+		inset: 0;
+		border: 0;
+		padding: 0;
+		background: rgb(0 0 0 / 0.6);
+		pointer-events: auto;
+		cursor: default;
 	}
 
 	.portrait-viewer {

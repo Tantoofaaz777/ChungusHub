@@ -12,6 +12,7 @@
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import ChatAvatars from '#lib/components/sidebar/ChatAvatars.svelte';
 	import ChatSetupChip from './ChatSetupChip.svelte';
+	import { portraitViewerStore } from '#lib/stores/portraitViewer.svelte.ts';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
@@ -25,6 +26,7 @@
 
 	let chat = $derived(chatStore.activeChat);
 	let cast = $derived(chat ? chatCastStore.charactersForChat(chat.id) : []);
+	let lead = $derived(cast[0]);
 	// A one-character story is named for its character, which is what a reader looks for;
 	// a group story keeps its own title, since no one face speaks for it.
 	let title = $derived(cast.length === 1 ? cast[0].name : (chat?.title ?? ''));
@@ -105,11 +107,24 @@
 {#if chat}
 	<header class="chat-header">
 		<button type="button" class="chat-header-btn" onclick={goHomeFromChat} aria-label="Back to chats" title="Back to chats">
-			<Icon name="arrowLeft" class="w-5 h-5" />
+			<Icon name="chevronLeft" class="w-5 h-5" />
 		</button>
 
+		<!-- The faces open the lead's full portrait, as a message's avatar does. -->
 		{#if cast.length}
-			<span class="chat-header-faces"><ChatAvatars members={cast} size={34} max={2} /></span>
+			{#if lead?.imageUrl}
+				<button
+					type="button"
+					class="chat-header-faces chat-header-faces-btn"
+					onclick={() => lead?.imageUrl && portraitViewerStore.toggle(lead.imageUrl, lead.name)}
+					aria-label={`View ${lead.name}'s portrait`}
+					title={`View ${lead.name}'s portrait`}
+				>
+					<ChatAvatars members={cast} size={34} max={2} />
+				</button>
+			{:else}
+				<span class="chat-header-faces"><ChatAvatars members={cast} size={34} max={2} /></span>
+			{/if}
 		{/if}
 
 		<ChatSetupChip sheet>
@@ -245,6 +260,19 @@
 	.chat-header-faces {
 		display: flex;
 		flex-shrink: 0;
+	}
+
+	.chat-header-faces-btn {
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-full);
+		background: transparent;
+		cursor: pointer;
+		transition: opacity 120ms ease;
+	}
+
+	.chat-header-faces-btn:active {
+		opacity: 0.7;
 	}
 
 	.chat-header-title {
