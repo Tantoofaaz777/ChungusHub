@@ -135,30 +135,28 @@
 							{#if selectedPath === entry.path}
 								<span class="bg-tile-check"><Icon name="check" class="w-3.5 h-3.5" /></span>
 							{/if}
-							{#if entry.source === 'custom'}
-								<!-- span, not a nested <button> (invalid HTML inside the tile button);
-								     the keydown handler keeps it keyboard-operable all the same. -->
-								<span
-									class="bg-tile-delete"
-									role="button"
-									tabindex="-1"
-									title="Delete this background"
-									aria-label="Delete {entry.name}"
-									onclick={(e) => {
+							<!-- span, not a nested <button> (invalid HTML inside the tile button);
+							     the keydown handler keeps it keyboard-operable all the same. -->
+							<span
+								class="bg-tile-delete"
+								role="button"
+								tabindex="-1"
+								title="Delete this background"
+								aria-label="Delete {entry.name}"
+								onclick={(e) => {
+									e.stopPropagation();
+									deleteTarget = entry;
+								}}
+								onkeydown={(e) => {
+									if (e.key === 'Enter' || e.key === ' ') {
+										e.preventDefault();
 										e.stopPropagation();
 										deleteTarget = entry;
-									}}
-									onkeydown={(e) => {
-										if (e.key === 'Enter' || e.key === ' ') {
-											e.preventDefault();
-											e.stopPropagation();
-											deleteTarget = entry;
-										}
-									}}
-								>
-									<Icon name="trash" class="w-3.5 h-3.5" />
-								</span>
-							{/if}
+									}
+								}}
+							>
+								<Icon name="trash" class="w-3.5 h-3.5" />
+							</span>
 						</span>
 						<span class="bg-tile-name">{entry.name}</span>
 					</button>
@@ -167,8 +165,7 @@
 
 			{#if !loading && backgrounds.length === 0}
 				<p class="picker-note font-ui">
-					No backgrounds yet. Upload one below, or drop image files into the app's
-					defaults/backgrounds folder.
+					No backgrounds yet. Upload one below.
 				</p>
 			{/if}
 		{/if}

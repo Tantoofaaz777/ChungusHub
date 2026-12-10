@@ -303,10 +303,6 @@ export const DEFAULT_PRESETS_DIR = resolve(join(BASE_DIR, 'defaults', 'presets')
 // tracked by id, so a character the user deletes is gone for good.
 export const DEFAULT_CHARACTERS_DIR = resolve(join(BASE_DIR, 'defaults', 'characters'));
 
-// Bundled workspace background images, served directly from the repo (never copied
-// into the data dir; dropping a file in this folder is all it takes to ship one).
-export const DEFAULT_BACKGROUNDS_DIR = resolve(join(BASE_DIR, 'defaults', 'backgrounds'));
-
 // Plain HTTP, and only that: a device on the network connects with no certificate
 // to install and no warning to click through. Browsers count localhost as a secure
 // context, so the host machine still gets the full PWA (installable, clipboard);

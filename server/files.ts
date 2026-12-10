@@ -17,9 +17,8 @@ import {
 } from 'node:fs';
 import { basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { bundledBackgroundPreviewPath, type BackgroundEntry } from '../shared/backgrounds';
+import type { BackgroundEntry } from '../shared/backgrounds';
 import {
-	DEFAULT_BACKGROUNDS_DIR,
 	DEFAULT_PRESETS_DIR,
 	IMAGES_ROOT,
 	IMAGE_CATEGORIES,
@@ -307,27 +306,20 @@ function backgroundName(filename: string): string {
 		.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function listBackgroundDirectory(dir: string, source: BackgroundEntry['source']): BackgroundEntry[] {
+/** Every workspace background the user has uploaded. None ship with the app. */
+export function listBackgrounds(): BackgroundEntry[] {
+	const dir = join(IMAGES_ROOT, 'backgrounds');
 	if (!existsSync(dir)) return [];
 	const previewDir = join(dir, 'thumbnails');
 	const previews = new Set(existsSync(previewDir)
 		? readdirSync(previewDir, { withFileTypes: true }).filter(entry => entry.isFile()).map(entry => entry.name)
 		: []);
-	const prefix = source === 'default' ? 'backgrounds' : 'images/backgrounds';
 	return readdirSync(dir).filter(name => IMAGE_EXT_RE.test(name)).sort().map(filename => {
-		const path = `${prefix}/${filename}`;
-		const previewPath = source === 'default' ? bundledBackgroundPreviewPath(filename) : thumbnailFor(path);
-		return { path, name: backgroundName(filename), source,
+		const path = `images/backgrounds/${filename}`;
+		const previewPath = thumbnailFor(path);
+		return { path, name: backgroundName(filename),
 			...(previews.has(basename(previewPath)) ? { previewPath } : {}) };
 	});
-}
-
-/** Every available workspace background: bundled defaults + user uploads. */
-export function listBackgrounds(): BackgroundEntry[] {
-	return [
-		...listBackgroundDirectory(DEFAULT_BACKGROUNDS_DIR, 'default'),
-		...listBackgroundDirectory(join(IMAGES_ROOT, 'backgrounds'), 'custom')
-	];
 }
 
 // ===== PRESETS =====

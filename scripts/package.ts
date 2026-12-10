@@ -4,7 +4,7 @@
  *   dist/ChungusHub-portable/
  *     ChungusHub(.exe):    compiled server, Bun runtime embedded
  *     build/:              the built PWA the server serves
- *     defaults/:           bundled presets, characters + backgrounds (first-run seed)
+ *     defaults/:           bundled presets + characters (first-run seed)
  *     README.txt
  *
  * Zip that folder and it runs on a clean machine: no Bun or Node required.
@@ -80,15 +80,10 @@ if (process.platform === 'darwin') {
 	run(['codesign', '--verify', '--strict', exePath]);
 }
 
-// 3. Everything the server reads from disk at runtime. The backgrounds are part of the
-// product, not an optional extra: `listBackgrounds` reads them straight from this folder,
-// so shipping without them puts an empty picker in front of every first-run user.
+// 3. Everything the server reads from disk at runtime.
 cpSync(join(root, 'build'), join(out, 'build'), { recursive: true });
 cpSync(join(root, 'defaults', 'presets'), join(out, 'defaults', 'presets'), { recursive: true });
 cpSync(join(root, 'defaults', 'characters'), join(out, 'defaults', 'characters'), { recursive: true });
-const backgroundsSrc = join(root, 'defaults', 'backgrounds');
-if (!existsSync(backgroundsSrc)) throw new Error('defaults/backgrounds is missing');
-cpSync(backgroundsSrc, join(out, 'defaults', 'backgrounds'), { recursive: true });
 
 // 4. A short note for people who open the zip. It has to be right about where the
 // switches are: a wrong path here sends someone hunting through Settings for a page

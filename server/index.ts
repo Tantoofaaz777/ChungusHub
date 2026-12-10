@@ -16,7 +16,7 @@ import { EDGE_SPEECH_AUDIO_PATH, EDGE_SPEECH_VOICES_PATH } from '../shared/edge-
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import type { ServerWebSocket } from 'bun';
-import { ALLOWED_HOSTNAMES, CLIENT_DIR, CONFIG_ISSUES, CONFIG_NOTICES, CONFIG_OVERRIDES, CONFIG_PATH, DATA_DIR, DEFAULT_BACKGROUNDS_DIR, HOST, IS_COMPILED, OPEN_BROWSER, PORT, SECURITY_PATH, ensureConfigFile, ensureDirs, type ImageCategory } from './config';
+import { ALLOWED_HOSTNAMES, CLIENT_DIR, CONFIG_ISSUES, CONFIG_NOTICES, CONFIG_OVERRIDES, CONFIG_PATH, DATA_DIR, HOST, IS_COMPILED, OPEN_BROWSER, PORT, SECURITY_PATH, ensureConfigFile, ensureDirs, type ImageCategory } from './config';
 import { claimDataDir, type RunningInstance } from './instance-lock';
 import {
 	allowIp,
@@ -368,31 +368,17 @@ function imageHeaders(type: string, cacheControl = 'no-cache'): Record<string, s
 	};
 }
 
-function serveDefaultBackground(pathname: string): Response {
-	// Bundled previews keep the original extension in their name so two local files
-	// with the same stem can have different thumbnails.
-	const rel = requestedFilePath(pathname, '/files/backgrounds/');
-	const thumbnail = /^thumbnails\/([^/]+)\.webp$/.exec(rel);
-	let filePath = join(DEFAULT_BACKGROUNDS_DIR, rel);
-	const hasThumbnail = thumbnail !== null && existsSync(filePath) && statSync(filePath).isFile();
-	if (thumbnail && !hasThumbnail) {
-		// A wallpaper dropped into defaults/backgrounds can be browsed without a sidecar.
-		filePath = join(DEFAULT_BACKGROUNDS_DIR, thumbnail[1]);
-	}
-	const type = imageContentType(filePath);
-	if (type && existsSync(filePath) && statSync(filePath).isFile()) {
-		const cacheControl = hasThumbnail ? 'private, max-age=3600' : undefined;
-		return new Response(Bun.file(filePath), { headers: imageHeaders(type, cacheControl) });
-	}
-	return new Response('Not found', { status: 404 });
-}
-
 function serveImage(pathname: string): Response {
 	// pathname like /files/images/<category>/<file>, and what is under /files/ IS the stored
 	// path: nothing is stripped and re-added. files.ts owns that layout, thumbnails included,
 	// so a request for one that was never written is answered with the original beside it
 	// (see `resolveImageFile`).
-	const filePath = resolveImageFile(requestedFilePath(pathname, '/files/'));
+	// A path outside images/<category>/ is refused by files.ts with a throw, meant for a
+	// caller's bug; from a URL it is only a picture that is not here. Settings saved while
+	// the app still shipped backgrounds name /files/backgrounds/..., which must stay a 404.
+	let filePath: string | null;
+	try { filePath = resolveImageFile(requestedFilePath(pathname, '/files/')); }
+	catch { filePath = null; }
 	// A name that is not a picture format is not served at all, whatever sits on disk: this
 	// route answers with pictures, so there is no honest type to give one and a guess is how
 	// a stored file becomes a page on this origin.
@@ -1764,9 +1750,6 @@ function serve(hostname: string) {
 			}
 
 			// Image files (served directly; access is already gated by IP above).
-			if (path.startsWith('/files/backgrounds/')) {
-				return serveDefaultBackground(path);
-			}
 			if (path.startsWith('/files/')) {
 				return serveImage(path);
 			}

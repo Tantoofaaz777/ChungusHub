@@ -6,7 +6,6 @@
  * shares the same character art. Same public API as before.
  */
 import { apiGet, apiSend, apiUpload, fileUrl, getClientId } from '#lib/services/transport.ts';
-import { bundledBackgroundPreviewPath } from '#shared/backgrounds.ts';
 
 /** Which entity an image belongs to. Decides its images/<category>/ folder server-side. */
 export type ImageCategory =
@@ -256,7 +255,6 @@ class ImageService {
 		const idx = originalPath.lastIndexOf('/');
 		const dir = originalPath.slice(0, idx); // images/<category>
 		const filename = originalPath.slice(idx + 1);
-		if (dir === 'backgrounds') return bundledBackgroundPreviewPath(filename);
 		const nameWithoutExt = filename.replace(/\.[^.]+$/, '');
 		return `${dir}/thumbnails/${nameWithoutExt}${THUMBNAIL_EXTENSION}`;
 	}

@@ -245,16 +245,11 @@ describe('/files/', () => {
 		}
 	});
 
-	test('a bundled background carries the same headers', async () => {
-		const { backgrounds } = JSON.parse((await exchange('GET', '/api/backgrounds', ours())).body) as {
-			backgrounds: { path: string }[];
-		};
-		const bundled = await exchange('GET', `/files/${backgrounds[0].path}`, ours());
-		expect(bundled.status).toBe(200);
-		expect(bundled.headers['content-type']).toMatch(/^image\//);
-		expect(bundled.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
-		expect(bundled.headers['cross-origin-resource-policy']).toBe('same-origin');
-		expect(bundled.headers['cache-control']).toBe('no-cache');
+	test('no background ships with the app, and a path from when some did is not found', async () => {
+		// Settings saved by an older build may still name one; the workspace treats that
+		// like any picture that has gone missing.
+		expect((await exchange('GET', '/files/backgrounds/aurora-lake.webp', ours())).status).toBe(404);
+		expect((await exchange('GET', '/files/backgrounds/thumbnails/aurora-lake.webp.webp', ours())).status).toBe(404);
 	});
 
 	test('wallpaper previews serve small WebP files without changing the saved paths', async () => {
@@ -267,18 +262,14 @@ describe('/files/', () => {
 			backgrounds: { path: string; source: string; previewPath?: string }[];
 		};
 		expect(backgrounds.every(({ path }) => !path.includes('/thumbnails/'))).toBe(true);
-		const { path, previewPath } = backgrounds.find(entry => entry.source === 'default' && entry.previewPath)!;
-		const originalName = path.slice('backgrounds/'.length);
-		expect(previewPath).toBe(`backgrounds/thumbnails/${originalName}.webp`);
-		expect(backgrounds.find(entry => entry.path === 'images/backgrounds/picker-upload.jpg')?.previewPath)
-			.toBe('images/backgrounds/thumbnails/picker-upload.webp');
+		expect(backgrounds.find(entry => entry.path === 'images/backgrounds/picker-upload.jpg'))
+			.toEqual({ path: 'images/backgrounds/picker-upload.jpg', name: 'Picker Upload', previewPath: 'images/backgrounds/thumbnails/picker-upload.webp' });
 		expect(backgrounds.find(entry => entry.path === 'images/backgrounds/picker-legacy.jpg'))
-			.toEqual({ path: 'images/backgrounds/picker-legacy.jpg', name: 'Picker Legacy', source: 'custom' });
-		const preview = await exchange('GET', `/files/${previewPath}`, ours());
-		const original = await exchange('GET', `/files/${path}`, ours());
+			.toEqual({ path: 'images/backgrounds/picker-legacy.jpg', name: 'Picker Legacy' });
+		const preview = await exchange('GET', '/files/images/backgrounds/thumbnails/picker-upload.webp', ours());
+		const original = await exchange('GET', '/files/images/backgrounds/picker-upload.jpg', ours());
 		expect(preview.status).toBe(200);
 		expect(preview.headers['content-type']).toBe('image/webp');
-		expect(preview.headers['cache-control']).toBe('private, max-age=3600');
 		expect(preview.headers['cross-origin-resource-policy']).toBe('same-origin');
 		expect(Number(preview.headers['content-length'])).toBeLessThan(Number(original.headers['content-length']));
 	});

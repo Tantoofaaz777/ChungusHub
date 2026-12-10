@@ -1205,7 +1205,7 @@ describe('thumbnail convention (architecture/server-core.md #7)', () => {
 		expect(helper, 'requestedFilePath must not reshape a URL path with node:path').not.toContain(
 			'normalize('
 		);
-		for (const route of ['serveDefaultBackground', 'serveImage']) {
+		for (const route of ['serveImage']) {
 			const re = new RegExp(`function ${route}\\(pathname[\\s\\S]*?\\n\\}`);
 			expect(
 				block(source, re, `${route}'s body`),
