@@ -3,6 +3,7 @@
 	import TitleBar from '#lib/components/layout/TitleBar.svelte';
 	import NavPill from '#lib/components/layout/NavPill.svelte';
 	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
+	import { inChat } from '#lib/components/layout/nav-actions.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
@@ -255,11 +256,13 @@
 	onMount(boot);
 
 	// The mobile layout beta trades the title bar for a floating pill at the bottom.
+	// Not over an open chat, whose header carries the way back and Tools instead.
 	let navPill = $derived(mobileLayoutStore.beta && !viewport.desktopLayout);
+	let pillShown = $derived(navPill && !inChat());
 
 </script>
 
-<div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:pill-shell={navPill}>
+<div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:pill-shell={navPill} class:pill-room={pillShown}>
 	{#if !navPill}<TitleBar />{/if}
 	<ToastContainer />
 	<div class="app-body">
@@ -338,7 +341,7 @@
 		     own open flag, and there is nothing to greet anyone about while a boot state
 		     card is still on screen. -->
 		<WelcomeDialog />
-		{#if navPill}<NavPill />{/if}
+		{#if pillShown}<NavPill />{/if}
 	{/if}
 	</div>
 </div>
@@ -353,10 +356,13 @@
 	}
 	.app-body { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
 	.desktop-shell { flex-direction:row; }
-	/* No title bar to absorb the status-bar inset, and room kept at the bottom for the
-	   floating pill: scrolling surfaces and the composer read --nav-pill-room. */
+	/* No title bar to absorb the status-bar inset, and, while the pill is up, room kept at
+	   the bottom for it: the chat-area panels read --nav-pill-room. */
 	.pill-shell {
 		padding-top: env(safe-area-inset-top, 0px);
+	}
+
+	.pill-room {
 		--nav-pill-room: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 	}
 	.desktop-right { flex-direction:row-reverse; }

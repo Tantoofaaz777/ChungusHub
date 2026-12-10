@@ -1,0 +1,147 @@
+<script lang="ts">
+	/**
+	 * The chat-area tools as a sheet: Preset Controls, Memory, Threads and Prompt Debug. Opened
+	 * from the chat header and from the navigation pill in the mobile layout beta.
+	 */
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
+	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
+	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
+	import { flushPanels, TOOLS, type Tool } from './nav-actions.ts';
+
+	let { open, onClose }: { open: boolean; onClose: () => void } = $props();
+
+	let memoryStanding = $derived(memoryStore.standing);
+
+	function openTool(overlay: OverlayType) {
+		onClose();
+		if (uiStore.activeOverlay !== overlay) uiStore.openOverlay(overlay, flushPanels);
+	}
+
+	function openDebug() {
+		onClose();
+		if (!uiStore.debugPanelOpen) uiStore.openDebugPanel(flushPanels);
+	}
+
+	// A tile says what its tool is for, unless the tool has something to report: Memory's
+	// standing (working, behind, failing) takes the hint's place.
+	function hintFor(tool: Tool): string {
+		if (tool.overlay !== 'memory' || memoryStanding.kind === 'idle') return tool.hint;
+		return memoryStanding.label;
+	}
+</script>
+
+<!-- No X: a tap on the dimmed chat above it, or Escape, closes the sheet. -->
+<Dialog {open} {onClose} title="Tools" titleAlign="center" titleDivider={false} hideClose size="sm" placement="sheet">
+	<div class="tools-grid">
+		{#each TOOLS as tool (tool.overlay)}
+			{@const reporting = tool.overlay === 'memory' && memoryStanding.kind !== 'idle'}
+			<button
+				type="button"
+				class="tools-tile"
+				class:is-active={uiStore.activeOverlay === tool.overlay}
+				onclick={() => openTool(tool.overlay)}
+			>
+				<span class="tools-icon">
+					{#if tool.overlay === 'memory'}
+						<MemoryNavStatus icon={tool.icon} />
+					{:else}
+						<Icon name={tool.icon} class="w-3.5 h-3.5" />
+					{/if}
+				</span>
+				<span class="tools-name">{tool.label}</span>
+				<span class="tools-hint" class:is-status={reporting}>{hintFor(tool)}</span>
+			</button>
+		{/each}
+		<button type="button" class="tools-tile" class:is-active={uiStore.debugPanelOpen} onclick={openDebug}>
+			<span class="tools-icon" class:has-warning={!!promptTokensStore.warning}>
+				<Icon name={promptTokensStore.warning ? 'warning' : 'wrench'} class="w-3.5 h-3.5" />
+			</span>
+			<span class="tools-name">Prompt Debug</span>
+			<span class="tools-hint" class:is-warning={!!promptTokensStore.warning}>
+				{promptTokensStore.warning || 'The prompt as sent'}
+			</span>
+		</button>
+	</div>
+</Dialog>
+
+<style>
+	.tools-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.625rem;
+		padding: 0.25rem 1rem 1rem;
+	}
+
+	.tools-tile {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.375rem;
+		min-width: 0;
+		padding: 0.875rem;
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-tertiary);
+		color: var(--color-text-primary);
+		font-family: var(--font-ui);
+		text-align: left;
+		cursor: pointer;
+		transition: border-color 140ms ease, background-color 140ms ease;
+	}
+
+	.tools-tile:hover {
+		border-color: var(--color-border-raised);
+	}
+
+	/* The tool already open over the chat. */
+	.tools-tile.is-active {
+		border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-tertiary));
+	}
+
+	.tools-icon {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		margin-bottom: 0.125rem;
+		color: var(--color-text-secondary);
+	}
+
+	.tools-tile.is-active .tools-icon {
+		color: var(--color-accent);
+	}
+
+	.tools-icon :global(svg) {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
+	.tools-icon.has-warning {
+		color: var(--color-warning);
+	}
+
+	.tools-name {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.tools-hint {
+		font-size: 0.75rem;
+		line-height: 1.35;
+		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
+	}
+
+	.tools-hint.is-status {
+		color: var(--color-text-secondary);
+	}
+
+	.tools-hint.is-warning {
+		color: var(--color-warning);
+	}
+</style>

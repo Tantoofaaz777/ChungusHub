@@ -14,6 +14,8 @@
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
+	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
+	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
@@ -35,6 +37,7 @@
 	);
 
 	let menuOpen = $state(false);
+	let toolsOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let personaDialogOpen = $state(false);
 	let shortcutBusy = $state(false);
@@ -128,6 +131,22 @@
 			{/snippet}
 		</ChatSetupChip>
 
+		<!-- Tools: the chat-area panels, used mid-story, so on the chat itself rather than
+		     behind the navigation pill, which the chat leaves out. -->
+		<button
+			type="button"
+			class="chat-header-btn chat-header-tools"
+			class:is-open={toolsOpen || toolOpen()}
+			onclick={() => (toolsOpen = true)}
+			aria-label="Tools"
+			title="Tools"
+			aria-haspopup="dialog"
+			aria-expanded={toolsOpen}
+		>
+			<Icon name="sliders" class="w-5 h-5" />
+			{#if toolsNeedLook()}<span class="chat-header-dot" aria-hidden="true"></span>{/if}
+		</button>
+
 		<div class="chat-header-menu" bind:this={menuWrap}>
 			<button
 				type="button"
@@ -164,6 +183,8 @@
 		</div>
 	</header>
 
+	<ToolsSheet open={toolsOpen} onClose={() => (toolsOpen = false)} />
+
 	{#key chat.id}
 		<ChatBookmarksDialog chatId={chat.id} open={bookmarksOpen} onClose={() => (bookmarksOpen = false)} />
 	{/key}
@@ -188,6 +209,20 @@
 		border-bottom: 1px solid var(--color-border-subtle);
 		background: var(--color-bg-primary);
 		font-family: var(--font-ui);
+	}
+
+	.chat-header-tools {
+		position: relative;
+	}
+
+	.chat-header-dot {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		width: 0.45rem;
+		height: 0.45rem;
+		border-radius: 999px;
+		background: var(--color-warning);
 	}
 
 	.chat-header-btn {

@@ -14,9 +14,6 @@ const STORAGE_KEY = 'chungushub-mobile-layout';
 
 class MobileLayoutStore {
 	beta = $state(MOBILE_LAYOUT_DEFAULTS.beta);
-	/** The composer holds focus: someone is writing, so the navigation pill steps aside.
-	 *  Runtime only, set by InputArea while the beta is on. */
-	composing = $state(false);
 
 	constructor() {
 		if (typeof window === 'undefined') return;

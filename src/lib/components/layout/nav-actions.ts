@@ -3,7 +3,9 @@
  * the mobile layout beta's navigation pill (NavPill), so the two cannot drift apart on what
  * "Home" or "close everything" does.
  */
-import { uiStore } from '#lib/stores/ui.svelte.ts';
+import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
+import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { messageStore } from '#lib/stores/messages.svelte.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
@@ -45,4 +47,32 @@ export async function goHome(): Promise<void> {
 	} catch (error) {
 		toastStore.failed('go home', error);
 	}
+}
+
+export type Tool = { overlay: OverlayType; icon: 'sliders' | 'brain' | 'threads'; label: string; hint: string };
+
+/** The chat-area panels behind Tools in the mobile layout beta (Prompt Debug follows them). */
+export const TOOLS: Tool[] = [
+	{ overlay: 'presetControls', icon: 'sliders', label: 'Preset Controls', hint: "The preset's own options" },
+	{ overlay: 'memory', icon: 'brain', label: 'Memory', hint: 'What the story keeps' },
+	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
+];
+
+/** One of the Tools panels is open. */
+export function toolOpen(): boolean {
+	return uiStore.debugPanelOpen || TOOLS.some((t) => t.overlay === uiStore.activeOverlay);
+}
+
+/** What the old title bar marked on its own buttons, now one tap down: a prompt warning,
+ *  or memory behind or failing. Drawn as a dot on whatever opens Tools. */
+export function toolsNeedLook(): boolean {
+	const standing = memoryStore.standing;
+	return !!promptTokensStore.warning || standing.kind === 'behind' || standing.kind === 'error';
+}
+
+/** The chat is on screen with nothing but its own tools over it. The mobile layout beta
+ *  leaves the navigation pill out there: the header carries the way back and the tools, and
+ *  the bottom of the screen belongs to the composer. */
+export function inChat(): boolean {
+	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen;
 }

@@ -561,7 +561,9 @@
 			onClose={close}
 			onEscape={handleEscape}
 			title="Chat Setup"
-			titleAlign="left"
+			titleAlign={sheet ? 'center' : 'left'}
+			titleDivider={!sheet}
+			hideClose={sheet}
 			size="sm"
 			placement={sheet ? 'sheet' : 'center'}
 			fill={sheet && active !== null}

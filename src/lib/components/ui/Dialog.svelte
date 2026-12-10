@@ -43,6 +43,9 @@
 		 *  nothing, which is the one thing a control is never allowed to be. Use it
 		 *  only where closing would leave the app in a state it cannot work in. */
 		dismissible?: boolean;
+		/** Leaves out the X alone, for a surface whose backdrop is plainly the way out (a
+		 *  sheet over a dimmed screen): the backdrop and Escape still close it. */
+		hideClose?: boolean;
 		/** Hands the whole panel to the child: no padding of its own and no scroller of its
 		 *  own, so a surface that needs a head and a foot standing still around a scrolling
 		 *  middle can build one. The child then owns every edge, scrolling included. */
@@ -69,6 +72,7 @@
 		titleDivider = true,
 		placement = 'top',
 		dismissible = true,
+		hideClose = false,
 		bare = false,
 		fill = false,
 		mobileFullscreen = false,
@@ -220,7 +224,7 @@
 			{/if}
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
-			{#if dismissible}
+			{#if dismissible && !hideClose}
 				<button
 					type="button"
 					class="absolute top-3 right-3 icon-btn hover:bg-bg-tertiary z-10"
@@ -243,7 +247,7 @@
 							class:text-left={titleAlign === 'left'}
 							class:text-center={titleAlign === 'center'}
 							class:justify-center={!!titleIcon && titleAlign === 'center'}
-							class:pr-8={!!titleIcon && titleAlign === 'left' && dismissible}
+							class:pr-8={!!titleIcon && titleAlign === 'left' && dismissible && !hideClose}
 						>
 							{#if titleIcon}
 								<Icon name={titleIcon} class="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />

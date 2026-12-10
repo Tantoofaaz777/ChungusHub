@@ -24,7 +24,6 @@
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
-	import { KEYBOARD_RELEASE_MS, KeyboardWatch } from '#lib/components/layout/mobile-layout.ts';
 	import { chatPersonaEntry } from '#lib/utils/chat-setup.ts';
 	import { relativeClock } from '#lib/utils/time-format.svelte.ts';
 	import { llmService } from '#lib/services/llm/provider.ts';
@@ -116,92 +115,6 @@
 	let moreWrap = $state<HTMLDivElement | null>(null);
 	let hasMore = $derived(!!chatStore.activeChatId &&
 		(featurePromptsStore.impersonateEnabled || featurePromptsStore.spellcheckEnabled || featurePromptsStore.oocEnabled));
-
-	// Writing hides the navigation pill (NavPill reads `composing`). On Android, closing the
-	// keyboard with Back leaves the box focused, so a closed keyboard counts down and then lets
-	// go of focus, unless the writer comes back to the box or a composer tool is in use.
-	let composerFocused = $state(false);
-	let releaseTimer: ReturnType<typeof setTimeout> | undefined;
-
-	function holdFocus() {
-		clearTimeout(releaseTimer);
-		releaseTimer = undefined;
-	}
-
-	// Writing starts only in the text box itself. A tap on one of the box's buttons must not
-	// start it: Android focuses the button on the press, and hiding the pill would drop the
-	// box down before the finger lifts, so the click would miss. Once writing, focus moving to
-	// one of those buttons keeps it going, so a tap on Steering doesn't count as stopping
-	// either. A press that takes focus out of the box settles only once its click has landed,
-	// for the same reason in the other direction.
-	let pressInShell = false;
-	function settleComposerFocus() {
-		pressInShell = false;
-		setTimeout(() => {
-			const shell = textareaElement?.closest('.composer-shell');
-			const active = document.activeElement;
-			composerFocused = active === textareaElement || (composerFocused && !!shell && shell.contains(active));
-		}, 0);
-	}
-
-	// The flag only matters to a focusout fired by this same press, which comes before the
-	// finger lifts, so it ends with the press.
-	function markPressInShell() {
-		pressInShell = true;
-		window.addEventListener('pointerup', () => setTimeout(() => (pressInShell = false), 0), { once: true });
-	}
-
-	function handleShellFocusOut(event: FocusEvent) {
-		const shell = event.currentTarget as HTMLElement;
-		if (event.relatedTarget instanceof Node && shell.contains(event.relatedTarget)) return;
-		holdFocus();
-		if (!pressInShell) {
-			settleComposerFocus();
-			return;
-		}
-		const settle = () => {
-			clearTimeout(fallback);
-			window.removeEventListener('click', settle);
-			settleComposerFocus();
-		};
-		const fallback = setTimeout(settle, 600);
-		window.addEventListener('click', settle);
-	}
-
-	$effect(() => {
-		mobileLayoutStore.composing = compact && composerFocused;
-	});
-	onDestroy(() => {
-		holdFocus();
-		mobileLayoutStore.composing = false;
-	});
-
-	$effect(() => {
-		const vv = window.visualViewport;
-		if (!compact || !vv) return;
-		const watch = new KeyboardWatch();
-		const onResize = () => {
-			const change = watch.update(vv.width, vv.height);
-			if (change === 'opened') holdFocus();
-			if (change !== 'closed' || !composerFocused) return;
-			holdFocus();
-			releaseTimer = setTimeout(() => {
-				releaseTimer = undefined;
-				const busy = moreOpen || steeringOpen || authorsNotesOpen || transformOpen;
-				if (watch.open || busy) return;
-				// Focus may sit on one of the box's buttons by now (tapped mid-sentence, or a
-				// + menu row that unmounted under it, which fires no blur): writing ends either way.
-				if (document.activeElement === textareaElement) textareaElement?.blur();
-				else composerFocused = false;
-			}, KEYBOARD_RELEASE_MS);
-		};
-		onResize();
-		vv.addEventListener('resize', onResize);
-		return () => {
-			vv.removeEventListener('resize', onResize);
-			holdFocus();
-		};
-	});
 
 	function runMore(action: () => void) {
 		moreOpen = false;
@@ -1000,7 +913,7 @@
 	{/if}
 {/snippet}
 
-<div class="input-shell" class:input-shell--pill={compact} class:input-shell--composing={compact && composerFocused}>
+<div class="input-shell" class:input-shell--float={compact}>
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
 		     so the transcript shortens and nothing about the story is covered. -->
@@ -1036,8 +949,6 @@
 			ondragover={handleDragOver}
 			ondragleave={handleDragLeave}
 			ondrop={handleDrop}
-			onfocusout={handleShellFocusOut}
-			onpointerdowncapture={markPressInShell}
 			role="presentation"
 		>
 			{#if dragDepth > 0}
@@ -1153,9 +1064,6 @@
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
-					onfocus={() => (composerFocused = true)}
-					onpointerdown={holdFocus}
-					onkeydowncapture={holdFocus}
 				placeholder={compact ? 'Message…' : 'Type your message…'}
 				disabled={draftLocked || transformOpen}
 					rows="1"
@@ -1430,22 +1338,16 @@
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
 	}
 
-	/* The mobile layout beta's pill floats under the composer; the room already counts the
-	   home-bar inset. */
-	.input-shell--pill {
-		padding-bottom: var(--nav-pill-room);
-	}
-
 	/* The round one-row box reads as floating, so it keeps clear of the screen edges; the
 	   narrow-screen insets below are for the classic box. Doubled class to outrank them. */
-	.input-shell--pill.input-shell--pill {
+	.input-shell--float.input-shell--float {
 		padding-inline: 1.25rem;
 	}
 
-	/* Floating over the transcript (ChatContainer), with no strip of its own: a light fade
-	   darkens the story toward the bottom, where the box and the pill sit. The fade lets
-	   taps through to the messages under it; the box and the panels on it take their own. */
-	.input-shell--pill {
+	/* Floating over the transcript (ChatContainer), with no strip of its own: a fade darkens
+	   the story toward the bottom, where the box sits. The fade lets taps through to the
+	   messages under it; the box and the panels on it take their own. */
+	.input-shell--float {
 		pointer-events: none;
 		background: linear-gradient(
 			to bottom,
@@ -1455,13 +1357,8 @@
 		);
 	}
 
-	.input-shell--pill .input-inner > :global(*) {
+	.input-shell--float .input-inner > :global(*) {
 		pointer-events: auto;
-	}
-
-	/* While writing the pill is gone, and the box sits on the keyboard (or the home bar). */
-	.input-shell--pill.input-shell--composing {
-		padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
 	}
 
 	/* The composer tracks the transcript's content column (--chat-content-max,
@@ -1723,7 +1620,7 @@
 		/* Slightly see-through, so the box reads as floating over the story rather than as a
 		   slab. The blur is the app's own (Appearance), so with blur off it stays plain
 		   translucency. */
-		background: color-mix(in srgb, var(--color-input-bg) 72%, transparent);
+		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
 		-webkit-backdrop-filter: var(--backdrop-blur);
 		backdrop-filter: var(--backdrop-blur);
 	}
