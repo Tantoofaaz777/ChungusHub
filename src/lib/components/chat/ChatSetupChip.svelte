@@ -569,7 +569,7 @@
 			fill={sheet && active !== null}
 			bare
 		>
-			<div class="setup-panel" bind:this={panelRef}>
+			<div class="setup-panel" class:is-sheet={sheet} bind:this={panelRef}>
 				<!-- One header for both levels: the panel's title, or the category drilled into
 				     and the way back out. -->
 				<div class="setup-head" class:is-root={!active}>
@@ -594,6 +594,7 @@
 								<Icon name={section.icon} class="w-3.5 h-3.5 text-accent" aria-hidden="true" />
 								{section.label}
 							</h3>
+							<div class="setup-group">
 							{#each section.rows as category, rowIndex (category.id)}
 								<button
 									type="button"
@@ -612,6 +613,7 @@
 									<Icon name="chevronRight" class="w-3.5 h-3.5 setup-summary-chevron" />
 								</button>
 							{/each}
+							</div>
 						</section>
 					{/each}
 				{:else}
@@ -942,6 +944,83 @@
 	.setup-summary :global(.setup-summary-chevron) {
 		flex-shrink: 0;
 		color: var(--color-text-muted);
+	}
+
+	/* The group is only a box in the sheet; in the popover its rows sit straight in the
+	   section, as they always have. */
+	.setup-group {
+		display: contents;
+	}
+
+	/* ===== Level 1 as a sheet (mobile layout beta) =====
+	   Settings-style grouped cards, as in the mockup: a small uppercase heading over each
+	   section, its rows in one rounded card, each row a name on the left and the current
+	   choice on the right. Only the root's look changes; the header and level 2 keep
+	   their own. */
+
+	.setup-panel.is-sheet .setup-section {
+		margin: 0;
+		padding: 0 1rem;
+		border-top: 0;
+	}
+
+	.setup-panel.is-sheet .setup-section + .setup-section {
+		margin-top: 0.875rem;
+	}
+
+	.setup-panel.is-sheet .setup-section:last-child {
+		padding-bottom: 1rem;
+	}
+
+	.setup-panel.is-sheet .setup-section-heading {
+		gap: 0.375rem;
+		padding: 0.375rem 0.25rem;
+		color: var(--color-text-muted);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.setup-panel.is-sheet .setup-section-heading :global(svg) {
+		width: 0.75rem;
+		height: 0.75rem;
+		color: var(--color-text-muted);
+	}
+
+	.setup-panel.is-sheet .setup-group {
+		display: block;
+		overflow: hidden;
+		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+		border-radius: 0.875rem;
+		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+	}
+
+	.setup-panel.is-sheet .setup-summary {
+		gap: 0.5rem;
+		min-height: 2.875rem;
+		padding: 0 0.75rem 0 0.875rem;
+		font-size: 0.875rem;
+	}
+
+	.setup-panel.is-sheet .setup-summary + .setup-summary {
+		border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+	}
+
+	.setup-panel.is-sheet .setup-summary-label {
+		flex: 1 0 auto;
+		width: auto;
+		color: var(--color-text-primary);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.setup-panel.is-sheet .setup-summary-value {
+		flex: 0 1 auto;
+		text-align: right;
+		color: var(--color-text-muted);
+		font-size: 0.8125rem;
+		font-weight: 400;
 	}
 
 	/* ===== Level 2 ===== */
