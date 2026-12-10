@@ -329,7 +329,8 @@ describe('every message writer stamps', () => {
 
 	test('inserts and updates carry rev, deletes record tombstones', () => {
 		const offenders: string[] = [];
-		const statements = [...source.matchAll(/INSERT INTO messages|UPDATE messages|DELETE FROM messages/g)];
+		// Word-bounded so the search index's own table (messages_fts) is not read as one.
+		const statements = [...source.matchAll(/\b(?:INSERT INTO messages|UPDATE messages|DELETE FROM messages)\b/g)];
 		expect(statements.length).toBeGreaterThan(0);
 		for (const m of statements) {
 			const before = source.slice(Math.max(0, m.index! - 700), m.index!);

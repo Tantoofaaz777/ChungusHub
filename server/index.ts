@@ -1571,7 +1571,11 @@ serverDb.open();
 setInterval(() => serverDb.optimize(), OPTIMIZE_INTERVAL_MS).unref();
 // Stamp the epoch only now: writing it any earlier would mean opening the database, and
 // opening runs the migrations the pre-upgrade snapshot above has to land in front of.
-if (restoredFrom) serverDb.setSetting('dataEpoch', String(Date.now()));
+if (restoredFrom) {
+	serverDb.setSetting('dataEpoch', String(Date.now()));
+	// The search index addresses messages by rowid, which a snapshot need not have kept.
+	serverDb.rebuildSearchIndex();
+}
 dataEpoch = Number(serverDb.getSetting('dataEpoch') ?? '0') || 0;
 runBootSweeps();
 ensureBackupStoreMarkers();

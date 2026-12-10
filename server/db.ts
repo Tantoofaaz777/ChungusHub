@@ -82,9 +82,17 @@ function foldSearchText(value: string): string {
 }
 
 /** The SQL twin of foldSearchText, wrapped around a column expression. */
-function foldSearchSql(expr: string): string {
+export function foldSearchSql(expr: string): string {
 	return SEARCH_FOLD.reduce((acc, [from, to]) => `REPLACE(${acc}, '${from}', '${to}')`, `LOWER(${expr})`);
 }
+
+/** A GLOB pattern matching `value` anywhere: its own wildcards become literal classes. */
+function globContaining(value: string): string {
+	return `*${value.replace(/[*?[]/g, (c) => `[${c}]`)}*`;
+}
+
+/** The trigram index only answers terms of at least three characters (code points). */
+const INDEXABLE_TERM_CHARS = 3;
 
 /** Neutralize LIKE wildcards in a user-typed needle (paired with ESCAPE '\'). */
 function escapeLike(value: string): string {
@@ -603,8 +611,35 @@ const MIGRATIONS: Migration[] = [
 	// Covers every per-chat activity aggregate the chat and library lists ask for (last user
 	// turn, last persona, turn ids for the version count) so they read this index alone and
 	// never the message rows, whose bodies make a table scan cost the whole database.
-	{ version: 58, name: 'messages_chat_activity_index', sql: 'CREATE INDEX idx_messages_chat_activity ON messages(chat_id, role, created_at, persona_id, id);' }
+	{ version: 58, name: 'messages_chat_activity_index', sql: 'CREATE INDEX idx_messages_chat_activity ON messages(chat_id, role, created_at, persona_id, id);' },
+	// Full-text index for the chats panel's message search (searchChatMessages). Trigram, so
+	// a term matches anywhere inside a word, as the LIKE it replaces did; over the text folded
+	// by the SAME expression the search folds its terms with (SEARCH_FOLD_SQL_V59 below, held
+	// equal to foldSearchSql by server/messageSearch.test.ts), so the index answers exactly
+	// what the LIKE did. External content through a view: the index stores no second copy of
+	// the text, only trigrams (detail=none keeps it near a tenth of the message text). The
+	// triggers keep it in step with every insert, content edit and delete, whoever writes.
+	{ version: 59, name: 'messages_search_index', sql: `
+CREATE VIEW messages_search_source AS SELECT rowid AS message_rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü') AS body FROM messages;
+CREATE VIRTUAL TABLE messages_fts USING fts5(body, content='messages_search_source', content_rowid='message_rowid',
+	tokenize='trigram case_sensitive 1', detail='none');
+CREATE TRIGGER messages_fts_insert AFTER INSERT ON messages BEGIN
+	INSERT INTO messages_fts(rowid, body) VALUES (NEW.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(NEW.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
+END;
+CREATE TRIGGER messages_fts_delete AFTER DELETE ON messages BEGIN
+	INSERT INTO messages_fts(messages_fts, rowid, body) VALUES ('delete', OLD.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(OLD.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
+END;
+CREATE TRIGGER messages_fts_update AFTER UPDATE OF content ON messages BEGIN
+	INSERT INTO messages_fts(messages_fts, rowid, body) VALUES ('delete', OLD.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(OLD.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
+	INSERT INTO messages_fts(rowid, body) VALUES (NEW.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(NEW.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
+END;
+INSERT INTO messages_fts(messages_fts) VALUES ('rebuild');` }
 ];
+
+/** The fold migration 59 froze into the search index's view and triggers. Changing
+ *  SEARCH_FOLD means a new migration that recreates them; the test holding this equal to
+ *  foldSearchSql('content') is what says so. */
+export const SEARCH_FOLD_SQL_V59 = `REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü')`;
 
 /** The newest schema this build can produce. A snapshot recording a higher one was written
  *  by a newer app and cannot be restored here, since migrations only ever run forward. */
@@ -729,6 +764,16 @@ class ServerDatabase {
 	 * count has not moved enough to matter. Never fatal: stale statistics only cost speed,
 	 * so a failure here is logged and the caller carries on.
 	 */
+	/**
+	 * Rebuild the message search index from the messages themselves. The index addresses
+	 * messages by rowid, which SQLite does not promise to keep across a VACUUM INTO (how a
+	 * backup snapshot is written), so the boot that has just restored one calls this before
+	 * anything searches. Linear in the message text: seconds on a very large library.
+	 */
+	rebuildSearchIndex(): void {
+		this.db.exec("INSERT INTO messages_fts(messages_fts) VALUES ('rebuild')");
+	}
+
 	optimize(atOpen = false): void {
 		try { this.db.exec(atOpen ? OPTIMIZE_AT_OPEN : 'PRAGMA optimize'); }
 		catch (error) { console.warn('[db] PRAGMA optimize failed:', error); }
@@ -2089,14 +2134,20 @@ class ServerDatabase {
 		const modern = new Set(this.modernChatIds());
 		if (!onPath.size && !modern.size) return {};
 
-		// The narrowest term first: the LIKE that survives the fewest rows does the
-		// heavy lifting, and everything after it is a check over what's left.
-		const needle = terms.reduce((a, b) => (b.length > a.length ? b : a));
-		const folded = foldSearchSql('content');
-		const rows = this.select<{ id: string; chat_id: string; content: string; created_at: number }[]>(
-			`SELECT id, chat_id, content, created_at FROM messages WHERE ${folded} LIKE ? ESCAPE '\\' ORDER BY created_at ASC`,
-			[`%${escapeLike(needle)}%`]
-		);
+		// Narrowing only; the term check below decides. Every term of three characters or
+		// more goes to the trigram index (messages_fts, migration 59), which holds the text
+		// folded exactly as the terms are, so it returns what a LIKE on each would. Terms
+		// all shorter than that cannot use it and fall back to the scan: the longest term
+		// first, since the LIKE that survives the fewest rows does the heavy lifting.
+		const indexable = terms.filter((t) => [...t].length >= INDEXABLE_TERM_CHARS);
+		const rows = indexable.length
+			? this.select<{ id: string; chat_id: string; content: string; created_at: number }[]>(
+				`SELECT m.id, m.chat_id, m.content, m.created_at FROM messages_fts f JOIN messages m ON m.rowid = f.rowid
+				 WHERE ${indexable.map(() => 'f.body GLOB ?').join(' AND ')} ORDER BY m.created_at ASC`,
+				indexable.map(globContaining))
+			: this.select<{ id: string; chat_id: string; content: string; created_at: number }[]>(
+				`SELECT id, chat_id, content, created_at FROM messages WHERE ${foldSearchSql('content')} LIKE ? ESCAPE '\\' ORDER BY created_at ASC`,
+				[`%${escapeLike(terms.reduce((a, b) => (b.length > a.length ? b : a)))}%`]);
 
 		const out: Record<string, { hits: number; snippet: string }> = {};
 		for (const row of rows) {

@@ -20,7 +20,8 @@ const DATA_MIGRATIONS: string[] = [
 	'44: backfill_chat_default_version',
 	'45: remove_chungus_assistant_storage',
 	'52: conversation_turn_variants',
-	'55: character_version_authors_notes'
+	'55: character_version_authors_notes',
+	'59: messages_search_index'
 ];
 
 describe('migrations', () => {
