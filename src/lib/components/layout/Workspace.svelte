@@ -567,6 +567,8 @@
 		position: absolute;
 		inset: 0;
 		z-index: 20;
+		/* Panels end above the mobile layout beta's floating pill (0 everywhere else). */
+		padding-bottom: var(--nav-pill-room, 0px);
 		display: flex;
 		justify-content: center;
 		padding: 0 1rem;

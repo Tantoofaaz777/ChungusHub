@@ -3,13 +3,10 @@
 	import { shortcutLabel } from '#lib/components/ui/ShortcutsSheet.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
-	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
-	import { chatStore } from '#lib/stores/chat.svelte.ts';
-	import { messageStore } from '#lib/stores/messages.svelte.ts';
-	import { toastStore } from '#lib/stores/toast.svelte.ts';
+	import { flushPanels, goHome } from './nav-actions.ts';
 
 	let activeOverlay = $derived(uiStore.activeOverlay);
 	let settingsOpen = $derived(uiStore.settingsOpen);
@@ -20,7 +17,7 @@
 	// centered overlays, so the pin is hidden and does nothing on mobile/narrow.
 	let canDock = $derived(viewport.canDockSettings && !viewport.desktopLayout);
 
-	const flush = () => lorebookStore.flush();
+	const flush = flushPanels;
 
 	const shortcut = shortcutLabel;
 
@@ -29,19 +26,7 @@
 		uiStore.toggleOverlay(overlay, flush);
 	}
 
-	async function handleGoHome() {
-		if (uiStore.guardBlocksNav() || messageStore.warnIfNavigationBusy()) return;
-		try {
-			await flush();
-			await chatStore.goHome();
-			uiStore.closeOverlay();
-			uiStore.closeSettings();
-			uiStore.closeLibrary();
-			uiStore.closeDebugPanel();
-		} catch (error) {
-			toastStore.failed('go home', error);
-		}
-	}
+	const handleGoHome = goHome;
 
 	// The centred navigation cluster: each opens a chat-area overlay. Characters, Personas
 	// and Lorebooks all moved into the merged Library dock (the right pill, which reopens on

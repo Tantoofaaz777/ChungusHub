@@ -913,7 +913,7 @@
 	{/if}
 {/snippet}
 
-<div class="input-shell">
+<div class="input-shell" class:input-shell--pill={compact}>
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
 		     so the transcript shortens and nothing about the story is covered. -->
@@ -1336,6 +1336,12 @@
 		padding: clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) 0.7rem;
 		/* Keep the composer above the home-bar inset. */
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
+	}
+
+	/* The mobile layout beta's pill floats under the composer; the room already counts the
+	   home-bar inset. */
+	.input-shell--pill {
+		padding-bottom: var(--nav-pill-room);
 	}
 
 	/* The composer tracks the transcript's content column (--chat-content-max,

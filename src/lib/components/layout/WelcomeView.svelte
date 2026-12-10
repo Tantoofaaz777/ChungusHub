@@ -16,6 +16,8 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 
@@ -173,6 +175,13 @@
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
+			{#if mobileLayoutStore.beta && !viewport.desktopLayout}
+				<!-- The mobile layout beta's Chats tab: a plain title, since the pill already
+				     says where you are and the logo hero costs a screen's worth of height. -->
+				<header class="hero hero-plain">
+					<h1 class="brand brand-plain">Chats</h1>
+				</header>
+			{:else}
 			<header class="hero">
 				<div class="logo-shell" aria-hidden="true">
 					<div class="logo-halo"></div>
@@ -184,6 +193,7 @@
 					<p class="tagline">Your stories, your way.</p>
 				</div>
 			</header>
+			{/if}
 
 			<div class="actions">
 				<ChatBrowserControls
@@ -367,6 +377,14 @@
 		align-items: center;
 		text-align: left;
 		gap: 0.85rem;
+	}
+
+	.hero-plain {
+		padding-top: 0.25rem;
+	}
+
+	.brand-plain {
+		font-size: 1.75rem;
 	}
 
 	.logo-shell {
