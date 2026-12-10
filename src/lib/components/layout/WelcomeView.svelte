@@ -400,19 +400,23 @@
 
 	/* Doubled class: .brand, further down, sets the desktop hero's size. */
 	.brand.brand-plain {
-		font-size: 1.875rem;
+		font-size: 1.375rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		min-width: 0;
 	}
 
 	.brand-line {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 
 	.brand-plain-mark {
-		width: 2.25rem;
-		height: 2.25rem;
+		width: 2rem;
+		height: 2rem;
 		flex-shrink: 0;
 	}
 
