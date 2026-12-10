@@ -44,6 +44,15 @@
 	// docked panel sits beside the chat instead, so it keeps the plain rise. Asked on every
 	// change too, so each step is measured from the screen really on view before it.
 	const slide = () => canDock ? 0 : screenStep();
+	// The chat's own tools (Memory, Threads, the prompt inspector, opened from the Tools
+	// sheet) are a level below the chat rather than a step along the navigation bar, so
+	// on a touch screen they push in from the right and pop back out to it, the way Chat
+	// Setup's categories do. Read as the motion starts: opening (+1) arrives from the
+	// right, closing (-1) leaves toward it.
+	const toolSlide = (open: () => boolean) => () => canDock ? 0 : open() ? 1 : -1;
+	const memorySlide = toolSlide(() => uiStore.activeOverlay === 'memory');
+	const threadsSlide = toolSlide(() => uiStore.activeOverlay === 'threads');
+	const debugSlide = toolSlide(() => uiStore.debugPanelOpen);
 	$effect.pre(() => { screenStep(); });
 	let workspaceWidth = $state(0);
 	let panelWidth = $state(DEFAULT_PANEL_WIDTH);
@@ -389,14 +398,14 @@
 
 		<!-- Retain the current chat's tools across closes, but release their view state
 		     when the chat changes. Stores still own generation and live data. -->
-		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={activeOverlay === 'memory'} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
+		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={{ active: activeOverlay === 'memory', slide: memorySlide }} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'memory'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.memory} label="memory" />{/key}
 				</RetainedView>
 			</div>
 		</div>
-		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={activeOverlay === 'threads'} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
+		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={{ active: activeOverlay === 'threads', slide: threadsSlide }} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'threads'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.threads} label="threads" />{/key}
@@ -447,7 +456,7 @@
 
 		<!-- Prompt tokens and captured requests, opened from the rail or the Tools sheet. -->
 		{#if uiStore.debugPanelOpen}
-			<div class="chat-overlay chat-overlay-front" transition:surfaceMotion>
+			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ slide: debugSlide }}>
 				<div class="chat-overlay-panel" data-panel>
 					<LazyPanel load={panels.debug} label="prompt inspector" />
 				</div>
