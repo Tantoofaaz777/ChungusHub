@@ -21,6 +21,7 @@
 	 */
 	import { tick, type Snippet } from 'svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import { reducedMotion, SCREEN_EASING, SCREEN_ENTER_MS } from '#lib/components/ui/surface-motion.ts';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import OverrideMark from '#lib/components/ui/OverrideMark.svelte';
@@ -418,10 +419,22 @@
 		query = '';
 	}
 
+	// A level change slides the panel a short way in as it fades: deeper comes in from the
+	// right, back out comes in from the left, like a page turned and turned back. Only the
+	// arriving level moves, and only sideways, so the sheet's own height is never animated.
+	function slideLevel(step: 1 | -1) {
+		if (!panelRef || reducedMotion(panelRef) || typeof panelRef.animate !== 'function') return;
+		panelRef.animate(
+			[{ opacity: 0, transform: `translateX(${step * 1.5}rem)` }, { opacity: 1, transform: 'none' }],
+			{ duration: SCREEN_ENTER_MS, easing: SCREEN_EASING }
+		);
+	}
+
 	async function drill(id: CategoryId) {
 		drilled = id;
 		query = '';
 		await tick();
+		slideLevel(1);
 		panelRef?.querySelector<HTMLButtonElement>('.setup-back')?.focus();
 	}
 
@@ -430,6 +443,7 @@
 		drilled = null;
 		query = '';
 		await tick();
+		slideLevel(-1);
 		panelRef?.querySelector<HTMLButtonElement>(`[data-category="${previous}"]`)?.focus();
 	}
 
@@ -1217,16 +1231,24 @@
 		color: var(--color-text-muted);
 	}
 
+	/* The mark pops in with a slight overshoot as a choice lands, and fades out as it moves
+	   off; visibility follows the fade so a hidden mark is never in the way. */
 	.setup-check {
 		width: 0.9rem;
 		flex-shrink: 0;
 		display: inline-flex;
 		color: var(--color-accent);
 		visibility: hidden;
+		opacity: 0;
+		transform: scale(0.5);
+		transition: opacity 140ms ease, transform 140ms ease, visibility 0s linear 140ms;
 	}
 
 	.setup-check.is-visible {
 		visibility: visible;
+		opacity: 1;
+		transform: none;
+		transition: opacity 160ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
 	}
 
 	.setup-avatar {
@@ -1346,5 +1368,13 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		text-align: center;
+	}
+
+	/* A touch has no hover, so a pressed row answers with the hover wash at once. */
+	.setup-summary:active:not(:disabled),
+	.setup-row:active:not(:disabled),
+	.setup-tile:active:not(:disabled) {
+		background: color-mix(in srgb, var(--color-bg-tertiary) 85%, transparent);
+		transition-duration: 0s;
 	}
 </style>

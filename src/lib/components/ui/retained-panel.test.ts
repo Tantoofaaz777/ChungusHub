@@ -88,11 +88,11 @@ describe('retained panel motion lifecycle', () => {
 		const f = fixture();
 		f.slideOpen(1);
 		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: ' translateX(20%)' });
-		expect(f.animations[0].options.duration).toBe(260);
+		expect(f.animations[0].options.duration).toBe(210);
 		f.animations[0].finish(); await Promise.resolve();
 		f.slideClose(-1);
 		expect(f.animations[1].frames[1]).toEqual({ opacity: '0', transform: ' translateX(20%)' });
-		expect(f.animations[1].options.duration).toBe(200);
+		expect(f.animations[1].options.duration).toBe(160);
 		f.destroy();
 	});
 	test('no step keeps the plain rise', () => {

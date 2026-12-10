@@ -312,6 +312,11 @@
 		--dialog-inset: 0px;
 		align-items: flex-end;
 		padding: 0;
+		/* A sheet is capped below the screen's height and scrolls its own body, so the scrim
+		   never needs to; and while the sheet rises from below the edge, a scrolling scrim
+		   would flash a scrollbar for the part still out of view. */
+		overflow: hidden;
+		scrollbar-gutter: auto;
 	}
 
 	.dialog-panel--sheet {

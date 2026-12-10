@@ -8,6 +8,7 @@
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
 	import WelcomeDialog, { openWelcomeDialog } from '#lib/components/layout/WelcomeDialog.svelte';
 	import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
+	import ScrollIndicator from '#lib/components/ui/ScrollIndicator.svelte';
 	import DataAheadBar, { setDataAhead } from '#lib/components/layout/DataAheadBar.svelte';
 	import ConnectionBar from '#lib/components/layout/ConnectionBar.svelte';
 	import DeleteGuardBar from '#lib/components/layout/DeleteGuardBar.svelte';
@@ -263,6 +264,7 @@
 <div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:touch-shell={!viewport.desktopLayout}>
 	{#if viewport.desktopLayout}<TitleBar />{/if}
 	<ToastContainer />
+	{#if !viewport.desktopLayout}<ScrollIndicator />{/if}
 	<div class="app-body">
 
 	{#if phase === 'error'}

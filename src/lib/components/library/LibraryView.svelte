@@ -11,6 +11,11 @@
 
 	// Visited shelves retain filters and scroll. Only the visible shelf owns panel activity.
 	let tab = $derived(uiStore.libraryTab);
+	// A new shelf slides in from the side of its tab, like the touch screens along the bar.
+	// Measured before the shelves update, so the arriving one reads the step that brought it.
+	let lastShelf: number | undefined;
+	let step = 0;
+	const shelfStep = () => step;
 	const flush = () => lorebookStore.flush();
 
 	const TABS: { id: LibraryTab; icon: IconName; label: string }[] = [
@@ -18,6 +23,11 @@
 		{ id: 'personas', icon: 'user', label: 'Personas' },
 		{ id: 'lorebooks', icon: 'bookOpen', label: 'Lorebooks' }
 	];
+	$effect.pre(() => {
+		const index = TABS.findIndex((t) => t.id === tab);
+		step = lastShelf === undefined ? 0 : Math.sign(index - lastShelf);
+		lastShelf = index;
+	});
 
 	// The New chat flow rides this panel: a banner names the current step, picks in the
 	// views drive uiStore's flow state, and leaving its two shelves ends it.
@@ -79,9 +89,9 @@
 	</div>
 
 	<div class="flex-1 min-h-0">
-		<RetainedView active={tab === 'characters'}><CharacterLibraryView /></RetainedView>
-		<RetainedView active={tab === 'personas'}><PersonasView /></RetainedView>
-		<RetainedView active={tab === 'lorebooks'}><LorebooksView /></RetainedView>
+		<RetainedView active={tab === 'characters'} enterFrom={shelfStep}><CharacterLibraryView /></RetainedView>
+		<RetainedView active={tab === 'personas'} enterFrom={shelfStep}><PersonasView /></RetainedView>
+		<RetainedView active={tab === 'lorebooks'} enterFrom={shelfStep}><LorebooksView /></RetainedView>
 	</div>
 </div>
 

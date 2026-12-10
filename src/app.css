@@ -388,6 +388,12 @@
 		scrollbar-width: thin;
 	}
 
+	/* The touch layout draws its own thumb (ui/ScrollIndicator), so the platform's bar
+	   would be a second one over it. */
+	.own-scrollbar * {
+		scrollbar-width: none;
+	}
+
 	:focus-visible {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 2px;

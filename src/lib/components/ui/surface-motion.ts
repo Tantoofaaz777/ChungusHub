@@ -33,8 +33,8 @@ export function scrimMotion(node: HTMLElement) {
  *  the order of the navigation bar: a screen to the right of the one you left comes in from
  *  the right, and goes back out the same way. A short travel, so the fade does the rest. */
 export const SCREEN_SLIDE = 20; // percent of the screen's own width
-export const SCREEN_ENTER_MS = 260;
-export const SCREEN_EXIT_MS = 200;
+export const SCREEN_ENTER_MS = 210;
+export const SCREEN_EXIT_MS = 160;
 export const SCREEN_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 
 /** Where a screen slides from or to, as a translateX percentage. `dir` is the step along
