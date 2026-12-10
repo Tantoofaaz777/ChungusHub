@@ -7,6 +7,8 @@
 	import RetainedView from '#lib/components/ui/RetainedView.svelte';
 	import LazyPanel from '#lib/components/ui/LazyPanel.svelte';
 	import { panels } from './panel-loaders';
+	import { settingsPages } from '#lib/components/settings/page-loaders.ts';
+	import { warmModules } from '#lib/utils/warm-modules.ts';
 	import WelcomeView from '#lib/components/layout/WelcomeView.svelte';
 	import PromptReviewDialog from '#lib/components/chat/PromptReviewDialog.svelte';
 	import { onMount, untrack } from 'svelte';
@@ -258,6 +260,23 @@
 
 	// Let existing Escape owners peel dialogs, editors and settings one level at a time.
 	// The native shell hides the IME first; this path must never focus the composer again.
+	// The panels the reader reaches from the shell, warmed in the background once the app has
+	// settled, so the first tap on one (and the first after an update) does not wait on the
+	// network for its code. Most-used first; the rarer editors and the inspector stay lazy.
+	onMount(() => warmModules([
+		panels.chats,
+		panels.library,
+		panels.presetControls,
+		panels.settings,
+		panels.settingsContent,
+		panels.memory,
+		panels.threads,
+		settingsPages.connections,
+		settingsPages.interface,
+		settingsPages.chat,
+		settingsPages.general
+	]));
+
 	onMount(() => installAndroidBack(() => {
 		const layer = document.querySelector('.dialog-portal:not([inert])') || uiStore.debugPanelOpen ||
 			uiStore.activeOverlay || uiStore.settingsOpen || uiStore.libraryOpen;
