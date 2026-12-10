@@ -24,6 +24,7 @@
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
+	import { KEYBOARD_RELEASE_MS, KeyboardWatch } from '#lib/components/layout/mobile-layout.ts';
 	import { chatPersonaEntry } from '#lib/utils/chat-setup.ts';
 	import { relativeClock } from '#lib/utils/time-format.svelte.ts';
 	import { llmService } from '#lib/services/llm/provider.ts';
@@ -115,6 +116,85 @@
 	let moreWrap = $state<HTMLDivElement | null>(null);
 	let hasMore = $derived(!!chatStore.activeChatId &&
 		(featurePromptsStore.impersonateEnabled || featurePromptsStore.spellcheckEnabled || featurePromptsStore.oocEnabled));
+
+	// Writing hides the navigation pill (NavPill reads `composing`). On Android, closing the
+	// keyboard with Back leaves the box focused, so a closed keyboard counts down and then lets
+	// go of focus, unless the writer comes back to the box or a composer tool is in use.
+	let composerFocused = $state(false);
+	let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function holdFocus() {
+		clearTimeout(releaseTimer);
+		releaseTimer = undefined;
+	}
+
+	// Writing means focus anywhere in the box, its own buttons included, so a tap on Steering
+	// doesn't count as stopping. A press that takes focus out of the box settles only once its
+	// click has landed: moving the box (the pill's room coming back) mid-tap would pull the
+	// button out from under the finger.
+	let pressInShell = false;
+	function settleComposerFocus() {
+		pressInShell = false;
+		setTimeout(() => {
+			const shell = textareaElement?.closest('.composer-shell');
+			composerFocused = !!shell && shell.contains(document.activeElement);
+		}, 0);
+	}
+
+	// The flag only matters to a focusout fired by this same press, which comes before the
+	// finger lifts, so it ends with the press.
+	function markPressInShell() {
+		pressInShell = true;
+		window.addEventListener('pointerup', () => setTimeout(() => (pressInShell = false), 0), { once: true });
+	}
+
+	function handleShellFocusOut(event: FocusEvent) {
+		const shell = event.currentTarget as HTMLElement;
+		if (event.relatedTarget instanceof Node && shell.contains(event.relatedTarget)) return;
+		holdFocus();
+		if (!pressInShell) {
+			settleComposerFocus();
+			return;
+		}
+		const settle = () => {
+			clearTimeout(fallback);
+			window.removeEventListener('click', settle);
+			settleComposerFocus();
+		};
+		const fallback = setTimeout(settle, 600);
+		window.addEventListener('click', settle);
+	}
+
+	$effect(() => {
+		mobileLayoutStore.composing = compact && composerFocused;
+	});
+	onDestroy(() => {
+		holdFocus();
+		mobileLayoutStore.composing = false;
+	});
+
+	$effect(() => {
+		const vv = window.visualViewport;
+		if (!compact || !vv) return;
+		const watch = new KeyboardWatch();
+		const onResize = () => {
+			const change = watch.update(vv.width, vv.height);
+			if (change === 'opened') holdFocus();
+			if (change !== 'closed' || !composerFocused) return;
+			holdFocus();
+			releaseTimer = setTimeout(() => {
+				releaseTimer = undefined;
+				const busy = moreOpen || steeringOpen || authorsNotesOpen || transformOpen;
+				if (!watch.open && !busy && document.activeElement === textareaElement) textareaElement?.blur();
+			}, KEYBOARD_RELEASE_MS);
+		};
+		onResize();
+		vv.addEventListener('resize', onResize);
+		return () => {
+			vv.removeEventListener('resize', onResize);
+			holdFocus();
+		};
+	});
 
 	function runMore(action: () => void) {
 		moreOpen = false;
@@ -913,7 +993,7 @@
 	{/if}
 {/snippet}
 
-<div class="input-shell" class:input-shell--pill={compact}>
+<div class="input-shell" class:input-shell--pill={compact} class:input-shell--composing={compact && composerFocused}>
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
 		     so the transcript shortens and nothing about the story is covered. -->
@@ -949,6 +1029,9 @@
 			ondragover={handleDragOver}
 			ondragleave={handleDragLeave}
 			ondrop={handleDrop}
+			onfocusin={() => (composerFocused = true)}
+			onfocusout={handleShellFocusOut}
+			onpointerdowncapture={markPressInShell}
 			role="presentation"
 		>
 			{#if dragDepth > 0}
@@ -1064,6 +1147,8 @@
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
+					onpointerdown={holdFocus}
+					onkeydowncapture={holdFocus}
 				placeholder={compact ? 'Message…' : 'Type your message…'}
 				disabled={draftLocked || transformOpen}
 					rows="1"
@@ -1342,6 +1427,11 @@
 	   home-bar inset. */
 	.input-shell--pill {
 		padding-bottom: var(--nav-pill-room);
+	}
+
+	/* While writing the pill is gone, and the box sits on the keyboard (or the home bar). */
+	.input-shell--pill.input-shell--composing {
+		padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
 	}
 
 	/* The composer tracks the transcript's content column (--chat-content-max,
@@ -1648,6 +1738,14 @@
 		padding-left: 1rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
+	}
+
+	/* The shared input focus mark (an accent border, app.css .input-base) stays off the
+	   composer: it is the one box on screen that is focused nearly all the time, so the
+	   border said nothing and only flashed on every tap. The caret marks focus. Command mode
+	   keeps its accent border, which means something else. */
+	.composer-shell:focus-within:not(.composer-shell--command) {
+		border-color: color-mix(in srgb, var(--color-border) 78%, transparent);
 	}
 
 	.composer-shell--command {

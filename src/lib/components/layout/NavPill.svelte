@@ -10,6 +10,7 @@
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
+	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { closeAllPanels, flushPanels, goHome, panelOpen } from './nav-actions.ts';
 
 	let toolsOpen = $state(false);
@@ -55,7 +56,9 @@
 	}
 </script>
 
-<nav class="nav-pill surface-float" aria-label="Main">
+<!-- Steps aside while the composer has focus, like the keyboard it usually shares the
+     bottom of the screen with; inert then, so nothing invisible takes a tap or a Tab. -->
+<nav class="nav-pill surface-float" class:is-hidden={mobileLayoutStore.composing} inert={mobileLayoutStore.composing} aria-label="Main">
 	<button
 		type="button"
 		class="nav-pill-btn"
@@ -147,6 +150,17 @@
 		border: 1px solid var(--color-border-raised);
 		border-radius: 999px;
 		box-shadow: var(--shadow-lg);
+		transition: opacity 160ms ease, transform 160ms ease;
+	}
+
+	.nav-pill.is-hidden {
+		opacity: 0;
+		transform: translate(-50%, 1rem);
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.nav-pill { transition: none; }
 	}
 
 	.nav-pill-btn {
