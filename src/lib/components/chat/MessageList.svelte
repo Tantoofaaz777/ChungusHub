@@ -621,7 +621,8 @@
 		cursor: pointer;
 	}
 
-	.scroll-jump-first { top: 0.85rem; }
+	/* Below the read-aloud pill while one is up: it floats in this same corner. */
+	.scroll-jump-first { top: calc(0.85rem + var(--reading-pill-room, 0px)); }
 	/* Above the touch layout's floating composer. */
 	.scroll-jump-latest { bottom: calc(0.85rem + var(--composer-room, 0px)); }
 	.scroll-jump:hover { color: var(--color-accent); }

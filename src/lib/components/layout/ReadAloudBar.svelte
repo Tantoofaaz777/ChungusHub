@@ -31,6 +31,17 @@
 		if (reader.state.phase === 'idle') collapsed = true;
 	});
 
+	// The pill sits where the transcript's jump-to-first button floats (top right, just under
+	// the header), so while it is up it tells the page how much room it takes there and the
+	// button moves down below it (MessageList's .scroll-jump-first).
+	const pillShown = $derived(reader.available && reader.state.phase !== 'idle' && !viewport.desktopLayout);
+	$effect(() => {
+		const root = document.documentElement;
+		if (pillShown) root.style.setProperty('--reading-pill-room', '3.5rem');
+		else root.style.removeProperty('--reading-pill-room');
+		return () => root.style.removeProperty('--reading-pill-room');
+	});
+
 	// The grip is the only part that drags, like a sheet's: toward the edge folds the pill
 	// away, away from it brings it back, a tap flips it, and a long press opens the voice
 	// settings (the pill has no room for a fifth button).
