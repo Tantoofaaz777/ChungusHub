@@ -66,10 +66,10 @@ export type GlassLevel = 'off' | 'subtle' | 'full';
 export type MotionLevel = 'full' | 'reduced';
 /**
  * How chat turns render: cozy bubbles, the same bubbles with both speakers down
- * the left (`flat`), forum-style portrait cards, or full-width manuscript cards.
+ * the left (`flat`), forum-style portrait cards, or full-width byline cards.
  * `flat` shares every card knob with `bubbles`: it only un-mirrors the user turn.
  */
-export type ChatStyle = 'bubbles' | 'flat' | 'portrait' | 'manuscript';
+export type ChatStyle = 'bubbles' | 'flat' | 'portrait' | 'byline';
 
 /** Inner breathing room of a message card. */
 export type BubblePadding = 'compact' | 'normal' | 'roomy';
@@ -127,7 +127,7 @@ export interface AppearanceState {
 	chatStyle: ChatStyle;
 
 	/* --- Message card shape. All styles share these settings; `bubbleWidth` applies
-	   to Bubbles and Flat, while Portraits and Manuscript stay full width. --- */
+	   to Bubbles and Flat, while Portraits and Byline stay full width. --- */
 	/** Multiplier over the message card's own corner radius (1 = default). */
 	bubbleRadius: number;
 	bubblePadding: BubblePadding;
@@ -175,7 +175,7 @@ export interface AppearanceState {
 	archivedOpacity: number;
 
 	/* --- Portraits. Shape is Bubbles-only: the Portraits chat style owns its
-	   in-card 2:3 frame, while Manuscript uses a compact portrait in its header. --- */
+	   in-card 2:3 frame, while Byline uses a compact portrait in its header. --- */
 	showAvatars: boolean;
 	avatarShape: AvatarShape;
 	/** Multiplier over the portrait frame's width (1 = default). */

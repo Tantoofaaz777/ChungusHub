@@ -18,7 +18,7 @@
 	 *
 	 * A control with nothing left to style is HIDDEN, not shown inert, the same rule
 	 * the chat-width slider follows on phones. Message cards apply to every style;
-	 * Manuscript keeps its full-width layout. Message dimming also applies to
+	 * Byline keeps its full-width layout. Message dimming also applies to
 	 * manually excluded messages, independently of the Chat Memory engine.
 	 *
 	 * Restore defaults is the one way back to the shipped look for this half of it, at the
@@ -57,7 +57,7 @@
 	let bubbleLike = $derived(
 		appearance.chatStyle === 'bubbles' || appearance.chatStyle === 'flat'
 	);
-	let isManuscript = $derived(appearance.chatStyle === 'manuscript');
+	let isByline = $derived(appearance.chatStyle === 'byline');
 
 	let confirmRestore = $state(false);
 
@@ -85,9 +85,9 @@
 			hint: 'Forum-log cards with large portraits, every turn full width.'
 		},
 		{
-			value: 'manuscript',
-			label: 'Manuscript',
-			hint: 'Full-width cards, small-caps speakers and optional compact portraits.'
+			value: 'byline',
+			label: 'Byline',
+			hint: "Full-width cards with the speaker's name and a small portrait above each turn."
 		}
 	];
 
@@ -120,6 +120,9 @@
 		{ value: 'square', label: 'Square' },
 		{ value: 'circle', label: 'Circle' }
 	];
+	// Byline's header portrait is always 1:1, so a saved 'portrait' already draws
+	// as a square there; offering it would be a pill that changes nothing.
+	const BYLINE_AVATAR_SHAPES = AVATAR_SHAPES.filter((s) => s.value !== 'portrait');
 
 	const TIMESTAMP_FORMATS = [
 		{ value: 'relative', label: 'Relative', title: 'Ticks on its own, like "5 minutes ago"' },
@@ -437,7 +440,7 @@
 								</span>
 							</span>
 						{:else}
-							<span class="sp-manuscript-card">
+							<span class="sp-byline-card">
 								<span class="sp-line sp-name"></span>
 								<span class="sp-line"></span>
 								<span class="sp-line"></span>
@@ -654,12 +657,14 @@
 
 			{#if appearance.showAvatars}
 				<!-- The Portraits chat style owns its in-card 2:3 frame; only size applies there. -->
-				{#if bubbleLike || isManuscript}
+				{#if bubbleLike || isByline}
 					<div class="sub-block">
 						<span class="section-label">Shape</span>
 						<PillRow
-							options={AVATAR_SHAPES}
-							current={appearance.avatarShape}
+							options={isByline ? BYLINE_AVATAR_SHAPES : AVATAR_SHAPES}
+							current={isByline && appearance.avatarShape === 'portrait'
+								? 'square'
+								: appearance.avatarShape}
 							onpick={(v) => themeStore.update({ avatarShape: v as AvatarShape })}
 							label="Portrait shape"
 						/>
@@ -1149,7 +1154,7 @@
 		align-items: stretch;
 	}
 
-	.sp-manuscript-card {
+	.sp-byline-card {
 		display: flex;
 		flex-direction: column;
 		gap: 0.22rem;

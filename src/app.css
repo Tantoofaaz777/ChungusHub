@@ -928,7 +928,7 @@
 		color: var(--color-text-primary);
 		/* The legibility halo (Settings → Chat → Story Text). Off by default, and
 		   it earns its place the moment prose is read straight off the workspace: a card
-		   dragged to zero opacity, or Manuscript, which never draws one. */
+		   dragged to zero opacity, or Byline, which never draws one. */
 		text-shadow: var(--prose-shadow, none);
 	}
 

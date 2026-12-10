@@ -14,12 +14,12 @@
 
 	let { role, name, imagePath, focus, children }: Props = $props();
 	const withPortrait = $derived(
-		themeStore.appearance.chatStyle === 'manuscript' && themeStore.appearance.showAvatars
+		themeStore.appearance.chatStyle === 'byline' && themeStore.appearance.showAvatars
 	);
 </script>
 
 {#if withPortrait}
-	<div class="manuscript-header">
+	<div class="byline-header">
 		<MessageAvatar {role} {name} {imagePath} {focus} />
 		{@render children()}
 	</div>
@@ -28,7 +28,7 @@
 {/if}
 
 <style>
-	.manuscript-header {
+	.byline-header {
 		display: flex;
 		align-items: center;
 		gap: 0.65rem;
@@ -36,7 +36,7 @@
 		min-width: 0;
 	}
 	@media (max-width: 900px) {
-		.manuscript-header {
+		.byline-header {
 			padding-inline: min(0.86rem, var(--msg-pad-x, 0.98rem));
 		}
 	}

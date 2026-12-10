@@ -621,7 +621,7 @@
 	   width (--chat-col-max, app.css). The cap lives here and not on the column
 	   itself, because the docks key their glue math off the column's width (a
 	   column capped to its content hands every surplus pixel to them) and because
-	   Portraits and Manuscript rows fill their row, so without this box they would
+	   Portraits and Byline rows fill their row, so without this box they would
 	   stretch to whatever the share resolves to on a wide screen. */
 	.message-list-content {
 		max-width: var(--chat-content-max);

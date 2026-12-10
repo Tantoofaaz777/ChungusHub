@@ -52,7 +52,7 @@
 	// here rather than drilled through every caller. Visibility stays a prop: the
 	// caller passes null, which skips the formatting entirely.
 	const appearance = $derived(themeStore.appearance);
-	const stacked = $derived(appearance.chatStyle === 'manuscript' && appearance.showAvatars);
+	const stacked = $derived(appearance.chatStyle === 'byline' && appearance.showAvatars);
 	const formattedDate = $derived(
 		timestamp != null
 			? formatMessageTime(
@@ -287,13 +287,13 @@
 		justify-content: flex-start;
 	}
 
-	/* Chat style: Manuscript. Speaker as a quiet small-caps label over the prose. */
-	:global([data-chat-style='manuscript']) .message-meta {
+	/* Chat style: Byline. Speaker as a quiet small-caps label over the prose. */
+	:global([data-chat-style='byline']) .message-meta {
 		flex-direction: row;
 		justify-content: flex-start;
 	}
 
-	:global([data-chat-style='manuscript']) .message-role {
+	:global([data-chat-style='byline']) .message-role {
 		height: auto;
 		padding: 0;
 		border: 0;
@@ -305,11 +305,11 @@
 		color: var(--color-text-muted);
 	}
 
-	:global([data-chat-style='manuscript']) .message-role::before {
+	:global([data-chat-style='byline']) .message-role::before {
 		display: none;
 	}
 
-	:global([data-chat-style='manuscript']) .message-role-user {
+	:global([data-chat-style='byline']) .message-role-user {
 		color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text-muted) 25%);
 	}
 	/* Without portraits this wrapper has no layout box: the original inline row stays intact. */
@@ -317,8 +317,8 @@
 		display: contents;
 	}
 
-	/* Compact manuscript header: diagnostics on top, speaker name beneath, both left-aligned. */
-	:global([data-chat-style='manuscript']) .message-meta-stacked {
+	/* Compact byline header: diagnostics on top, speaker name beneath, both left-aligned. */
+	:global([data-chat-style='byline']) .message-meta-stacked {
 		flex: 1;
 		min-width: 0;
 		flex-direction: column;
@@ -339,7 +339,7 @@
 		display: none;
 	}
 
-	:global([data-chat-style='manuscript']) .message-meta-stacked .message-role {
+	:global([data-chat-style='byline']) .message-meta-stacked .message-role {
 		order: 1;
 		max-width: 100%;
 		overflow-wrap: anywhere;

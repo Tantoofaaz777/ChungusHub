@@ -62,9 +62,9 @@
 	const isPortraitStyle = $derived(themeStore.appearance.chatStyle === 'portrait');
 	// Same rule as Message.svelte: with no portrait column the live timer falls back
 	// into the meta row instead of disappearing.
-	const isManuscript = $derived(themeStore.appearance.chatStyle === 'manuscript');
+	const isByline = $derived(themeStore.appearance.chatStyle === 'byline');
 	const avatarsHidden = $derived(!themeStore.appearance.showAvatars);
-	const metaReadouts = $derived(avatarsHidden || isManuscript);
+	const metaReadouts = $derived(avatarsHidden || isByline);
 
 	// Fresh replies and replacements use the same request clock, including after remount.
 	const showGenerationTime = $derived(themeStore.appearance.showGenerationTime);
@@ -76,7 +76,7 @@
 
 <div class="stream-row fade-in">
 	<div class="stream-main">
-		{#if !isPortraitStyle && !isManuscript && !avatarsHidden}
+		{#if !isPortraitStyle && !isByline && !avatarsHidden}
 			<MessageAvatar
 				role="assistant"
 				name={speakerName}
@@ -104,7 +104,7 @@
 							<MessageMeta
 								name={speakerName}
 								timestamp={themeStore.appearance.showTimestamps ? startedAt : null}
-							tokens={isManuscript && !avatarsHidden && themeStore.appearance.showTokenCount && (streamingTokens ?? 0) > 0 ? `~${streamingTokens} tok` : null}
+							tokens={isByline && !avatarsHidden && themeStore.appearance.showTokenCount && (streamingTokens ?? 0) > 0 ? `~${streamingTokens} tok` : null}
 								durationMs={metaReadouts ? generationTimer.value : null}
 								streaming={true}
 							/>
@@ -124,7 +124,7 @@
 						{/if}
 
 						<!-- The shared estimator cancels pending counts while this readout is off. -->
-						{#if !(isManuscript && !avatarsHidden) && themeStore.appearance.showTokenCount && (streamingTokens ?? 0) > 0}
+						{#if !(isByline && !avatarsHidden) && themeStore.appearance.showTokenCount && (streamingTokens ?? 0) > 0}
 							<div class="stream-tokens-row">
 								<span class="stream-tokens" title="Estimated tokens">~{streamingTokens}</span>
 							</div>
@@ -306,9 +306,9 @@
 		min-width: 0;
 	}
 
-	/* Same full-width card and shared appearance settings as a settled manuscript turn. */
-	:global([data-chat-style='manuscript']) .stream-bubble,
-	:global([data-chat-style='manuscript']) .stream-bubble-shell::before {
+	/* Same full-width card and shared appearance settings as a settled byline turn. */
+	:global([data-chat-style='byline']) .stream-bubble,
+	:global([data-chat-style='byline']) .stream-bubble-shell::before {
 		border-radius: var(--msg-radius-card, var(--radius-lg));
 	}
 </style>

@@ -214,8 +214,9 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		paragraphSpacing: clamp(raw?.paragraphSpacing, 0.4, 1.8, d.paragraphSpacing),
 		chatWidth: clamp(raw?.chatWidth, 0.75, 1.2, d.chatWidth),
 		chatStyle: oneOf<ChatStyle>(
-			raw?.chatStyle,
-			['bubbles', 'flat', 'portrait', 'manuscript'],
+			// 'byline' was saved as 'manuscript' before the style was renamed.
+			(raw?.chatStyle as string) === 'manuscript' ? 'byline' : raw?.chatStyle,
+			['bubbles', 'flat', 'portrait', 'byline'],
 			d.chatStyle
 		),
 		bubbleRadius: clamp(raw?.bubbleRadius, 0, 1.6, d.bubbleRadius),
@@ -619,7 +620,7 @@ class ThemeStore {
 						: fallback;
 
 		// The story's legibility halo, for prose read straight off the workspace (a card
-		// faded out, or Manuscript, which never draws one). Always the counterpart of the
+		// faded out, or Byline, which never draws one). Always the counterpart of the
 		// palette's own ink (black behind light text, white behind dark), so it is one
 		// number and not a color question, exactly like the two workspace scrims.
 		const shadowInk = dark ? '0 0 0' : '255 255 255';

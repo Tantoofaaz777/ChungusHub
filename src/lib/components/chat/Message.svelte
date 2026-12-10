@@ -433,12 +433,12 @@
 	// Null suppresses the badge; MessageAvatar renders it only when given a number.
 	const avatarOrdinal = $derived(themeStore.appearance.showMessageNumbers ? ordinal : null);
 	// No portrait column to hang the #N badge and the timer off: the Portraits setting
-	// is off, or Manuscript places a compact portrait in the header. Both readouts stay in
+	// is off, or Byline places a compact portrait in the header. Both readouts stay in
 	// the meta row rather than vanishing, because a visibility toggle silently killing two
 	// OTHER visibility toggles is a lie, not a layout.
-	const isManuscript = $derived(themeStore.appearance.chatStyle === 'manuscript');
+	const isByline = $derived(themeStore.appearance.chatStyle === 'byline');
 	const avatarsHidden = $derived(!themeStore.appearance.showAvatars);
-	const metaReadouts = $derived(avatarsHidden || isManuscript);
+	const metaReadouts = $derived(avatarsHidden || isByline);
 	// Meta-row visibility knobs (Settings → Layout): a null prop drops that piece.
 	// Tokens render directly; provider/model use the hover-or-tap info hint.
 	// Gating tokens here also skips the countTokens estimate while it's off ($derived is lazy).
@@ -487,7 +487,7 @@
 >
 	<div class="message-inner">
 		<div class="message-main {isUser ? 'message-main-user' : 'message-main-assistant'}">
-			{#if !isPortraitStyle && !isManuscript && !avatarsHidden}
+			{#if !isPortraitStyle && !isByline && !avatarsHidden}
 				<MessageAvatar
 					role={message.role}
 					name={speakerName}
@@ -1126,33 +1126,33 @@
 		justify-content: flex-start;
 	}
 
-	/* ===== Chat style: Manuscript =====
+	/* ===== Chat style: Byline =====
 	   Full-width cards with a small-caps speaker header and optional compact portrait.
 	   Fill, outline, shadow and padding use the shared card settings. */
-	:global([data-chat-style='manuscript']) .message-main-user {
+	:global([data-chat-style='byline']) .message-main-user {
 		flex-direction: row;
 	}
 
-	:global([data-chat-style='manuscript']) .message-rail-user {
+	:global([data-chat-style='byline']) .message-rail-user {
 		justify-content: flex-start;
 	}
 
-	:global([data-chat-style='manuscript']) .message-bubble-shell-user,
-	:global([data-chat-style='manuscript']) .message-bubble-shell-assistant {
+	:global([data-chat-style='byline']) .message-bubble-shell-user,
+	:global([data-chat-style='byline']) .message-bubble-shell-assistant {
 		width: 100%;
 	}
 
-	:global([data-chat-style='manuscript']) .message-bubble,
-	:global([data-chat-style='manuscript']) .message-bubble-shell::before {
+	:global([data-chat-style='byline']) .message-bubble,
+	:global([data-chat-style='byline']) .message-bubble-shell::before {
 		border-radius: var(--msg-radius-card, var(--radius-lg));
 	}
 
 	/* Left-packed line: footnotes hug the left edge, actions take the inner end. */
-	:global([data-chat-style='manuscript']) .message-toolbar-shell-user {
+	:global([data-chat-style='byline']) .message-toolbar-shell-user {
 		justify-content: flex-start;
 	}
 
-	:global([data-chat-style='manuscript']) .message-toolbar {
+	:global([data-chat-style='byline']) .message-toolbar {
 		justify-content: flex-start;
 	}
 
@@ -1162,7 +1162,7 @@
 	   geometry identical whether or not the cursor is on it.
 
 	   The cursor treatment follows the style blocks so the outline keeps each style's
-	   card geometry, including Manuscript's full-width, evenly rounded card. */
+	   card geometry, including Byline's full-width, evenly rounded card. */
 	.message-row-cursor .message-bubble-shell::before {
 		display: block;
 		border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
