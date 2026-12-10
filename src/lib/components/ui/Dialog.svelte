@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { scrimMotion, surfaceMotion } from './surface-motion';
+	import { scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 
 	const panelActive = panelActivity();
+	/** A sheet travels further in than a floating panel: it reads as rising from the edge. */
+	const SHEET_OFFSET = 48;
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
-	type DialogPlacement = 'top' | 'center';
+	type DialogPlacement = 'top' | 'center' | 'sheet';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -30,7 +32,10 @@
 		titleAlign?: 'center' | 'left';
 		titleDivider?: boolean;
 		/** Keep the established near-top position by default, while allowing compact
-		 *  action pickers to read as a popup in the middle of the screen. */
+		 *  action pickers to read as a popup in the middle of the screen. `sheet` rises from
+		 *  the bottom edge, full width on a phone and square at the foot, for a touch surface
+		 *  opened near the thumb; it takes the height of its content, or the full allowance
+		 *  with `fill`. */
 		placement?: DialogPlacement;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
 		 *  and the backdrop stop dismissing. All three go together on purpose. Leaving
@@ -185,6 +190,7 @@
 			? 'dialog-scrim--mobile-fullscreen'
 			: ''}"
 		class:dialog-scrim--centered={placement === 'center'}
+		class:dialog-scrim--sheet={placement === 'sheet'}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
 		onkeydown={handleBackdropKeydown}
@@ -201,11 +207,17 @@
 				? 'dialog-panel--mobile-fullscreen'
 				: ''}"
 			class:dialog-panel--centered={placement === 'center'}
+			class:dialog-panel--sheet={placement === 'sheet'}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
-			transition:surfaceMotion={{ fade: false }}
+			transition:surfaceMotion={{ fade: false, offset: placement === 'sheet' ? SHEET_OFFSET : SURFACE_OFFSET }}
 		>
+			{#if placement === 'sheet'}
+				<!-- A grabber says "this rose from the edge" at a glance. It is a picture only:
+				     the X, the backdrop and Escape close the sheet. -->
+				<div class="dialog-grabber" aria-hidden="true"></div>
+			{/if}
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
 			{#if dismissible}
@@ -288,6 +300,29 @@
 		margin-bottom: 0;
 	}
 
+	.dialog-scrim--sheet {
+		--dialog-inset: 0px;
+		align-items: flex-end;
+		padding: 0;
+	}
+
+	.dialog-panel--sheet {
+		margin-bottom: 0;
+		border-bottom-left-radius: 0;
+		border-bottom-right-radius: 0;
+		/* Keep the sheet's last row above the home-bar inset. */
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+
+	.dialog-grabber {
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 0.25rem;
+		margin: 0.5rem auto 0;
+		border-radius: 999px;
+		background: var(--color-border-raised);
+	}
+
 	.dialog-body {
 		max-height: var(--dialog-max-h);
 	}
@@ -303,6 +338,11 @@
 			--dialog-max-h: 94dvh;
 			max-width: 100% !important;
 			border-radius: var(--radius-lg);
+		}
+
+		.dialog-panel--sheet {
+			--dialog-max-h: 90dvh;
+			border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		}
 
 		.dialog-scrim--mobile-fullscreen {

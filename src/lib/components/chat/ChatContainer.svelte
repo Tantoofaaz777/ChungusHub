@@ -8,6 +8,9 @@
 	import SceneDraftDialog from '#lib/components/memory/SceneDraftDialog.svelte';
 	import MemoryReminder from '#lib/components/memory/MemoryReminder.svelte';
 	import InputArea from './InputArea.svelte';
+	import ChatHeader from './ChatHeader.svelte';
+	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import PortraitViewer from './PortraitViewer.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
@@ -166,6 +169,11 @@
 		</div>
 	{/if}
 	{#if chatState}
+		<!-- The mobile layout beta gives the chat a header of its own (ChatHeader). The desktop
+		     rail and the classic touch layout keep theirs in the shell. -->
+		{#if mobileLayoutStore.beta && !viewport.desktopLayout}
+			<ChatHeader />
+		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
 		<div class="chat-content" class:is-opening={opening} inert={opening} onwheel={handleMarginWheel}>
 			<div class="chat-center-shell">

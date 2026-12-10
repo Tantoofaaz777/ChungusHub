@@ -19,7 +19,7 @@
 	 * readout of the story's setup first and a control second, and a control that shows up
 	 * only once something is odd is a control nobody knows exists.
 	 */
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
@@ -361,6 +361,27 @@
 		rows: ids.map(id => categories.find(category => category.id === id)).filter(row => row !== undefined)
 	})).filter(section => section.rows.length > 0));
 
+	/** What a custom trigger is handed: the panel's state, the press that opens and closes
+	 *  it, and the two names the chip itself shows. */
+	interface SetupTrigger {
+		open: boolean;
+		toggle: () => void;
+		personaName: string;
+		modelName: string;
+	}
+
+	interface Props {
+		/** Replaces the composer chip with the caller's own control, such as the mobile chat
+		 *  header's title. The panel and everything in it stay this component's. */
+		trigger?: Snippet<[SetupTrigger]>;
+		/** Opens the panel as a sheet from the bottom edge instead of a centred popup. A
+		 *  drilled list takes the sheet's full height, since that is where long libraries
+		 *  and the persona face grid live. */
+		sheet?: boolean;
+	}
+
+	let { trigger, sheet = false }: Props = $props();
+
 	// ===== Panel state =====
 
 	let open = $state(false);
@@ -509,6 +530,9 @@
 {#if chat}
 	<!-- flex, not a bare block: a block wrapper around the button would reserve baseline
 	     descender space under it and float the chip above the buttons it sits beside. -->
+	{#if trigger}
+		{@render trigger({ open, toggle: () => (open ? close() : (open = true)), personaName, modelName })}
+	{:else}
 	<div class="setup-chip-wrap">
 		<button
 			type="button"
@@ -529,6 +553,8 @@
 			</span>
 			<span class="setup-chip-label">{personaName} · {modelName}</span>
 		</button>
+	</div>
+	{/if}
 
 		<Dialog
 			{open}
@@ -537,7 +563,8 @@
 			title="Chat Setup"
 			titleAlign="left"
 			size="sm"
-			placement="center"
+			placement={sheet ? 'sheet' : 'center'}
+			fill={sheet && active !== null}
 			bare
 		>
 			<div class="setup-panel" bind:this={panelRef}>
@@ -706,7 +733,6 @@
 				{/if}
 			</div>
 		</Dialog>
-	</div>
 {/if}
 
 <style>

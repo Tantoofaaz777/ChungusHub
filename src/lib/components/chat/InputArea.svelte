@@ -13,12 +13,12 @@
 	import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
-	import { chatSearch } from '#lib/stores/chatSearch.svelte.ts';
 	import { chatCursor } from '#lib/stores/chatCursor.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { canPinChatShortcut, pinChatShortcut } from '#lib/services/android-client.ts';
+	import { canPinChatShortcut } from '#lib/services/android-client.ts';
+	import { findInChat, goHomeFromChat, openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
 	import { inputDraftStore, type InputDraftSubmission } from '#lib/stores/inputDraft.svelte.ts';
 	import { inputHistoryStore } from '#lib/stores/inputHistory.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
@@ -130,16 +130,14 @@
 	// A dispatched generation keeps its own chat and stream while the view is closed.
 	async function handleGoHome() {
 		menuOpen = false;
-		if (uiStore.guardBlocksNav() || messageStore.warnIfNavigationBusy()) return;
-		try { await chatStore.goHome(); }
-		catch (error) { toastStore.failed('go home', error); }
+		await goHomeFromChat();
 	}
 
 	// The Chats browser. With a chat open it lists this character's chats and can
 	// start another one. The composer menu is its only entry point from inside a story.
 	function handleOpenChats() {
 		menuOpen = false;
-		uiStore.openChats();
+		openCharacterChats();
 	}
 
 	let shortcutBusy = $state(false);
@@ -147,8 +145,7 @@
 		const chat = chatStore.activeChat;
 		if (!chat || shortcutBusy) return;
 		menuOpen = false; shortcutBusy = true;
-		try { await pinChatShortcut(chat.id, chat.title); }
-		catch (error) { toastStore.failed('create the chat shortcut', error); }
+		try { await pinOpenChatShortcut(); }
 		finally { shortcutBusy = false; }
 	}
 
@@ -158,17 +155,14 @@
 	// without a resolvable character, so the throw is unreachable and stays loud rather than minting a characterless chat.
 	function handleNewChat() {
 		menuOpen = false;
-		if (messageStore.warnIfBusy()) return;
-		const entry = activeCharacterEntry;
-		if (!entry) throw new Error('New chat: this story has no library character');
-		uiStore.startNewChat(undefined, entry.id);
+		startChatWithCharacter(activeCharacterEntry?.id);
 	}
 
 	// Raises the find-in-chat bar over the message list (MessageList owns the mount).
 	// Never disabled: reading back through the story is legal mid-stream.
 	function handleFindInChat() {
 		menuOpen = false;
-		chatSearch.show();
+		findInChat();
 	}
 
 	// The chat's bound character, its lorebook, and the global persona: the world
