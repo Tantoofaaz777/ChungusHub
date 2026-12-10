@@ -180,8 +180,8 @@
 <!-- The touch Home's New chat: labelled, since it sits alone on the title's line. -->
 {#snippet newChatLabelled()}
 	<button type="button" class="action action-primary action-labelled" onclick={newChat}>
-		<span>New Chat</span>
 		<Icon name="plus" class="w-4 h-4" />
+		<span>New Chat</span>
 	</button>
 {/snippet}
 
@@ -189,11 +189,14 @@
 	<div class="welcome-inner">
 		<div class="welcome-top">
 			{#if !viewport.desktopLayout}
-				<!-- The touch layout's Chats tab: a plain title, since the bottom bar already
-				     says where you are and the logo hero costs a screen's worth of height. New
+				<!-- The touch layout's Chats tab: the mark and the name on one line, without the
+				     desktop hero's halo and tagline, which cost a screen's worth of height. New
 				     chat shares its line, which leaves the row below to search and filters. -->
 				<header class="hero hero-plain">
-					<h1 class="brand brand-plain">Chats</h1>
+					<div class="brand-line">
+						<img class="brand-plain-mark" src="/mark.svg" alt="" />
+						<h1 class="brand brand-plain">ChungusHub</h1>
+					</div>
 					{@render newChatLabelled()}
 				</header>
 			{:else}
@@ -397,7 +400,20 @@
 
 	/* Doubled class: .brand, further down, sets the desktop hero's size. */
 	.brand.brand-plain {
-		font-size: 2.25rem;
+		font-size: 1.875rem;
+	}
+
+	.brand-line {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+
+	.brand-plain-mark {
+		width: 2.25rem;
+		height: 2.25rem;
+		flex-shrink: 0;
 	}
 
 	.logo-shell {
@@ -677,7 +693,7 @@
 		flex: none;
 		width: auto;
 		gap: 0.4rem;
-		padding: 0 1.1rem 0 1.25rem;
+		padding: 0 1.25rem 0 1.1rem;
 		font-size: 0.9rem;
 	}
 
