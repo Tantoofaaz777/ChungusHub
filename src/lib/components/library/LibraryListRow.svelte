@@ -30,6 +30,8 @@
 		onTagClick?: (tag: string) => void;
 		/** The tag strip is opt-in per browse surface: it costs the preview line its second row. */
 		showTags?: boolean;
+		/** Off, the creator notes preview is dropped and the row stops reserving its lines. */
+		showNotes?: boolean;
 	}
 
 	let {
@@ -46,7 +48,8 @@
 		onExport,
 		onConvert,
 		onTagClick,
-		showTags = false
+		showTags = false,
+		showNotes = true
 	}: Props = $props();
 
 	function handleRowClick() {
@@ -60,10 +63,13 @@
 		entry.identity.name || (entry.type === 'character' ? 'Unnamed Character' : 'Unnamed Persona')
 	);
 	let notes = $derived(
-		entry.type === 'character'
+		entry.type === 'character' && showNotes
 			? localizedCreatorNotes(entry.data.cardMetadata?.creatorNotesMultilingual, entry.data.traits.creatorNotes || '')
 			: ''
 	);
+	// A character row with notes is held to the 48px portrait's height and top-aligned, so
+	// names line up whatever the preview's length.
+	let reservesNotes = $derived(entry.type === 'character' && showNotes);
 	let tags = $derived(showTags ? (entry.identity.tags ?? []) : []);
 	// Leave space for the tag strip by trimming the preview to one line.
 	let notesClamp = $derived(tags.length > 0 ? 'line-clamp-1' : 'line-clamp-2');
@@ -75,9 +81,9 @@
 	onclick={handleRowClick}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && handleRowClick()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
+	class="group flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
 >
-	<div class="relative size-[48px] shrink-0 rounded-full bg-bg-tertiary overflow-hidden" class:self-start={entry.type === 'character'}>
+	<div class="relative size-[48px] shrink-0 rounded-[var(--radius-md)] bg-bg-tertiary overflow-hidden" class:self-start={reservesNotes}>
 		{#if resolvedImageUrl}
 			<img
 				src={resolvedImageUrl}
@@ -103,8 +109,8 @@
 		{/if}
 	</div>
 
-	<!-- The character rows reserve space for their preview text. -->
-	<div class="min-w-0 flex-1 {entry.type === 'character' ? 'min-h-20 pt-1' : ''}">
+	<!-- A character row with notes shown reserves space for its preview text. -->
+	<div class="min-w-0 flex-1 {reservesNotes ? 'min-h-12 pt-1' : ''}">
 		<span class="flex items-center gap-1.5 min-w-0">
 			<span class="font-ui font-medium text-sm text-text-primary truncate">{name}</span>
 		</span>

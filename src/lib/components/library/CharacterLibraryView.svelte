@@ -48,6 +48,7 @@
 	// View mode (grid cards vs. detail list). Persisted via the synced settings spine.
 	let viewMode = $derived(libraryViewPrefs.viewMode);
 	let listTags = $derived(libraryViewPrefs.listTags);
+	let listNotes = $derived(libraryViewPrefs.listNotes);
 
 	function setViewMode(mode: ViewMode) {
 		libraryViewPrefs.setViewMode(mode);
@@ -835,6 +836,17 @@
 							/>
 						</div>
 					</div>
+					<div class="brw-sec">
+						<div class="flex items-center justify-between gap-2">
+							<span class="brw-sec-title">Show Notes</span>
+							<Toggle
+								size="sm"
+								checked={listNotes}
+								onchange={(v) => libraryViewPrefs.setListNotes(v)}
+								label="Show creator notes on each row"
+							/>
+						</div>
+					</div>
 				{/if}
 
 				{#if viewMode === 'grid'}
@@ -1207,6 +1219,7 @@
 							onConvert={(id) => (convertId = id)}
 							onTagClick={toggleTag}
 							showTags={listTags}
+							showNotes={listNotes}
 						/>
 					{/each}
 				</div>

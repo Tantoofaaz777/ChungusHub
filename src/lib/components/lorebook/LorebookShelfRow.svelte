@@ -45,8 +45,6 @@
 	}: Props = $props();
 
 	let cover = $derived(imageService.thumbnailUrl(book.cover));
-	// Match the text height of the corresponding Library list row.
-	let contentFloor = $derived(showCover ? 'min-h-20' : 'min-h-12');
 	let count = $derived(book.entries.length);
 	let size = $derived(count === 0 ? 'Empty' : `${count} ${count === 1 ? 'entry' : 'entries'}`);
 
@@ -62,14 +60,14 @@
 	onclick={press}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && press()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group flex items-center gap-3 px-4 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected
+	class="group flex items-center gap-3 {showCover ? 'px-2' : 'px-4'} py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected
 		? 'bg-accent/10 hover:bg-accent/15'
 		: 'hover:bg-bg-tertiary/55'}"
 >
 	<!-- When covers are hidden, the selection indicator occupies its own space. -->
 	{#if showCover}
 		<div
-			class="relative size-[48px] shrink-0 self-start grid place-items-center rounded-full bg-bg-tertiary text-text-muted overflow-hidden"
+			class="relative size-[48px] shrink-0 self-start grid place-items-center rounded-[var(--radius-md)] bg-bg-tertiary text-text-muted overflow-hidden"
 		>
 			{#if cover}
 				<img
@@ -107,9 +105,9 @@
 		</div>
 	{/if}
 
-	<!-- Held to a floor, so the name starts at the same place in every row: centred, it would
+	<!-- Held to the 48px cover's height, so the name starts at the same place in every row: centred, it would
 	     sink down the row and the list would have no line to be scanned by. -->
-	<div class="min-w-0 flex-1 {contentFloor} pt-1">
+	<div class="min-w-0 flex-1 min-h-12 pt-1">
 		<span class="flex items-center gap-1.5 min-w-0">
 			<span
 				class="font-ui text-sm truncate {book.name

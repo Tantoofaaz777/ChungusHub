@@ -17,6 +17,9 @@ interface BrowseViewState {
 	/** List rows draw the entry's tags. Off by default: the strip costs the preview line
 	 *  its second row, which is a trade only the reader can make. */
 	listTags: boolean;
+	/** List rows draw the creator notes preview and reserve its two lines. Off, a row
+	 *  shrinks to the portrait and name. */
+	listNotes: boolean;
 	/** Grid cards optionally show a compact tag strip over the portrait. */
 	gridTags: boolean;
 }
@@ -27,6 +30,7 @@ export const DEFAULTS: BrowseViewState = {
 	sort: 'newest',
 	perPage: 50,
 	listTags: false,
+	listNotes: true,
 	gridTags: false
 };
 
@@ -38,8 +42,9 @@ function normalize(raw: Partial<BrowseViewState> | null): BrowseViewState {
 	const sort = CHARACTER_SORT_OPTIONS.some((o) => o.id === raw?.sort) ? (raw!.sort as SortOption) : DEFAULTS.sort;
 	const perPage = PER_PAGE_OPTIONS.includes(raw?.perPage as number) ? (raw!.perPage as number) : DEFAULTS.perPage;
 	const listTags = typeof raw?.listTags === 'boolean' ? raw.listTags : DEFAULTS.listTags;
+	const listNotes = typeof raw?.listNotes === 'boolean' ? raw.listNotes : DEFAULTS.listNotes;
 	const gridTags = typeof raw?.gridTags === 'boolean' ? raw.gridTags : DEFAULTS.gridTags;
-	return { viewMode, gridColumns, sort, perPage, listTags, gridTags };
+	return { viewMode, gridColumns, sort, perPage, listTags, listNotes, gridTags };
 }
 
 class BrowseViewPrefs {
@@ -50,6 +55,7 @@ class BrowseViewPrefs {
 	sort = $state<SortOption>(DEFAULTS.sort);
 	perPage = $state<number>(DEFAULTS.perPage);
 	listTags = $state<boolean>(DEFAULTS.listTags);
+	listNotes = $state<boolean>(DEFAULTS.listNotes);
 	gridTags = $state<boolean>(DEFAULTS.gridTags);
 
 	constructor(key: string) {
@@ -71,6 +77,7 @@ class BrowseViewPrefs {
 		this.sort = state.sort;
 		this.perPage = state.perPage;
 		this.listTags = state.listTags;
+		this.listNotes = state.listNotes;
 		this.gridTags = state.gridTags;
 	}
 
@@ -99,6 +106,11 @@ class BrowseViewPrefs {
 		this.persist();
 	}
 
+	setListNotes(listNotes: boolean): void {
+		this.listNotes = listNotes;
+		this.persist();
+	}
+
 	setGridTags(gridTags: boolean): void {
 		this.gridTags = gridTags;
 		this.persist();
@@ -111,6 +123,7 @@ class BrowseViewPrefs {
 			sort: this.sort,
 			perPage: this.perPage,
 			listTags: this.listTags,
+			listNotes: this.listNotes,
 			gridTags: this.gridTags
 		} satisfies BrowseViewState);
 	}
