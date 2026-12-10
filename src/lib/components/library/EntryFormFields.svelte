@@ -607,8 +607,10 @@
 			{@render sectionHeading('card', 'Character Card', 'user', cardOpen)}
 			{#if cardOpen}
 				{@const description = pf('description')}
+				{@const scenario = pf('scenario')}
 				{@const firstMessage = pf('firstMessage')}
 				{#if description}{@render fieldCard(description, undefined, true)}{/if}
+				{#if scenario}{@render fieldCard(scenario, undefined, true)}{/if}
 				{#if firstMessage}{@render fieldCard(firstMessage, greetingsButton, true)}{/if}
 			{/if}
 		</div>
@@ -618,7 +620,6 @@
 			{@render sectionHeading('details', 'Card details', 'bookOpen', detailsOpen)}
 			{#if detailsOpen}
 				{@const personality = pf('personality')}
-				{@const scenario = pf('scenario')}
 				{@const examples = pf('exampleDialogue')}
 				{@const systemPrompt = pf('systemPrompt')}
 				{@const postHistory = pf('postHistoryInstructions')}
@@ -626,7 +627,6 @@
 				{@const creator = pf('creator')}
 				{@const creatorNotes = pf('creatorNotes')}
 				{#if personality}{@render fieldCard(personality, undefined, true)}{/if}
-				{#if scenario}{@render fieldCard(scenario, undefined, true)}{/if}
 				{#if examples}{@render fieldCard(examples, undefined, true)}{/if}
 				{#if systemPrompt}{@render fieldCard(systemPrompt, undefined, true)}{/if}
 				{#if postHistory}{@render fieldCard(postHistory, undefined, true)}{/if}
