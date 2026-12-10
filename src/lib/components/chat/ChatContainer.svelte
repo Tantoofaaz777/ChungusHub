@@ -202,7 +202,10 @@
 				</div>
 			</div>
 		</div>
-	{:else if !opening}
+	<!-- Never under Home: Home is where a closed chat lands, so this card is only ever
+	     meant for a chat area with nothing over it, and leaving it out keeps it from
+	     flashing through on the way back to Home. -->
+	{:else if !opening && !uiStore.welcomeOpen}
 		<div class="chat-empty-wrap">
 			<EmptyState icon="bookOpen" title="No chat open">
 				Pick a character and a persona, and the story starts from their first
