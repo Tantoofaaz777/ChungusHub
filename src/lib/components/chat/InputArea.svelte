@@ -128,16 +128,19 @@
 		releaseTimer = undefined;
 	}
 
-	// Writing means focus anywhere in the box, its own buttons included, so a tap on Steering
-	// doesn't count as stopping. A press that takes focus out of the box settles only once its
-	// click has landed: moving the box (the pill's room coming back) mid-tap would pull the
-	// button out from under the finger.
+	// Writing starts only in the text box itself. A tap on one of the box's buttons must not
+	// start it: Android focuses the button on the press, and hiding the pill would drop the
+	// box down before the finger lifts, so the click would miss. Once writing, focus moving to
+	// one of those buttons keeps it going, so a tap on Steering doesn't count as stopping
+	// either. A press that takes focus out of the box settles only once its click has landed,
+	// for the same reason in the other direction.
 	let pressInShell = false;
 	function settleComposerFocus() {
 		pressInShell = false;
 		setTimeout(() => {
 			const shell = textareaElement?.closest('.composer-shell');
-			composerFocused = !!shell && shell.contains(document.activeElement);
+			const active = document.activeElement;
+			composerFocused = active === textareaElement || (composerFocused && !!shell && shell.contains(active));
 		}, 0);
 	}
 
@@ -185,7 +188,11 @@
 			releaseTimer = setTimeout(() => {
 				releaseTimer = undefined;
 				const busy = moreOpen || steeringOpen || authorsNotesOpen || transformOpen;
-				if (!watch.open && !busy && document.activeElement === textareaElement) textareaElement?.blur();
+				if (watch.open || busy) return;
+				// Focus may sit on one of the box's buttons by now (tapped mid-sentence, or a
+				// + menu row that unmounted under it, which fires no blur): writing ends either way.
+				if (document.activeElement === textareaElement) textareaElement?.blur();
+				else composerFocused = false;
 			}, KEYBOARD_RELEASE_MS);
 		};
 		onResize();
@@ -1029,7 +1036,6 @@
 			ondragover={handleDragOver}
 			ondragleave={handleDragLeave}
 			ondrop={handleDrop}
-			onfocusin={() => (composerFocused = true)}
 			onfocusout={handleShellFocusOut}
 			onpointerdowncapture={markPressInShell}
 			role="presentation"
@@ -1147,6 +1153,7 @@
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
+					onfocus={() => (composerFocused = true)}
 					onpointerdown={holdFocus}
 					onkeydowncapture={holdFocus}
 				placeholder={compact ? 'Message…' : 'Type your message…'}
@@ -1432,7 +1439,7 @@
 	/* The round one-row box reads as floating, so it keeps clear of the screen edges; the
 	   narrow-screen insets below are for the classic box. Doubled class to outrank them. */
 	.input-shell--pill.input-shell--pill {
-		padding-inline: 0.85rem;
+		padding-inline: 1.25rem;
 	}
 
 	/* Floating over the transcript (ChatContainer), with no strip of its own: a light fade
@@ -1443,8 +1450,8 @@
 		background: linear-gradient(
 			to bottom,
 			transparent,
-			color-mix(in srgb, var(--color-bg-primary) 55%, transparent) 45%,
-			color-mix(in srgb, var(--color-bg-primary) 85%, transparent)
+			color-mix(in srgb, var(--color-bg-primary) 70%, transparent) 35%,
+			var(--color-bg-primary) 80%
 		);
 	}
 
@@ -1713,11 +1720,12 @@
 	.composer-shell--compact {
 		padding: 0.25rem;
 		border-radius: 1.6rem;
-		/* Slightly see-through: the story under it shows, blurred, so the box reads as
-		   floating over it rather than as a slab. */
+		/* Slightly see-through, so the box reads as floating over the story rather than as a
+		   slab. The blur is the app's own (Appearance), so with blur off it stays plain
+		   translucency. */
 		background: color-mix(in srgb, var(--color-input-bg) 72%, transparent);
-		-webkit-backdrop-filter: blur(14px);
-		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: var(--backdrop-blur);
+		backdrop-filter: var(--backdrop-blur);
 	}
 
 	.composer-shell--compact .composer-main {
