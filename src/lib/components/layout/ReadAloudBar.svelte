@@ -21,16 +21,15 @@
 	// A full-width row above the header is a whole band of the story given to three buttons.
 	// On a phone the player is a pill held to the right edge just under the header, floating
 	// over the story's top corner, and its grip slides it into the edge, leaving play/pause.
-	// Collapsed or not is this device's choice, so it is kept here and nowhere else.
-	const COLLAPSED_KEY = 'chungushub-reading-pill-collapsed';
-	let collapsed = $state(readCollapsed());
-	function readCollapsed(): boolean {
-		try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch { return false; }
-	}
+	// Every reading starts tucked away, as grip and play/pause: the reader opened it to
+	// listen, and the rest of the controls are one drag or tap on the grip away.
+	let collapsed = $state(true);
 	function setCollapsed(value: boolean) {
 		collapsed = value;
-		try { localStorage.setItem(COLLAPSED_KEY, value ? '1' : '0'); } catch { /* private mode */ }
 	}
+	$effect(() => {
+		if (reader.state.phase === 'idle') collapsed = true;
+	});
 
 	// The grip is the only part that drags, like a sheet's: toward the edge folds the pill
 	// away, away from it brings it back, a tap flips it, and a long press opens the voice
@@ -121,14 +120,16 @@
 			onkeydown={gripKey}
 			oncontextmenu={(event) => event.preventDefault()}
 		><span class="reading-grip-bar"></span></div>
-		{#if !collapsed}
+		<!-- Always mounted, so folding animates: the wings close to nothing and fade, and
+		     while closed they are inert, out of the tab order and the reader's reach. -->
+		<div class="pill-wing" inert={collapsed}>
 			<button type="button" class="pill-btn" disabled={blocked} onclick={() => command('previous')} aria-label="Previous sentence"><Icon name="skipBack" class="w-4 h-4" /></button>
-		{/if}
+		</div>
 		<button type="button" class="pill-btn pill-main" disabled={blocked} onclick={() => command(active ? 'pause' : 'play')} aria-label={active ? 'Pause reading' : 'Resume reading'}><Icon name={active ? 'pause' : 'play'} class="w-4 h-4" /></button>
-		{#if !collapsed}
+		<div class="pill-wing pill-wing-end" inert={collapsed}>
 			<button type="button" class="pill-btn" disabled={blocked || (!!reader.state.total && reader.state.sentence === reader.state.total)} onclick={() => command('next')} aria-label="Next sentence"><Icon name="skipForward" class="w-4 h-4" /></button>
 			<button type="button" class="pill-btn pill-stop" disabled={reader.busy} onclick={() => command('stop')} aria-label="Stop reading"><Icon name="close" class="w-3.5 h-3.5" /></button>
-		{/if}
+		</div>
 	</div>
 	{#if reader.state.error && !collapsed}<p class="reading-pill-error" role="alert">{reader.state.error}</p>{/if}
 {:else if reader.available && reader.state.phase !== 'idle'}
@@ -161,24 +162,33 @@
 
 	/* Below the chat header (3.5rem) with a little air, against the right edge. The glass is
 	   the floating composer's, so the things that float over the story read as one family. */
-	.reading-pill { position:absolute; z-index:30; top:4rem; right:0; display:flex; align-items:center; gap:.375rem; padding:.3125rem .5rem .3125rem 0;
+	.reading-pill { position:absolute; z-index:30; top:4rem; right:0; display:flex; align-items:center; padding:.3125rem .5rem .3125rem 0;
 		border:1px solid color-mix(in srgb, var(--color-border) 78%, transparent); border-right:0; border-radius:999px 0 0 999px;
 		background:color-mix(in srgb, var(--color-input-bg) 86%, transparent); -webkit-backdrop-filter:var(--backdrop-blur); backdrop-filter:var(--backdrop-blur);
-		box-shadow:var(--shadow-md); font-family:var(--font-ui); }
+		box-shadow:var(--shadow-md); font-family:var(--font-ui); transition:padding-right 260ms cubic-bezier(0.2, 0, 0, 1); }
 	.reading-pill.is-collapsed { padding-right:.375rem; }
 	.reading-grip { align-self:stretch; display:flex; align-items:center; justify-content:center; width:1.75rem; touch-action:none; cursor:grab; }
 	.reading-grip-bar { width:.1875rem; height:1.25rem; border-radius:999px; background:var(--color-border-raised); }
-	/* Each control on a disc of its own, so it stands off the pill rather than floating as a
-	   bare glyph over the story. The discs wear the composer's glass too, a step denser than
-	   the pill under them, and play/pause the accent in the same see-through recipe. */
-	.pill-btn { width:2.5rem; height:2.5rem; padding:0; border-radius:999px; color:var(--color-text-primary);
-		border:1px solid color-mix(in srgb, var(--color-border-raised) 80%, transparent);
-		background:color-mix(in srgb, var(--color-input-bg) 72%, color-mix(in srgb, var(--color-text-primary) 10%, transparent));
-		-webkit-backdrop-filter:var(--backdrop-blur); backdrop-filter:var(--backdrop-blur); }
-	.pill-btn:hover { border-color:var(--color-border-raised); }
-	.pill-main { color:var(--color-on-accent); border-color:color-mix(in srgb, var(--color-accent) 90%, transparent);
-		background:color-mix(in srgb, var(--color-accent) 82%, transparent); }
-	.pill-main:hover { border-color:var(--color-accent); }
+	/* The wings fold to nothing on either side of play/pause. Their spacing lives inside
+	   them, so a closed wing leaves no gap behind; max-width rather than width, because what
+	   they hold sizes them. */
+	.pill-wing { display:flex; align-items:center; gap:.375rem; max-width:7rem; overflow:hidden; padding-right:.375rem;
+		transition:max-width 260ms cubic-bezier(0.2, 0, 0, 1), padding 260ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease; }
+	.pill-wing-end { padding-right:0; padding-left:.375rem; }
+	.is-collapsed .pill-wing { max-width:0; padding:0; opacity:0; }
+	@media (prefers-reduced-motion: reduce) {
+		.reading-pill, .pill-wing { transition:none; }
+	}
+	/* Each control on a disc of its own, so it stands off the pill rather than as a bare
+	   glyph. The discs are glass on glass: a faint see-through tint with a light rim over the
+	   pill's own frosted fill, and play/pause the accent in the same see-through recipe. */
+	.pill-btn { flex-shrink:0; width:2.5rem; height:2.5rem; padding:0; border-radius:999px; color:var(--color-text-primary);
+		border:1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+		background:color-mix(in srgb, var(--color-text-primary) 7%, transparent); }
+	.pill-btn:hover { background:color-mix(in srgb, var(--color-text-primary) 11%, transparent); }
+	.pill-main { color:var(--color-on-accent); border-color:color-mix(in srgb, var(--color-accent) 70%, transparent);
+		background:color-mix(in srgb, var(--color-accent) 58%, transparent); }
+	.pill-main:hover { background:color-mix(in srgb, var(--color-accent) 66%, transparent); }
 	.pill-stop { width:2.25rem; height:2.25rem; color:var(--color-text-muted); }
 	.reading-pill-error { position:absolute; z-index:30; top:7.25rem; right:.5rem; max-width:16rem; margin:0; padding:.375rem .625rem; border-radius:var(--radius-md);
 		background:color-mix(in srgb, var(--color-input-bg) 92%, transparent); border:1px solid var(--color-border); font-family:var(--font-ui); font-size:.7rem; color:var(--color-text-muted); overflow-wrap:anywhere; }
