@@ -30,7 +30,8 @@
 		listboxId,
 		activeDescendant,
 		leading,
-		compact = false
+		compact = false,
+		round = false
 	}: {
 		searchQuery?: string;
 		searchInMessages?: boolean;
@@ -59,6 +60,8 @@
 		activeDescendant?: string;
 		leading?: Snippet;
 		compact?: boolean;
+		/** One row of pill-shaped controls: search, favorites, select, sort (the touch Home). */
+		round?: boolean;
 	} = $props();
 	let moreMenuOpen = $state(false);
 	let moreButton = $state<HTMLButtonElement>();
@@ -109,7 +112,7 @@
 	}
 </script>
 
-<div class="chats-controls" class:compact class:mobile-search-row={mobileSearchRow}>
+<div class="chats-controls" class:compact class:round class:mobile-search-row={mobileSearchRow}>
 	{#if leading}{@render leading()}{/if}
 	{#if showSearch}
 	<div class="chats-search input-base">
@@ -643,6 +646,15 @@
 		.mobile-secondary { display: none; }
 		.chats-more, .mobile-sort-directions { display: block; }
 	}
+	/* The touch Home: everything on one line, the search taking what the buttons leave,
+	   and every control a pill. */
+	.chats-controls.round { flex-wrap: nowrap; gap: 0.5rem; }
+	.chats-controls.round .chats-search { flex: 1 1 0; min-width: 0; padding-inline: 0.9rem 0.5rem; }
+	.chats-controls.round .chats-search,
+	.chats-controls.round .chats-toggle,
+	.chats-controls.round .chats-sort-btn,
+	.chats-controls.round .chats-sort-dir,
+	.chats-controls.round .chats-search-btn { border-radius: var(--radius-full); }
 	.chats-toggle:focus-visible, .chats-sort-btn:focus-visible, .chats-sort-dir:focus-visible, .chats-search-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 	@media (pointer: coarse) {
 		.chats-search-btn { width: 2.15rem; height: 2.15rem; }

@@ -171,14 +171,22 @@
 
 </script>
 
+{#snippet newChatButton()}
+	<button type="button" class="action action-primary" aria-label="New chat" title="New chat" onclick={newChat}>
+		<Icon name="plus" class="w-4 h-4" />
+	</button>
+{/snippet}
+
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
 			{#if !viewport.desktopLayout}
 				<!-- The touch layout's Chats tab: a plain title, since the bottom bar already
-				     says where you are and the logo hero costs a screen's worth of height. -->
+				     says where you are and the logo hero costs a screen's worth of height. New
+				     chat shares its line, which leaves the row below to search and filters. -->
 				<header class="hero hero-plain">
 					<h1 class="brand brand-plain">Chats</h1>
+					{@render newChatButton()}
 				</header>
 			{:else}
 			<header class="hero">
@@ -197,18 +205,14 @@
 			<div class="actions">
 				<ChatBrowserControls
 					bind:searchQuery bind:sortKey bind:sortDir bind:filterMode
-					allowMessageSearch={false} mobileActions iconSort mobileSearchRow compact
+					allowMessageSearch={false} mobileActions iconSort compact
+					mobileSearchRow={viewport.desktopLayout} round={!viewport.desktopLayout}
+					leading={viewport.desktopLayout ? newChatButton : undefined}
 					{twinsInScope} {selecting} {toggleSelecting} {selectedCount} {allVisibleSelected}
 					visibleCount={selectableChats.length} {selectAllVisible}
 					clearSelection={() => (selectedIds = new Set())}
 					requestDelete={() => (bulkDeleteOpen = true)}
-				>
-					{#snippet leading()}
-						<button type="button" class="action action-primary" aria-label="New chat" title="New chat" onclick={newChat}>
-							<Icon name="plus" class="w-4 h-4" />
-						</button>
-					{/snippet}
-				</ChatBrowserControls>
+				/>
 			</div>
 
 			{#if recent.length}
@@ -380,10 +384,11 @@
 
 	.hero-plain {
 		padding-top: 0.25rem;
+		justify-content: space-between;
 	}
 
 	.brand-plain {
-		font-size: 1.75rem;
+		font-size: 2.25rem;
 	}
 
 	.logo-shell {
