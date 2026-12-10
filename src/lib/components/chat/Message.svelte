@@ -709,10 +709,21 @@
 	/* Everything shaped by Settings → Chat reads a --msg-* / --user-* var
 	   here; the fallback in each is the shipped default, so the transcript paints
 	   correctly before the theme store has stamped anything on <html>. */
+	/* A row off screen is skipped by style, layout and paint, holding the height it last had
+	   (`auto`) or an estimate until it has been on screen once. With the default window of
+	   100 long turns, a relayout of the transcript (a resize, the sidebar, a font change) went
+	   from ~40 ms to ~10 ms on a desktop. Scroll anchoring, left on in MessageList, keeps the
+	   view still as estimates turn into real heights above it.
+	   The containment this brings also clips paint to the row and makes it the containing block
+	   of any fixed descendant: nothing drawn here may leave the row. Every dialog a message
+	   opens (Dialog, ImageLightbox) is moved to <body>, and rings and shadows sit inside the
+	   row's padding; a new popover anchored inside a turn must be portalled the same way. */
 	.message-row {
 		position: relative;
 		padding: var(--msg-row-gap, clamp(0.45rem, 0.36rem + 0.42vw, 0.75rem))
 			clamp(0.55rem, 0.4rem + 0.5vw, 0.95rem);
+		content-visibility: auto;
+		contain-intrinsic-size: auto 300px;
 	}
 
 	/* Darken the message, portrait and controls together without transparency. Apply the
