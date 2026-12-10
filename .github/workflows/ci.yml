@@ -41,4 +41,14 @@ jobs:
       # times out work that is not stuck at all. Something genuinely hung still fails, later.
       - run: bun test --timeout 30000
 
+      # Size budgets warn on a local build and fail here (scripts/chunk-size-warnings.ts).
       - run: bun run build
+        env:
+          CHUNGUS_STRICT_SIZE_BUDGETS: '1'
+
+      # Times the heaviest database reads on a synthetic library and fails when one loses
+      # its index (scripts/benchmark-server.ts). Budgets are ratios to a reference query in
+      # the same run, so runner speed cancels out; Linux only, as one OS is enough to catch
+      # a query plan going wrong and the Windows runner's slow disk only adds minutes.
+      - run: bun run bench:server --check
+        if: matrix.os == 'ubuntu-latest'

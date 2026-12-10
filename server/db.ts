@@ -759,12 +759,6 @@ class ServerDatabase {
 	}
 
 	/**
-	 * Refresh the query planner's statistics where they have drifted. Cheap by design:
-	 * `analysis_limit` bounds each table's ANALYZE, and SQLite skips every table whose row
-	 * count has not moved enough to matter. Never fatal: stale statistics only cost speed,
-	 * so a failure here is logged and the caller carries on.
-	 */
-	/**
 	 * Rebuild the message search index from the messages themselves. The index addresses
 	 * messages by rowid, which SQLite does not promise to keep across a VACUUM INTO (how a
 	 * backup snapshot is written), so the boot that has just restored one calls this before
@@ -774,6 +768,12 @@ class ServerDatabase {
 		this.db.exec("INSERT INTO messages_fts(messages_fts) VALUES ('rebuild')");
 	}
 
+	/**
+	 * Refresh the query planner's statistics where they have drifted. Cheap by design:
+	 * `analysis_limit` bounds each table's ANALYZE, and SQLite skips every table whose row
+	 * count has not moved enough to matter. Never fatal: stale statistics only cost speed,
+	 * so a failure here is logged and the caller carries on.
+	 */
 	optimize(atOpen = false): void {
 		try { this.db.exec(atOpen ? OPTIMIZE_AT_OPEN : 'PRAGMA optimize'); }
 		catch (error) { console.warn('[db] PRAGMA optimize failed:', error); }

@@ -23,7 +23,8 @@
     "start": "vite build && bun server/index.ts",
     "setup:tunnel": "bun scripts/setup-tunnel.ts",
     "package": "bun scripts/package.ts",
-    "icons": "bun scripts/icons.ts"
+    "icons": "bun scripts/icons.ts",
+    "bench:server": "bun scripts/benchmark-server.ts"
   },
   "dependencies": {
     "@andresaya/edge-tts": "1.9.1",
