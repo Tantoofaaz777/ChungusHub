@@ -566,7 +566,6 @@
 			hideClose={sheet}
 			size="sm"
 			placement={sheet ? 'sheet' : 'center'}
-			fill={sheet && active !== null}
 			bare
 		>
 			<div class="setup-panel" class:is-sheet={sheet} bind:this={panelRef}>
@@ -594,7 +593,7 @@
 								<Icon name={section.icon} class="w-3.5 h-3.5 text-accent" aria-hidden="true" />
 								{section.label}
 							</h3>
-							<div class="setup-group">
+							<div class="setup-card">
 							{#each section.rows as category, rowIndex (category.id)}
 								<button
 									type="button"
@@ -946,9 +945,9 @@
 		color: var(--color-text-muted);
 	}
 
-	/* The group is only a box in the sheet; in the popover its rows sit straight in the
+	/* The card is only a box in the sheet; in the popover its rows sit straight in the
 	   section, as they always have. */
-	.setup-group {
+	.setup-card {
 		display: contents;
 	}
 
@@ -988,7 +987,7 @@
 		color: var(--color-text-muted);
 	}
 
-	.setup-panel.is-sheet .setup-group {
+	.setup-panel.is-sheet .setup-card {
 		display: block;
 		overflow: hidden;
 		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
@@ -1021,6 +1020,99 @@
 		color: var(--color-text-muted);
 		font-size: 0.8125rem;
 		font-weight: 400;
+	}
+
+	/* ===== Level 2 as a sheet (mobile layout beta) =====
+	   The sheet hugs its list instead of taking the full allowance: a list of two lorebooks
+	   would otherwise sit over a screen of empty sheet. The list takes what is left under the
+	   header and search, up to the sheet's own cap, and only it scrolls. Rows get the root's
+	   card and touch height, the app's answer a card of its own above them. */
+
+	.setup-panel.is-sheet {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.setup-panel.is-sheet > :global(*) {
+		flex-shrink: 0;
+	}
+
+	.setup-panel.is-sheet .setup-search {
+		padding: 0.25rem 1rem 0.625rem;
+	}
+
+	.setup-panel.is-sheet .setup-note {
+		padding: 0.25rem 1.25rem 0.5rem;
+		font-size: 0.75rem;
+	}
+
+	.setup-panel.is-sheet .setup-group {
+		padding: 0.625rem 1.25rem 0.375rem;
+		font-size: 0.6875rem;
+		letter-spacing: 0.06em;
+	}
+
+	.setup-panel.is-sheet .setup-list {
+		flex: 0 1 auto;
+		min-height: 0;
+		max-height: none;
+		margin: 0 1rem 1rem;
+		overscroll-behavior: contain;
+	}
+
+	.setup-panel.is-sheet .setup-list,
+	.setup-panel.is-sheet .setup-app-row {
+		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+		border-radius: 0.875rem;
+		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+	}
+
+	.setup-panel.is-sheet .setup-row {
+		gap: 0.625rem;
+		min-height: 2.875rem;
+		padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+		font-size: 0.875rem;
+	}
+
+	.setup-panel.is-sheet .setup-list .setup-row + .setup-row {
+		border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+	}
+
+	.setup-panel.is-sheet .setup-app-row {
+		width: auto;
+		align-items: center;
+		margin: 0 1rem;
+		padding-block: 0.625rem;
+	}
+
+	.setup-panel.is-sheet .setup-app-detail {
+		font-size: 0.75rem;
+	}
+
+	.setup-panel.is-sheet .setup-check {
+		width: 1rem;
+	}
+
+	.setup-panel.is-sheet .setup-avatar {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+
+	/* Same column width as the popover's grid, so a phone keeps its five faces a row. */
+	.setup-panel.is-sheet .setup-grid {
+		gap: 0.25rem;
+		padding: 0.5rem 0.25rem;
+	}
+
+	.setup-panel.is-sheet .setup-tile {
+		gap: 0.4rem;
+		padding: 0.5rem 0.25rem;
+		font-size: 0.75rem;
+	}
+
+	.setup-panel.is-sheet .setup-tile-art {
+		width: 3rem;
+		height: 3rem;
 	}
 
 	/* ===== Level 2 ===== */
