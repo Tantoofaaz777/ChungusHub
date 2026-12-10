@@ -344,6 +344,9 @@
 
 	.chat-message-pane {
 		grid-row: 1;
+		/* Explicit, so the floating composer can share this cell (see .floating-composer):
+		   an item placed only by row would be moved to a free column instead. */
+		grid-column: 1;
 		min-width: 0;
 		min-height: 0;
 		display: flex;
@@ -359,7 +362,11 @@
 	   --composer-room further down so its last line can still be read above the box. The
 	   pane itself lets taps through; only the box and what sits on it take them. */
 	.floating-composer .chat-input-pane {
+		/* Both the row AND the column, here and on the transcript: placed by row alone, grid
+		   auto-placement finds the cell taken and opens a second column, which squeezed the
+		   story into half the screen with the box in the other half. */
 		grid-row: 1;
+		grid-column: 1;
 		align-self: end;
 		z-index: 2;
 		pointer-events: none;
