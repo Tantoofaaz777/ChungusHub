@@ -5,12 +5,18 @@
 	 * moves onto its right edge and tracks it, then fades out once the scrolling stops. One
 	 * capturing listener and one transform per frame, so it costs the same in a tall
 	 * transcript as anywhere else, and it reaches surfaces nobody wired it into.
+	 *
+	 * Only scrolling the reader does shows it: a finger or a wheel, and the fling that carries
+	 * on after the finger lifts. Scrolls the app makes itself (the transcript following a
+	 * reply as it streams, focus bringing a field into view, a panel restoring its place)
+	 * stay quiet, as do boxes that clip rather than scroll.
 	 */
 	import { onMount } from 'svelte';
 
 	const MIN_THUMB = 28; // px: still a target the eye can find on a very long page
 	const EDGE = 3; // px between the thumb and the scroller's right edge
 	const IDLE_MS = 900;
+	const FLING_MS = 1200; // how long after the finger lifts a scroll still counts as the reader's
 
 	let thumb = $state<HTMLDivElement>();
 	let shown = $state(false);
@@ -24,6 +30,12 @@
 		document.documentElement.classList.add('own-scrollbar');
 
 		const lastTop = new WeakMap<Element, number>();
+		let touching = false;
+		let lastInput = 0;
+		const touchStart = () => { touching = true; lastInput = performance.now(); };
+		const touchEnd = () => { touching = false; lastInput = performance.now(); };
+		const wheel = () => { lastInput = performance.now(); };
+		const byReader = () => touching || performance.now() - lastInput < FLING_MS;
 		let target: Element | null = null;
 		let frame = 0;
 		let idle = 0;
@@ -52,6 +64,10 @@
 			const top = el.scrollTop;
 			if (lastTop.get(el) === top) return;
 			lastTop.set(el, top);
+			// A long fling outlasts FLING_MS; it stays the reader's while it keeps the thumb up.
+			if (!byReader() && !(shown && el === target)) return;
+			if (el !== document.scrollingElement && /^(hidden|clip)$/.test(getComputedStyle(el).overflowY)) return;
+			lastInput = performance.now();
 			target = el;
 			if (!frame) frame = requestAnimationFrame(paint);
 			clearTimeout(idle);
@@ -59,8 +75,16 @@
 		}
 
 		document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+		document.addEventListener('touchstart', touchStart, { capture: true, passive: true });
+		document.addEventListener('touchend', touchEnd, { capture: true, passive: true });
+		document.addEventListener('touchcancel', touchEnd, { capture: true, passive: true });
+		document.addEventListener('wheel', wheel, { capture: true, passive: true });
 		return () => {
 			document.removeEventListener('scroll', onScroll, { capture: true });
+			document.removeEventListener('touchstart', touchStart, { capture: true });
+			document.removeEventListener('touchend', touchEnd, { capture: true });
+			document.removeEventListener('touchcancel', touchEnd, { capture: true });
+			document.removeEventListener('wheel', wheel, { capture: true });
 			document.documentElement.classList.remove('own-scrollbar');
 			cancelAnimationFrame(frame);
 			clearTimeout(idle);

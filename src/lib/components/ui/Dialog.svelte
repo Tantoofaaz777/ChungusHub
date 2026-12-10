@@ -140,8 +140,10 @@
 				const focusable = getFocusableElements();
 				const preferred = dialogEl?.querySelector<HTMLElement>('[data-dialog-initial-focus]');
 				const bodyFirst = focusable.find(el => el.closest('.dialog-body'));
-				if (preferred && focusable.includes(preferred)) preferred.focus();
-				else (bodyFirst ?? focusable[0] ?? dialogEl)?.focus();
+				// preventScroll: the panel may still be on its way in (a sheet rising from below
+				// the edge), and focus would scroll its containers to chase it there.
+				if (preferred && focusable.includes(preferred)) preferred.focus({ preventScroll: true });
+				else (bodyFirst ?? focusable[0] ?? dialogEl)?.focus({ preventScroll: true });
 			});
 		});
 		return () => {

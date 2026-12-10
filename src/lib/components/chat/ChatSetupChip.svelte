@@ -21,7 +21,7 @@
 	 */
 	import { tick, type Snippet } from 'svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import { reducedMotion, SCREEN_EASING, SCREEN_ENTER_MS } from '#lib/components/ui/surface-motion.ts';
+	import { reducedMotion, SCREEN_EASING } from '#lib/components/ui/surface-motion.ts';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import OverrideMark from '#lib/components/ui/OverrideMark.svelte';
@@ -422,11 +422,13 @@
 	// A level change slides the panel a short way in as it fades: deeper comes in from the
 	// right, back out comes in from the left, like a page turned and turned back. Only the
 	// arriving level moves, and only sideways, so the sheet's own height is never animated.
+	// Slower than the screens: it is a step inside one sheet the eye is already on.
+	const LEVEL_MS = 340;
 	function slideLevel(step: 1 | -1) {
 		if (!panelRef || reducedMotion(panelRef) || typeof panelRef.animate !== 'function') return;
 		panelRef.animate(
-			[{ opacity: 0, transform: `translateX(${step * 1.5}rem)` }, { opacity: 1, transform: 'none' }],
-			{ duration: SCREEN_ENTER_MS, easing: SCREEN_EASING }
+			[{ opacity: 0, transform: `translateX(${step * 2}rem)` }, { opacity: 1, transform: 'none' }],
+			{ duration: LEVEL_MS, easing: SCREEN_EASING }
 		);
 	}
 
@@ -1241,14 +1243,14 @@
 		visibility: hidden;
 		opacity: 0;
 		transform: scale(0.5);
-		transition: opacity 140ms ease, transform 140ms ease, visibility 0s linear 140ms;
+		transition: opacity 220ms ease, transform 220ms ease, visibility 0s linear 220ms;
 	}
 
 	.setup-check.is-visible {
 		visibility: visible;
 		opacity: 1;
 		transform: none;
-		transition: opacity 160ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
+		transition: opacity 240ms ease, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
 	}
 
 	.setup-avatar {
