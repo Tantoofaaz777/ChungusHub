@@ -830,11 +830,33 @@
 		}
 	}
 
+	// Touch layout: one row while the text fits beside the tools, two once it wraps. A
+	// wrapped draft squeezed between +, notes, steering and send is a column a few words
+	// wide; given the whole width, with the tools on a strip beneath, it reads as text.
+	// Back to one row only when the draft is cleared or cut well below where it wrapped:
+	// the wider box would often fit it on one line again, and flipping on that measure
+	// would make the box jump between the layouts with every keystroke at the edge.
+	const ONE_LINE_PX = 48;
+	let tall = $state(false);
+	let tallAt = 0;
+
+	function fitTextarea() {
+		if (!textareaElement) return;
+		textareaElement.style.height = 'auto';
+		textareaElement.style.height = Math.min(textareaElement.scrollHeight, 200) + 'px';
+	}
+
 	function handleInput() {
-		if (textareaElement) {
-			textareaElement.style.height = 'auto';
-			textareaElement.style.height = Math.min(textareaElement.scrollHeight, 200) + 'px';
-		}
+		if (!textareaElement) return;
+		fitTextarea();
+		const was = tall;
+		if (!compact) tall = false;
+		else if (!tall && (textareaElement.scrollHeight > ONE_LINE_PX || content.includes('\n'))) {
+			tall = true;
+			tallAt = content.length;
+		} else if (tall && (!content || content.length < tallAt * 0.7)) tall = false;
+		// The width the text measures against just changed, so measure again once it has.
+		if (tall !== was) void tick().then(fitTextarea);
 	}
 
 	// Real typing (as opposed to programmatic content changes): resize, leave
@@ -977,7 +999,7 @@
 					{/if}
 				</div>
 			{/if}
-			<div class="composer-main">
+			<div class="composer-main" class:is-tall={compact && tall}>
 				{#if compact && hasMore}
 					<div class="composer-menu-wrap relative self-end" bind:this={moreWrap}>
 						<button
@@ -1597,6 +1619,22 @@
 	.composer-shell--compact .composer-main {
 		--composer-control-size: 2.5rem;
 		gap: 0.1rem;
+	}
+
+	/* Two rows once the draft wraps (see `tall`): the text takes the whole width on top,
+	   and the tools stay in their places on a strip beneath it, + on the left and notes,
+	   steering and send together on the right. */
+	.composer-shell--compact .composer-main.is-tall {
+		flex-wrap: wrap;
+		row-gap: 0.15rem;
+	}
+	.composer-shell--compact .composer-main.is-tall .composer-textarea {
+		order: -1;
+		flex: 1 0 100%;
+		padding-inline: 0.5rem;
+	}
+	.composer-shell--compact .composer-main.is-tall > :last-child {
+		margin-left: auto;
 	}
 
 	/* Borderless round tools: in one row beside the text, outlined squares would read as a
