@@ -89,6 +89,48 @@
 		if (dismissible) onClose();
 	}
 
+	// Drag the sheet's handle down to close it: past a quarter of its height, or flicked, it
+	// goes the rest of the way (the outro starts from where the finger left it); short of
+	// that it settles back. Only a dismissible sheet takes the drag.
+	const SHEET_CLOSE_FRACTION = 0.25;
+	const SHEET_FLICK = 0.6; // px per ms downward
+	let sheetDrag: { id: number; startY: number; y: number; t: number; v: number } | null = null;
+
+	function sheetOffset(y: number) {
+		return Math.max(0, y - (sheetDrag?.startY ?? y));
+	}
+
+	function startSheetDrag(event: PointerEvent) {
+		if (!dismissible || !dialogEl || event.button !== 0) return;
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		sheetDrag = { id: event.pointerId, startY: event.clientY, y: event.clientY, t: event.timeStamp, v: 0 };
+		dialogEl.style.transition = '';
+	}
+
+	function moveSheetDrag(event: PointerEvent) {
+		if (!sheetDrag || event.pointerId !== sheetDrag.id || !dialogEl) return;
+		const dt = event.timeStamp - sheetDrag.t;
+		if (dt > 0) sheetDrag.v = (event.clientY - sheetDrag.y) / dt;
+		sheetDrag.y = event.clientY;
+		sheetDrag.t = event.timeStamp;
+		dialogEl.style.setProperty('--sheet-drag', `${sheetOffset(event.clientY)}px`);
+	}
+
+	function endSheetDrag(event: PointerEvent) {
+		if (!sheetDrag || event.pointerId !== sheetDrag.id || !dialogEl) return;
+		const offset = sheetOffset(event.clientY);
+		const flicked = event.type === 'pointerup' && sheetDrag.v > SHEET_FLICK && offset > 0;
+		sheetDrag = null;
+		if (flicked || offset > dialogEl.offsetHeight * SHEET_CLOSE_FRACTION) {
+			requestClose();
+		} else {
+			// Inline rather than a class: the panel's class attribute is rewritten whenever its
+			// props change, and would drop one added from here.
+			dialogEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1)';
+			dialogEl.style.setProperty('--sheet-drag', '0px');
+		}
+	}
+
 	const visible = $derived(open && panelActive());
 	const titleId = `dialog-title-${crypto.randomUUID()}`;
 	let dialogEl: HTMLDivElement | null = $state(null);
@@ -224,9 +266,19 @@
 			transition:panelMotion
 		>
 			{#if placement === 'sheet'}
-				<!-- A grabber says "this rose from the edge" at a glance. It is a picture only:
-				     the X, the backdrop and Escape close the sheet. -->
-				<div class="dialog-grabber" aria-hidden="true"></div>
+				<!-- A grabber says "this rose from the edge" at a glance, and pulling it down closes
+				     the sheet; the strip around it is the grip, wider than the bar a finger hides.
+				     A pointer gesture only: the backdrop, the X and Escape stay the other doors. -->
+				<div
+					class="dialog-handle"
+					aria-hidden="true"
+					onpointerdown={startSheetDrag}
+					onpointermove={moveSheetDrag}
+					onpointerup={endSheetDrag}
+					onpointercancel={endSheetDrag}
+				>
+					<div class="dialog-grabber"></div>
+				</div>
 			{/if}
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
@@ -329,11 +381,26 @@
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 
-	.dialog-grabber {
+	.dialog-panel--sheet {
+		transform: translateY(var(--sheet-drag, 0px));
+	}
+
+	/* The grip: the bar's own top margin plus as much again below it, taken back with a
+	   negative margin so the heading keeps its place. */
+	.dialog-handle {
 		flex-shrink: 0;
+		position: relative;
+		z-index: 1;
+		padding: 0.5rem 0 0.75rem;
+		margin-bottom: -0.75rem;
+		touch-action: none;
+		cursor: grab;
+	}
+
+	.dialog-grabber {
 		width: 2.5rem;
 		height: 0.25rem;
-		margin: 0.5rem auto 0;
+		margin: 0 auto;
 		border-radius: 999px;
 		background: var(--color-border-raised);
 	}

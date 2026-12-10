@@ -677,7 +677,12 @@
 						</button>
 					{/if}
 
-					<p class="setup-group">{active.noun}</p>
+					<!-- Only where it separates something: under the app's own row it says the list
+					     below is the chat's choices. Alone it would repeat the heading above, and a
+					     sheet already sets the app's row apart as its own card. -->
+					{#if !sheet && active.app && !query.trim()}
+						<p class="setup-group">{active.noun}</p>
+					{/if}
 
 					<div class="setup-list" class:is-grid={asFaces}>
 						{#if shown.length === 0}
