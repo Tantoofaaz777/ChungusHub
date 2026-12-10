@@ -177,6 +177,14 @@
 	</button>
 {/snippet}
 
+<!-- The touch Home's New chat: labelled, since it sits alone on the title's line. -->
+{#snippet newChatLabelled()}
+	<button type="button" class="action action-primary action-labelled" onclick={newChat}>
+		<span>New Chat</span>
+		<Icon name="plus" class="w-4 h-4" />
+	</button>
+{/snippet}
+
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
@@ -186,7 +194,7 @@
 				     chat shares its line, which leaves the row below to search and filters. -->
 				<header class="hero hero-plain">
 					<h1 class="brand brand-plain">Chats</h1>
-					{@render newChatButton()}
+					{@render newChatLabelled()}
 				</header>
 			{:else}
 			<header class="hero">
@@ -387,7 +395,8 @@
 		justify-content: space-between;
 	}
 
-	.brand-plain {
+	/* Doubled class: .brand, further down, sets the desktop hero's size. */
+	.brand.brand-plain {
 		font-size: 2.25rem;
 	}
 
@@ -662,6 +671,14 @@
 
 	@media (pointer: coarse) {
 		.action { width: 2.75rem; height: 2.75rem; flex-basis: 2.75rem; }
+	}
+
+	.action.action-labelled {
+		flex: none;
+		width: auto;
+		gap: 0.4rem;
+		padding: 0 1.1rem 0 1.25rem;
+		font-size: 0.9rem;
 	}
 
 	/* ===== Narrow screens ===== */
