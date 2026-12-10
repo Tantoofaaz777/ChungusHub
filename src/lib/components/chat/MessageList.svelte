@@ -16,6 +16,7 @@
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { reducedMotion } from '#lib/components/ui/surface-motion.ts';
 	import { transcriptChange } from '#lib/utils/response-versions.ts';
@@ -111,9 +112,20 @@
 		awayFromBottom = listElement.scrollHeight - listElement.clientHeight - listElement.scrollTop > 1;
 	}
 
+	// Opening a chat snaps to the bottom the moment the rows mount, but they are not done
+	// growing then: measured on the phone, the transcript grew another ~630px in the next
+	// frames (rows finishing layout, pictures, panels), leaving the reader two turns short of
+	// the end it had just been sent to. For a short while after a chat opens, growth while
+	// still pinned keeps the pin. Bounded in time, so expanding a panel near the bottom later
+	// does not drag the reader past what they opened; any scroll of their own ends it too,
+	// through `nearBottom`.
+	const SETTLE_MS = 1500;
+	let settleUntil = 0;
+
 	/** Images, reasoning panels and viewport changes can move an edge without a scroll event. */
 	function observeScrollBounds(node: HTMLElement) {
 		const observer = new ResizeObserver(() => {
+			if (nearBottom && laterCount === 0 && performance.now() < settleUntil) snapToBottom();
 			updateScrollBounds();
 			fitWindow();
 		});
@@ -329,6 +341,7 @@
 				topAnchor = null;
 				viewportFit = null;
 				editorDrafts.clear();
+				settleUntil = performance.now() + SETTLE_MS;
 				snapToBottom();
 				nearBottom = true;
 				hasUnseen = false;
@@ -550,13 +563,13 @@
 {/if}
 
 {#if showJumpToFirst}
-	<button type="button" class="scroll-jump scroll-jump-first surface-float shadow-md" onclick={jumpToFirst}
+	<button type="button" class="scroll-jump scroll-jump-first surface-float shadow-md" class:scroll-jump--glass={!viewport.desktopLayout} onclick={jumpToFirst}
 		aria-label="Jump to first message" title="Jump to first message">
 		<Icon name="chevronUp" class="w-3.5 h-3.5" />
 	</button>
 {/if}
 {#if showJumpToLatest}
-	<button type="button" class="scroll-jump scroll-jump-latest surface-float shadow-md" onclick={jumpToLatest}
+	<button type="button" class="scroll-jump scroll-jump-latest surface-float shadow-md" class:scroll-jump--glass={!viewport.desktopLayout} onclick={jumpToLatest}
 		aria-label="Jump to latest message" title="Jump to latest message">
 		<Icon name="chevronDown" class="w-3.5 h-3.5" />
 		{#if hasUnseen}<span>New</span>{/if}
@@ -615,6 +628,17 @@
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 	@media (pointer: coarse) {
 		.scroll-jump { min-width: 2.75rem; min-height: 2.75rem; }
+	}
+
+	/* Touch layout: the same glass as the floating composer below them (InputArea's
+	   .composer-shell--compact), so the three floating things over the story read as one
+	   family. The blur is the app's own setting; with it off, plain translucency. */
+	.scroll-jump.scroll-jump--glass {
+		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
+		-webkit-backdrop-filter: var(--backdrop-blur);
+		backdrop-filter: var(--backdrop-blur);
+		box-shadow: var(--shadow-sm);
 	}
 
 	/* The transcript's content column: capped and centered inside the chat column,
