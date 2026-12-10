@@ -31,8 +31,6 @@ CLAUDE.md
 notes/
 
 # Local preset fixture, seeded like any other bundled default, never committed.
-# The glob covers its cover art too: a default preset's picture is the file under
-# its own name, so the pair has to be ignored as a pair.
 defaults/presets/test.*
 
 # IDE

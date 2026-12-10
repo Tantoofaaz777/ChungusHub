@@ -7,11 +7,8 @@
 	import BrowsePopover from '#lib/components/library/BrowsePopover.svelte';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { triggerDownload } from '#lib/services/libraryExport.ts';
-	import { exportPresetCard, readPresetFromPng } from '#lib/services/presetCard.ts';
-	import { imageService } from '#lib/services/imageService.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { copyText } from '#lib/utils/clipboard.ts';
-	import type { PromptPreset } from '#lib/types/database.ts';
 
 	interface Props {
 		id?: string;
@@ -102,7 +99,7 @@
 	}
 
 	/** Every lifecycle action runs through here, so each one has to NAME itself: the thrown
-	 *  text alone ("EACCES", "invalid card") says nothing about which of the nine buttons in
+	 *  text alone ("EACCES", "invalid JSON") says nothing about which of the buttons in
 	 *  this menu produced it. */
 	async function run(act: string, action: () => Promise<unknown>): Promise<void> {
 		if (busy) return;
@@ -173,10 +170,10 @@
 
 	/** Strip only what filesystems reject, so a preset named in any script keeps its name
 	 *  (the lorebook downloader's rule: an ASCII-only filter turns "Kaçış" into "Kaç"). */
-	function presetFilename(name: string, ext: 'json' | 'png'): string {
+	function presetFilename(name: string): string {
 		// eslint-disable-next-line no-control-regex
 		const cleaned = (name || '').replace(/[\\/:*?"<>|]|[\x00-\x1f]/g, '').trim();
-		return `${cleaned || 'preset'}.${ext}`;
+		return `${cleaned || 'preset'}.json`;
 	}
 
 	/** The shareable half of Copy as JSON: same bytes, as a file you can hand someone. */
@@ -185,47 +182,19 @@
 		if (!preset) return;
 		await run(`export "${preset.name}"`, async () => {
 			const json = presetService.exportPresetJson(preset.id);
-			triggerDownload(presetFilename(preset.name, 'json'), new Blob([json], { type: 'application/json' }));
+			triggerDownload(presetFilename(preset.name), new Blob([json], { type: 'application/json' }));
 			toastStore.success(`Exported "${preset.name}"`);
 		});
 	}
 
-	/** The same document as a picture: the cover is the image, the preset rides inside it. */
-	async function exportCard(): Promise<void> {
-		const preset = activePreset;
-		if (!preset) return;
-		await run(`export "${preset.name}" as a card`, async () => {
-			await exportPresetCard(preset, presetFilename(preset.name, 'png'));
-			toastStore.success(`Exported "${preset.name}" as a card`);
-		});
-	}
-
-	/**
-	 * One picker for both containers. A card's own art becomes the preset's cover, which is
-	 * why the PNG branch saves the file before landing the preset. A JSON has no cover to
-	 * offer and simply arrives without one.
-	 */
 	async function importFile(event: Event): Promise<void> {
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
 		if (!file) return;
 		await run(`import "${file.name}"`, async () => {
-			const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
-			const limit = isPng ? 8 : 2;
-			if (file.size > limit * 1024 * 1024) {
-				throw new Error(`preset ${isPng ? 'cards' : 'files'} must be smaller than ${limit} MB`);
-			}
-
-			let preset: PromptPreset;
-			if (isPng) {
-				const imported = readPresetFromPng(new Uint8Array(await file.arrayBuffer()));
-				if (!imported) throw new Error('no preset is stored in that image');
-				const cover = await imageService.saveImage(file, 'presets');
-				preset = await presetService.importPreset(imported, cover);
-			} else {
-				preset = await presetService.importPresetJson(await file.text());
-			}
+			if (file.size > 2 * 1024 * 1024) throw new Error('preset files must be smaller than 2 MB');
+			const preset = await presetService.importPresetJson(await file.text());
 			await presetService.activatePreset(preset.id);
 			toastStore.success(`Imported "${preset.name}"`);
 		});
@@ -272,7 +241,7 @@
 <input
 	bind:this={fileInput}
 	type="file"
-	accept=".json,application/json,.png,image/png"
+	accept=".json,application/json"
 	class="hidden"
 	onchange={importFile}
 />
@@ -354,15 +323,10 @@
 		{/if}
 		<button type="button" role="menuitem" class="brw-menu-item" onclick={() => closeAnd(() => fileInput?.click())}>
 			<Icon name="upload" class="w-4 h-4" strokeWidth={1.5} />
-			<span>Import card or JSON…</span>
+			<span>Import JSON…</span>
 		</button>
-		<!-- The ways out sit together, and each wears its own glyph: a picture, a plain file
-		     and a clipboard copy are three different actions, and one `download` on all of
-		     them said they weren't. -->
-		<button type="button" role="menuitem" class="brw-menu-item" onclick={() => closeAnd(exportCard)}>
-			<Icon name="image" class="w-4 h-4" strokeWidth={1.5} />
-			<span>Export card (PNG)</span>
-		</button>
+		<!-- The ways out sit together, and each wears its own glyph: a file and a clipboard
+		     copy are different actions. -->
 		<button type="button" role="menuitem" class="brw-menu-item" onclick={() => closeAnd(exportFile)}>
 			<Icon name="download" class="w-4 h-4" strokeWidth={1.5} />
 			<span>Export JSON file</span>

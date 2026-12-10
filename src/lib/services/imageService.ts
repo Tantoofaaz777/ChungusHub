@@ -13,7 +13,6 @@ export type ImageCategory =
 	| 'personas'
 	| 'backgrounds'
 	| 'chat'
-	| 'presets'
 	| 'lorebooks';
 
 const THUMBNAIL_MAX_SIZE = 800;

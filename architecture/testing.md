@@ -61,7 +61,6 @@ Most of the suite is not integration testing at all. It works because subsystems
 | `utils/inline-decoration.ts` (the style allowlist for model output) | `utils/inline-decoration.test.ts` | `utils/markdown.ts` |
 | `utils/model-markup.ts` (the seam between a model's HTML and the markdown around it) | `utils/model-markup.test.ts` | `utils/markdown.ts` |
 | `services/sillyTavernExport.ts` (+ `sillyTavernImport.ts`, via round-trip) | `services/sillyTavernExport.test.ts` | none |
-| `services/presetCard.ts` (+ `pngText.ts`, via round-trip) | `services/presetCard.test.ts` | none |
 | `services/zip.ts`, `crc32.ts` | `services/zip.test.ts` | none |
 | `utils/continuation.ts` | `utils/continuation.test.ts` | none |
 | `utils/prompt-review.ts` (what an edited request is allowed to be before it may reach a provider) | `utils/prompt-review.test.ts` | `chat/PromptReviewDialog.svelte` |

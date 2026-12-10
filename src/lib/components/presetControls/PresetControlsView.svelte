@@ -2,7 +2,7 @@
   Preset Controls: the reader-facing half of the preset system. The Prompt Builder authors
   the form; this page fills it in.
 
-  The page opens with the preset's own face (cover, name, byline, and the paragraph its
+  The page opens with the preset's own face (name, byline, and the paragraph its
   author wrote) because a preset is somebody's work and arriving at a bare list of eleven
   switches tells you nothing about whose or what for. Below that: the baseline picker (the
   author's setups plus their defaults, exactly one lit), then their sections in their order,
@@ -24,7 +24,6 @@
 	import CustomControlField from './CustomControlField.svelte';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { presetControlsStore } from '#lib/stores/presetControls.svelte.ts';
-	import { imageService } from '#lib/services/imageService.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatPreset } from '#lib/utils/chat-setup.ts';
@@ -46,7 +45,6 @@
 	// preset's knobs are not this page's business even where they share a macro name.
 	let values = $derived(presetControlsStore.valuesFor(activePreset?.id ?? null));
 	let meta = $derived(activePreset?.meta);
-	let coverUrl = $derived(meta?.cover ? imageService.thumbnailUrl(meta.cover) : null);
 
 	/**
 	 * Controls grouped into the author's declared sections, in the author's order. A group a
@@ -190,8 +188,8 @@
 		descriptionExpanded = false;
 	});
 
-	// The description opens clamped to roughly the cover's own height (the line counts live
-	// in the CSS, one per container step) and unfolds on request: a preset whose author
+	// The description opens clamped to a few lines (the line counts live in the CSS, one
+	// per container step) and unfolds on request: a preset whose author
 	// wrote three paragraphs should not push its controls off the screen on arrival.
 	let descriptionEl = $state<HTMLParagraphElement | null>(null);
 	let descriptionOverflows = $state(false);
@@ -478,14 +476,10 @@
 
 				<!-- The preset's own face. Shown whenever it has one; a preset that says
 				     nothing about itself skips straight to its controls. -->
-				{#if coverUrl || meta?.author || meta?.version || meta?.description || meta?.writtenFor}
-					<!-- Cover at full height on the left, everything the preset says about
-					     itself in one column beside it: title line, then the one-liner, then
-					     the author's paragraph. -->
+				{#if meta?.author || meta?.version || meta?.description || meta?.writtenFor}
+					<!-- Everything the preset says about itself in one column: title line,
+					     then the author's paragraph, then the one-liner. -->
 					<section class="pcv-identity">
-						{#if coverUrl}
-							<img class="pcv-cover" src={coverUrl} alt="" />
-						{/if}
 						<div class="pcv-identity-text">
 							<h3 class="pcv-name">
 								{activePreset.name}{#if meta?.version}<span class="pcv-version">v{meta.version}</span>{/if}{#if meta?.author}<span class="pcv-author">by {meta.author}</span>{/if}
@@ -802,43 +796,10 @@
 		}
 	}
 
-	/* ---- The preset's face ----
-	   One row: cover, then a single column holding everything the preset says about itself.
-	   Aligned to the top rather than centred: the column is the thing that grows, and a
-	   centred cover would drift away from the title it belongs to as the paragraph runs on. */
+	/* ---- The preset's face ---- */
 	.pcv-identity {
 		display: flex;
-		align-items: flex-start;
-		gap: 1.15rem;
 		min-width: 0;
-	}
-
-	/* A book cover, not an avatar: 3:4 portrait, and big enough to be the first thing the
-	   eye lands on. The ratio is fixed here and matched by the card writer (presetCard.ts
-	   COVER_WIDTH/HEIGHT), so what a reader sees is what a reader gets when they export. */
-	/* A book cover, not an avatar: 3:4 portrait, and big enough to be the first thing the
-	   eye lands on. The ratio is fixed here and matched by the card writer (presetCard.ts
-	   COVER_WIDTH/HEIGHT), so what a reader sees is what a reader gets when they export. */
-	.pcv-cover {
-		flex-shrink: 0;
-		width: 6rem;
-		aspect-ratio: 3 / 4;
-		object-fit: cover;
-		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-border-subtle);
-		box-shadow: var(--shadow-md);
-	}
-
-	@container pcv (min-width: 640px) {
-		.pcv-cover {
-			width: 8.5rem;
-		}
-	}
-
-	@container pcv (min-width: 960px) {
-		.pcv-cover {
-			width: 10rem;
-		}
 	}
 
 	.pcv-identity-text {
@@ -874,9 +835,8 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* Clamped to about where the cover ends, so the page opens on the controls rather than
-	   on somebody's three paragraphs. The line counts are tuned per container step against
-	   the cover's own height (width × 4/3) minus the title line and this toggle. */
+	/* Clamped, so the page opens on the controls rather than on somebody's three
+	   paragraphs. The line count grows with each container step. */
 	.pcv-description {
 		margin: 0;
 		font-family: var(--font-ui);
@@ -930,7 +890,7 @@
 		color: var(--color-text-muted);
 	}
 
-	/* The title has to hold its own beside a full-height cover. */
+	/* Wider panels get a larger title and a longer description fold. */
 	@container pcv (min-width: 640px) {
 		.pcv-name {
 			font-size: 1.5rem;

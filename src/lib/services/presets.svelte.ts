@@ -10,7 +10,6 @@
 import type { PromptPreset, PromptItem, PromptControl } from '#lib/types/database.ts';
 import { apiGet, apiSend, getClientId } from '#lib/services/transport.ts';
 import { db } from '#lib/services/database.ts';
-import { imageService } from '#lib/services/imageService.ts';
 import { registerSettingsReload, reloadSettings } from '#lib/services/syncedSetting.ts';
 import { parsePresetJson, promptItemBody, serializePresetJson, type ImportedPreset } from '#lib/services/preset-io.ts';
 import type { RegexRule } from '#lib/utils/regex-rules.ts';
@@ -266,8 +265,7 @@ export class PresetService {
 		return this.drafts.get(id) ?? this.presets.get(id) ?? null;
 	}
 
-	/** The saved preset, ignoring any draft over it. Needed where an edit puts a FILE on
-	 *  disk (the cover) and the loser has to be identified before the draft is resolved. */
+	/** The saved preset, ignoring any draft over it. */
 	getCommitted(id: string): PromptPreset | null {
 		return this.presets.get(id) ?? null;
 	}
@@ -380,13 +378,7 @@ export class PresetService {
 	}
 
 	async deletePreset(id: string): Promise<void> {
-		// The cover belongs to this preset alone (import and upload both mint a fresh file),
-		// so it goes with it rather than lingering as an orphan nothing can reach. Both sides
-		// are collected: a draft that swapped the cover leaves TWO files behind, and only one
-		// of them is the one the effective preset names.
-		const covers = this.coversOf(id);
 		await apiSend(`/api/presets/${encodeURIComponent(id)}`, 'DELETE', { clientId: getClientId() });
-		for (const path of covers) await imageService.deleteImage(path);
 		this.presets.delete(id);
 		this.drafts.delete(id);
 		if (this.activePresetId === id) await this.ensureActivePreset();
@@ -396,16 +388,14 @@ export class PresetService {
 		return this.importPreset(parsePresetJson(text));
 	}
 
-	/** Land a parsed preset under a free name. `cover` is a stored image path the caller
-	 *  already saved: the PNG card path supplies one, a JSON import never does. */
-	async importPreset(imported: ImportedPreset, cover?: string): Promise<PromptPreset> {
+	/** Land a parsed preset under a free name. */
+	async importPreset(imported: ImportedPreset): Promise<PromptPreset> {
 		let name = imported.name;
 		for (let n = 2; this.isNameTaken(name); n++) name = `${imported.name} (${n})`;
 		const complete: PromptPreset = {
 			id: this.generateUniqueId(name),
 			...imported,
-			name,
-			...(cover ? { meta: { ...imported.meta, cover } } : {})
+			name
 		};
 		await apiSend(`/api/presets/${encodeURIComponent(complete.id)}`, 'PUT', {
 			...this.toStored(complete),
@@ -421,19 +411,9 @@ export class PresetService {
 		return serializePresetJson(preset);
 	}
 
-	/** Every cover file one preset is holding: committed and draft can name different ones. */
-	private coversOf(id: string): string[] {
-		const paths = [this.presets.get(id)?.meta?.cover, this.drafts.get(id)?.meta?.cover];
-		return [...new Set(paths.filter((path): path is string => !!path))];
-	}
-
 	/** Factory reset: wipe all presets + drafts on the server, then reload defaults. */
 	async restoreDefaults(): Promise<void> {
-		// Covers are files, not rows: the server's wipe cannot see them, so collect them
-		// before the presets that name them are gone.
-		const covers = this.getAllPresets().flatMap((preset) => this.coversOf(preset.id));
 		await apiSend('/api/presets/restore-defaults', 'POST', { clientId: getClientId() });
-		for (const path of covers) await imageService.deleteImage(path);
 		await this.loadAll();
 		this.activePresetId = null;
 		await this.ensureActivePreset();

@@ -35,7 +35,6 @@
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { lorebookSettingsStore } from '#lib/lorebook/settings.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { imageService } from '#lib/services/imageService.ts';
 	import { countTokens, tokenCalibration } from '#lib/tokenizer/index.ts';
 	import { tokenEstimate } from '#lib/tokenizer/reactive.svelte.ts';
 	import { cappedHistoryTurns, extractMacroNames, isBuiltinMacro, MACROS, SYSTEM_MACROS } from '#lib/macros.ts';
@@ -309,23 +308,10 @@
 		confirmState = null;
 	}
 
-	/**
-	 * The cover is the one edit here that puts a FILE on disk, and files don't follow the
-	 * draft. Uploading only writes the new path; whichever cover the resolved preset ends up
-	 * not pointing at is deleted here, once the outcome is known. Save drops the one it
-	 * replaced, Discard drops the one it never adopted, and either way nothing is deleted
-	 * while a live preset still names it.
-	 */
-	async function dropUnusedCover(before: string | undefined, after: string | undefined): Promise<void> {
-		if (before && before !== after) await imageService.deleteImage(before);
-	}
-
 	async function saveChanges(): Promise<void> {
 		if (!currentPreset || !isDirty) return;
-		const replaced = presetService.getCommitted(currentPreset.id)?.meta?.cover;
 		const committed = await presetService.commitDraft(currentPreset.id);
 		if (committed) currentPreset = cloneForEdit(committed);
-		await dropUnusedCover(replaced, committed?.meta?.cover);
 		flashSaved();
 		toastStore.success('Preset saved');
 	}
@@ -334,10 +320,8 @@
 		if (!currentPreset || !isDirty) return;
 		const ok = await askConfirm({ title: 'Discard changes', message: 'Discard unsaved changes and revert to the saved version?', confirmLabel: 'Discard', variant: 'danger' });
 		if (!ok) return;
-		const abandoned = currentPreset.meta?.cover;
 		const committed = await presetService.discardDraft(currentPreset.id);
 		if (committed) currentPreset = cloneForEdit(committed);
-		await dropUnusedCover(abandoned, committed?.meta?.cover);
 	}
 
 	// ===== Prompt items =====

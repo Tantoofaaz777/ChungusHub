@@ -24,7 +24,6 @@ import { APP_VERSION } from '../version';
 import type { SnapshotKind, SnapshotManifest } from '../../shared/backups';
 import {
 	referencedImagePaths,
-	referencedImagePathsInText,
 	summarize
 } from './inventory';
 import { thumbnailFor } from '../files';
@@ -221,18 +220,6 @@ export async function createSnapshot(options: SnapshotOptions): Promise<Snapshot
 		let presetCount = 0;
 		try {
 			claimed = referencedImagePaths(snapshotDb);
-			// Preset covers are named inside the preset documents rather than in any table,
-			// so they would fall outside a database-only reconcile entirely.
-			for (const rel of planned) {
-				if (!rel.startsWith('presets/') || !rel.endsWith('.json')) continue;
-				const file = join(tmpData, rel);
-				if (!existsSync(file)) continue;
-				try {
-					for (const p of referencedImagePathsInText(await readFile(file, 'utf8'))) claimed.add(p);
-				} catch {
-					// Handled by the parse check below, which knows what to say about it.
-				}
-			}
 			imageCount = (await walk(join(tmpData, 'images'))).filter((p) => !p.includes('/thumbnails/')).length;
 			presetCount = planned.filter((p) => /^presets\/[^/]+\.json$/.test(p)).length;
 			summary = summarize(snapshotDb, imageCount, presetCount);

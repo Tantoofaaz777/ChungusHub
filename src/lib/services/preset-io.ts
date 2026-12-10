@@ -180,8 +180,6 @@ function parseBundles(raw: unknown): PromptPresetBundle[] | undefined {
 	return bundles.length > 0 ? bundles : undefined;
 }
 
-/** `cover` is deliberately absent: it is a path into this install's image store, which
- *  means nothing anywhere else. A cover travels as the PNG card's own art instead. */
 function parseMeta(raw: unknown): PromptPresetMeta | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
 	const source = raw as Record<string, unknown>;
@@ -219,13 +217,9 @@ export function serializePresetJson(preset: PromptPreset): string {
 	return `${JSON.stringify(presetDocument(preset), null, 2)}\n`;
 }
 
-/**
- * The interchange document itself: what a `.json` export holds and what rides inside a
- * PNG card's text chunk. `meta.cover` is dropped: it is a path into this install's image
- * store, and a card's own art is what carries a cover across.
- */
+/** The interchange document itself: what a `.json` export holds. */
 export function presetDocument(preset: PromptPreset): Record<string, unknown> {
-	const { cover: _cover, ...meta } = preset.meta ?? {};
+	const meta = preset.meta ?? {};
 	return {
 		name: preset.name,
 		meta: Object.values(meta).some((value) => value !== undefined) ? meta : undefined,

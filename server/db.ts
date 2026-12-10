@@ -29,7 +29,7 @@ import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { IMAGES_ROOT, resolveDbPath } from './config';
 import { deleteImage, IMAGE_EXT_RE, IMAGE_EXTENSIONS, thumbnailFor } from './files';
-import { referencedImagePaths, referencedPresetImages } from './image-references';
+import { referencedImagePaths } from './image-references';
 import type { SyncScope } from '../shared/sync';
 import { DEFAULT_VERTEX_LOCATION, isVertexLocation, type VertexConnectionStatus, type VertexServiceTier } from '../shared/vertex';
 import { openVertexServiceAccount, parseVertexServiceAccount, sealVertexServiceAccount } from './vertex-credentials';
@@ -1713,7 +1713,7 @@ class ServerDatabase {
 	}
 
 	private imageReferences(): Set<string> {
-		const references = new Set([...referencedImagePaths(this.db, true), ...referencedPresetImages()]);
+		const references = referencedImagePaths(this.db, true);
 		for (const path of [...references]) {
 			if (/\/thumbnails\//i.test(path)) {
 				const original = path.replace(/\/thumbnails\//i, '/').replace(/\.[^.]+$/, '');

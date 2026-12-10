@@ -346,6 +346,14 @@ function optionalString(value: unknown): string | undefined {
 	return typeof value === 'string' ? value : undefined;
 }
 
+/** Presets once carried a cover picture (`meta.cover`). Covers are gone, so a stale path
+ *  is dropped here and the next save writes the file without it. */
+function presetMeta(value: unknown): Record<string, unknown> | undefined {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+	const { cover: _cover, ...meta } = value as Record<string, unknown>;
+	return Object.keys(meta).length ? meta : undefined;
+}
+
 /**
  * The one per-preset field list on this side of the wire: seeding a bundled default,
  * reading the directory and writing a file all go through it. Split it into hand-kept
@@ -363,7 +371,7 @@ function presetFileShape(data: Record<string, unknown>): Omit<PresetFileData, 'n
 		controls: optionalArray(data.controls) ?? [],
 		sections: optionalArray(data.sections),
 		bundles: optionalArray(data.bundles),
-		meta: data.meta && typeof data.meta === 'object' && !Array.isArray(data.meta) ? data.meta : undefined,
+		meta: presetMeta(data.meta),
 		regexRules: optionalArray(data.regexRules),
 		pruneEmptyBlocks: data.pruneEmptyBlocks === true,
 		exampleSeparator: optionalString(data.exampleSeparator),
@@ -373,24 +381,15 @@ function presetFileShape(data: Record<string, unknown>): Omit<PresetFileData, 'n
 
 /**
  * Every bundled default, discovered from the folder rather than declared in a list:
- * `defaults/presets/<id>.json` is a preset, and a `<id>.<image>` beside it is its cover.
- * Dropping that pair into the folder is the whole act of shipping one, so there is no
- * second place to keep in step and no way to add a preset that arrives faceless.
+ * `defaults/presets/<id>.json` is a preset. Dropping the file into the folder is the whole
+ * act of shipping one, so there is no second place to keep in step.
  *
  * An empty folder throws. A build that seeds no preset puts a first-run user in front of
  * a workspace with nothing to generate with, which is a broken build, not a valid state.
  */
-function bundledDefaults(): { id: string; cover: string | null }[] {
+function bundledDefaults(): string[] {
 	const names = existsSync(DEFAULT_PRESETS_DIR) ? readdirSync(DEFAULT_PRESETS_DIR).sort() : [];
-	const images = names.filter((name) => IMAGE_EXT_RE.test(name));
-	const defaults = names
-		.filter((name) => name.endsWith('.json'))
-		.map((name) => {
-			const id = name.replace(/\.json$/, '');
-			// Read in sorted order, so a name carrying two pictures resolves to the same one
-			// on every machine instead of following the filesystem's mood.
-			return { id, cover: images.find((image) => image.replace(IMAGE_EXT_RE, '') === id) ?? null };
-		});
+	const defaults = names.filter((name) => name.endsWith('.json')).map((name) => name.replace(/\.json$/, ''));
 	if (defaults.length === 0) {
 		throw new Error(`No bundled default presets in ${DEFAULT_PRESETS_DIR}`);
 	}
@@ -400,9 +399,8 @@ function bundledDefaults(): { id: string; cover: string | null }[] {
 /**
  * Copy a bundled picture into the image store and hand back the path that will name it.
  *
- * It lands the way an upload does, under a fresh id, for one reason: restoring preset defaults
- * deletes the covers the old presets named *after* the server has re-seeded, so a fixed
- * filename would have the wipe take the fresh copy with it. It writes no thumbnail, since
+ * It lands the way an upload does, under a fresh id, so the copy is owned by the row that names
+ * it and deleting that row's picture can never reach another seeded copy. It writes no thumbnail, since
  * `resolveImageFile` answers a thumbnail request with the original when there is none, and that
  * is exactly the intent: a shipped picture is already stored at the size the app draws it, so
  * there is nothing a thumbnail would save.
@@ -421,21 +419,19 @@ export function seedBundledImage(sourcePath: string, category: ImageCategory): s
 
 export function ensureDefaultPresets(): void {
 	mkdirSync(PRESETS_DIR, { recursive: true });
-	for (const { id, cover } of bundledDefaults()) {
+	for (const id of bundledDefaults()) {
 		const dest = join(PRESETS_DIR, `${id}.json`);
 		if (existsSync(dest)) continue;
 		const src = join(DEFAULT_PRESETS_DIR, `${id}.json`);
-		const shaped = presetFileShape(JSON.parse(readFileSync(src, 'utf8')));
-		// The bundled document carries no cover path: a path is install-local, and this is
-		// where the file it names comes into existence.
-		if (cover) {
-			shaped.meta = {
-				...((shaped.meta ?? {}) as Record<string, unknown>),
-				cover: seedBundledImage(join(DEFAULT_PRESETS_DIR, cover), 'presets')
-			};
-		}
-		writeFileSync(dest, JSON.stringify(shaped, null, 2));
+		writeFileSync(dest, JSON.stringify(presetFileShape(JSON.parse(readFileSync(src, 'utf8'))), null, 2));
 	}
+}
+
+/** Preset covers were retired. Their folder is no longer an image category, so nothing can
+ *  name or serve what is left in it: delete it whole. */
+export function removeRetiredPresetCovers(): void {
+	const dir = join(IMAGES_ROOT, 'presets');
+	if (existsSync(dir) && !lstatSync(dir).isSymbolicLink()) rmSync(dir, { recursive: true, force: true });
 }
 
 // Keep underscores: bundled default ids (e.g. "standard_chungus") use them. Stripping

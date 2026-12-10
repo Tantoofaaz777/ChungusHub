@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeDatabaseFixture } from './test-fixtures';
 
-let root: string, images: string, presets: string, db: any;
+let root: string, images: string, db: any;
 const written: string[] = [];
 const tag = crypto.randomUUID();
 // config.ts binds filesystem roots at import time while the DB resolves its path later.
@@ -22,7 +22,7 @@ if (process.env.CHUNGUS_ATTACHMENT_AUDIT_CHILD !== '1') {
 beforeAll(async () => {
 	root = mkdtempSync(join(tmpdir(), 'chungus-attachment-audit-'));
 	process.env.CHUNGUS_DATA_DIR = root;
-	({ IMAGES_ROOT: images, PRESETS_DIR: presets } = await import('./config'));
+	({ IMAGES_ROOT: images } = await import('./config'));
 	db = (await import('./db')).serverDb; db.closeForTests(); db.open();
 });
 afterAll(() => {
@@ -57,14 +57,12 @@ test('chat deletion and boot cleanup preserve images named by character versions
 	expect(db.deleteUnusedImage(path)).toBe(false);
 });
 
-test('draft preset covers and escaped JSON references protect chat images too', () => {
-	const path = file('preset'), settingPath = file('setting'); chat('preset-chat', path);
-	const preset = join(presets, 'temp', `${tag}.json`); mkdirSync(join(presets, 'temp'), { recursive: true });
-	writeFileSync(preset, JSON.stringify({ meta: { cover: path } })); written.push(preset);
+test('escaped JSON references protect chat images too', () => {
+	const settingPath = file('setting');
 	db.setSetting('attachment-audit-reference', JSON.stringify({ image: settingPath }).replaceAll('/', '\\/'));
-	db.deleteChat('preset-chat'); db.sweepAbandonedChatImages();
-	expect(has(path)).toBe(true); expect(has(settingPath)).toBe(true);
-	rmSync(preset); expect(db.deleteUnusedImage(path)).toBe(true);
+	db.sweepAbandonedChatImages();
+	expect(has(settingPath)).toBe(true);
+	expect(db.deleteUnusedImage(settingPath)).toBe(false);
 });
 
 test('boot cleanup removes old abandoned originals and thumbnails, but keeps recent uploads', () => {
@@ -90,13 +88,6 @@ test('a persisted thumbnail reference protects both the thumbnail and its origin
 	db.setSetting('attachment-audit-thumbnail', JSON.stringify({ thumbnail }));
 	db.sweepAbandonedChatImages(); expect(has(path)).toBe(true); expect(has(thumbnail)).toBe(true);
 	expect(db.deleteUnusedImage(path)).toBe(false);
-});
-
-test('an unreadable preset aborts cleanup without deleting an old unused original', () => {
-	const path = file('uncertain-preset'), preset = join(presets, `${tag}-broken.json`);
-	mkdirSync(presets, { recursive: true }); writeFileSync(preset, '{'); written.push(preset);
-	try { expect(db.sweepAbandonedChatImages()).toBe(0); expect(has(path)).toBe(true); }
-	finally { rmSync(preset); }
 });
 
 test('a message with a Markdown image link owns the file even without attachment metadata', () => {

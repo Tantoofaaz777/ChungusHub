@@ -279,7 +279,6 @@ export const IMAGE_CATEGORIES = [
 	'personas',
 	'backgrounds',
 	'chat',
-	'presets',
 	'lorebooks'
 ] as const;
 export type ImageCategory = (typeof IMAGE_CATEGORIES)[number];

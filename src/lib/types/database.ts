@@ -200,9 +200,6 @@ export interface PromptPresetMeta {
 	version?: string;
 	/** The paragraph that opens the Preset Controls page. */
 	description?: string;
-	/** Stored cover path (images/presets/…). Install-local, so it travels as the PNG
-	 *  card's own art rather than inside the JSON. */
-	cover?: string;
 	/** One honest line about what the preset was tuned on ("Written against Claude Opus
 	 *  at 1.0 temperature"), so a reader knows what they are deviating from. */
 	writtenFor?: string;

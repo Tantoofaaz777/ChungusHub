@@ -1,10 +1,7 @@
 /** Shared reference inventory for backup reconciliation and conservative file cleanup. */
 import type { Database } from 'bun:sqlite';
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { PRESETS_DIR } from './config';
 
-const IMAGE_PATH_RE = /images\/(?:characters|personas|backgrounds|chat|presets|lorebooks)\/(?:thumbnails\/)?[^"\\/\r\n<>]*?\.(?:png|jpe?g|jfif|webp|gif|avif)(?=$|["'\s)\]}>?,;])/gi;
+const IMAGE_PATH_RE = /images\/(?:characters|personas|backgrounds|chat|lorebooks)\/(?:thumbnails\/)?[^"\\/\r\n<>]*?\.(?:png|jpe?g|jfif|webp|gif|avif)(?=$|["'\s)\]}>?,;])/gi;
 const WHOLE_IMAGE_PATH_RE = new RegExp(`^(?:${IMAGE_PATH_RE.source})$`, 'i');
 const COLUMNS = [
 	['messages', 'attachments_json', true], ['messages', 'persona_portrait_json', true], ['messages', 'content', false],
@@ -46,21 +43,6 @@ export function referencedImagePaths(db: Database, strict = false): Set<string> 
 			}
 			for (const path of referencedImagePathsInText(value, json && strict)) found.add(path);
 		}
-	}
-	return found;
-}
-
-/** Drafts and committed presets both own their covers. An unreadable file stops cleanup. */
-export function referencedPresetImages(root = PRESETS_DIR): Set<string> {
-	const found = new Set<string>();
-	if (!existsSync(root)) return found;
-	if (lstatSync(root).isSymbolicLink()) throw new Error('Cannot inspect a linked preset directory.');
-	for (const entry of readdirSync(root, { withFileTypes: true })) {
-		const path = join(root, entry.name);
-		if (entry.isSymbolicLink()) throw new Error('Cannot inspect a linked preset file.');
-		const references = entry.isDirectory() ? referencedPresetImages(path)
-			: entry.isFile() && entry.name.endsWith('.json') ? referencedImagePathsInText(readFileSync(path, 'utf8'), true) : [];
-		for (const reference of references) found.add(reference);
 	}
 	return found;
 }
