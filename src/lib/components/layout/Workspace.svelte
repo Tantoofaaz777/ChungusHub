@@ -41,7 +41,6 @@
 	let panelWidth = $state(DEFAULT_PANEL_WIDTH);
 	let resizing = $state(false);
 	const desktopPanelOpen = $derived(desktop && (settingsOpen || uiStore.libraryOpen || activeOverlay !== null || uiStore.debugPanelOpen));
-	$effect(() => { const enabled = desktop; untrack(() => uiStore.setSinglePanel(enabled)); });
 	$effect(() => { if (!resizing) panelWidth = clampPanelWidth(desktopLayoutStore.panelWidth, workspaceWidth); });
 
 	// Background image: the workspace's bottom-most layer. The chat and every panel
@@ -190,8 +189,8 @@
 
 	// Click-away dismiss: pressing anywhere outside a panel (the empty margins or
 	// the chat itself) closes whatever is open. Clicks on a panel, or on the
-	// title-bar toggles (which live outside the workspace), are left alone. Pinned
-	// (locked) side docks ignore the click-away entirely.
+	// navigation toggles (the rail and the pill, which live outside the workspace), are left
+	// alone.
 	function handleBackgroundMouseDown(event: MouseEvent) {
 		// A dock stays usable beside the chat until explicitly closed or replaced.
 		if (desktop) return;
@@ -208,8 +207,8 @@
 		// A margin/chat click dismisses whatever panel is open over the workspace. The
 		// welcome landing is never touched here: only opening a chat retires it.
 		if (activeOverlay) uiStore.closeOverlay(() => lorebookStore.flush());
-		if (settingsOpen && !uiStore.settingsPinned) uiStore.closeSettings();
-		if (libraryOpen && !uiStore.libraryPinned) uiStore.closeLibrary();
+		if (settingsOpen) uiStore.closeSettings();
+		if (libraryOpen) uiStore.closeLibrary();
 		if (uiStore.debugPanelOpen) uiStore.closeDebugPanel();
 	}
 
@@ -236,13 +235,13 @@
 			// are registered after this one when loaded on demand. Native keyboard
 			// events can run microtasks BETWEEN listeners; wait for the next task so
 			// every panel has had its turn. One press closes one surface, top-most
-			// first; pinned (locked) side docks are left alone.
+			// first.
 			setTimeout(() => {
 				if (e.defaultPrevented) return;
 				if (uiStore.debugPanelOpen) uiStore.closeDebugPanel();
 				else if (uiStore.activeOverlay) uiStore.closeOverlay(flush);
-				else if (uiStore.settingsOpen && !uiStore.settingsPinned) uiStore.closeSettings();
-				else if (uiStore.libraryOpen && !uiStore.libraryPinned) uiStore.closeLibrary();
+				else if (uiStore.settingsOpen) uiStore.closeSettings();
+				else if (uiStore.libraryOpen) uiStore.closeLibrary();
 				// Bottom of the ladder, and the reason there is no shortcut of its own for the
 				// composer: with nothing left to close, Escape is the way back to the box you
 				// type in, from a turn the keyboard was parked on or from anywhere else.
@@ -255,8 +254,7 @@
 	// The native shell hides the IME first; this path must never focus the composer again.
 	onMount(() => installAndroidBack(() => {
 		const layer = document.querySelector('.dialog-portal:not([inert])') || uiStore.debugPanelOpen ||
-			uiStore.activeOverlay || (uiStore.settingsOpen && !uiStore.settingsPinned) ||
-			(uiStore.libraryOpen && !uiStore.libraryPinned);
+			uiStore.activeOverlay || uiStore.settingsOpen || uiStore.libraryOpen;
 		const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
 		Object.defineProperty(event, 'chungusAndroidBack', { value: true });
 		window.dispatchEvent(event);
@@ -274,8 +272,8 @@
 		open: async id => {
 			try { await chatStore.selectChat(id); } catch { return; } // selectChat owns its error toast.
 			uiStore.closeOverlay();
-			if (!uiStore.settingsPinned) uiStore.closeSettings();
-			if (!uiStore.libraryPinned && !chatStore.personaSelectionChatId) uiStore.closeLibrary();
+			uiStore.closeSettings();
+			if (!chatStore.personaSelectionChatId) uiStore.closeLibrary();
 			uiStore.closeDebugPanel();
 		},
 		missing: () => toastStore.error('This chat no longer exists on this server'),
@@ -422,7 +420,7 @@
 			</div>
 		{/if}
 
-		<!-- Prompt tokens and captured requests, opened from the top bar. -->
+		<!-- Prompt tokens and captured requests, opened from the rail or the Tools sheet. -->
 		{#if uiStore.debugPanelOpen}
 			<div class="chat-overlay chat-overlay-front" transition:surfaceMotion>
 				<div class="chat-overlay-panel" data-panel>
@@ -567,7 +565,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: 20;
-		/* Panels end above the mobile layout beta's floating pill (0 everywhere else). */
+		/* Panels end above the touch layout's floating pill (0 wherever it is not up). */
 		padding-bottom: var(--nav-pill-room, 0px);
 		display: flex;
 		justify-content: center;

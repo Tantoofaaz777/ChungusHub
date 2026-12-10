@@ -17,13 +17,11 @@
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { canPinChatShortcut } from '#lib/services/android-client.ts';
-	import { findInChat, goHomeFromChat, openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
+	import { findInChat, goHomeFromChat, openCharacterChats, startChatWithCharacter } from './chat-actions.ts';
 	import { inputDraftStore, type InputDraftSubmission } from '#lib/stores/inputDraft.svelte.ts';
 	import { inputHistoryStore } from '#lib/stores/inputHistory.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
-	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { chatPersonaEntry } from '#lib/utils/chat-setup.ts';
 	import { relativeClock } from '#lib/utils/time-format.svelte.ts';
 	import { llmService } from '#lib/services/llm/provider.ts';
@@ -106,11 +104,11 @@
 
 	let menuOpen = $state(false);
 
-	// The mobile layout beta's one-row composer: the draft, the two tools used on almost
+	// The touch layout's one-row composer: the draft, the two tools used on almost
 	// every turn, and Send. The rarely used draft tools wait behind +, and what acts on the
 	// conversation itself lives in the chat header (ChatHeader), so the strip under the box
 	// goes away.
-	let compact = $derived(mobileLayoutStore.beta && !viewport.desktopLayout);
+	let compact = $derived(!viewport.desktopLayout);
 	let moreOpen = $state(false);
 	let moreWrap = $state<HTMLDivElement | null>(null);
 	let hasMore = $derived(!!chatStore.activeChatId &&
@@ -173,15 +171,6 @@
 	function handleOpenChats() {
 		menuOpen = false;
 		openCharacterChats();
-	}
-
-	let shortcutBusy = $state(false);
-	async function addChatShortcut() {
-		const chat = chatStore.activeChat;
-		if (!chat || shortcutBusy) return;
-		menuOpen = false; shortcutBusy = true;
-		try { await pinOpenChatShortcut(); }
-		finally { shortcutBusy = false; }
 	}
 
 	// Another chat with this story's character, greeting and all: the Chats panel's own
@@ -1159,13 +1148,6 @@
 									<Icon name="chat" class="w-4 h-4" />
 									Chats
 								</button>
-								{#if canPinChatShortcut()}
-									<button type="button" class="composer-menu-item" disabled={shortcutBusy || !chatStore.activeChat}
-										onclick={addChatShortcut}>
-										<Icon name="pin" class="w-4 h-4" />
-										Add to home screen
-									</button>
-								{/if}
 								<!-- Directly under Chats: this is that panel's own New chat button
 								     surfaced as a shortcut, so it reads as one beside the row that
 								     opens the panel. -->
@@ -1338,9 +1320,8 @@
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
 	}
 
-	/* The round one-row box reads as floating, so it keeps clear of the screen edges; the
-	   narrow-screen insets below are for the classic box. Doubled class to outrank them. */
-	.input-shell--float.input-shell--float {
+	/* The round one-row box reads as floating, so it keeps clear of the screen edges. */
+	.input-shell--float {
 		padding-inline: 1.25rem;
 	}
 
@@ -1545,22 +1526,6 @@
 		color: var(--color-text-primary);
 	}
 
-	@media (pointer: coarse) {
-		.composer-meta {
-			--composer-control-size: 2.4rem;
-		}
-		.composer-feature-group:has(.ooc-trigger) {
-			--composer-control-size: min(2.4rem, calc((100cqw - 1.25rem) / 6));
-		}
-	}
-
-	@media (pointer: coarse), (max-width: 560px) {
-		.composer-meta {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-	}
-
 	.composer-icon-btn:disabled {
 		opacity: 0.45;
 		cursor: not-allowed;
@@ -1612,10 +1577,10 @@
 	/* The box says what it has become, in the one colour the whole app uses for "this is
 	   yours": nothing about the composer moves, so the change reads without costing a reflow
 	   of the story above it. The list itself is CommandPalette.svelte. */
-	/* ===== Mobile layout beta: the one-row composer ===== */
+	/* ===== Touch layout: the one-row composer ===== */
 
 	.composer-shell--compact {
-		padding: 0.25rem;
+		padding: 0.4rem;
 		border-radius: 1.6rem;
 		/* Slightly see-through, so the box reads as floating over the story rather than as a
 		   slab. The blur is the app's own (Appearance), so with blur off it stays plain
@@ -1706,25 +1671,5 @@
 		height: 0.45rem;
 		border-radius: 999px;
 		background: var(--color-accent);
-	}
-
-	@media (max-width: 900px) {
-		.input-shell {
-			padding-inline: 0.45rem;
-		}
-	}
-
-	@media (max-width: 560px) {
-		.input-shell {
-			padding-inline: 0.45rem;
-		}
-
-		.composer-shell {
-			padding: 0.4rem;
-		}
-
-		.composer-main {
-			gap: 0.32rem;
-		}
 	}
 </style>

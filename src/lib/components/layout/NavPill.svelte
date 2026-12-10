@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * The mobile layout beta's navigation: a floating pill at the bottom of the screen in place
-	 * of the classic title bar. Four destinations, icons only: Chats (Home, or the chat you
+	 * The touch layout's navigation: a floating pill at the bottom of the screen (the desktop
+	 * uses the TitleBar rail instead). Four destinations, icons only: Chats (Home, or the chat you
 	 * were in), Library, Tools (a sheet with the chat-area panels) and Settings. Left out
 	 * while a chat is on screen (AppShell, `inChat`), where the chat header carries the way
 	 * back and Tools.

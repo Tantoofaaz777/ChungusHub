@@ -68,4 +68,4 @@ Settings → Engines → Steering mounts `SteeringLibrary.svelte` immediately be
 
 ## Threads
 
-Threads is a per-chat audience feed opened beside Memory in the top bar. Feed and Make live in its panel; instructions and independent count/token continuity limits live in Engines, while connection routing remains on Connections. See [threads.md](threads.md) for selection, persistence, generation and upstream attribution.
+Threads is a per-chat audience feed opened beside Memory from the desktop rail or the touch layout's Tools sheet. Feed and Make live in its panel; instructions and independent count/token continuity limits live in Engines, while connection routing remains on Connections. See [threads.md](threads.md) for selection, persistence, generation and upstream attribution.

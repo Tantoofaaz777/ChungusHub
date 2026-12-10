@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The open chat's header in the mobile layout beta (mobileLayoutStore): the way out, who
+	 * The open chat's header in the touch layout: the way out, who
 	 * the story is with, what it is played as and on, and the chat's own actions under ⋮.
 	 *
 	 * The title doubles as the Chat Setup trigger, opening that panel as a sheet, so the

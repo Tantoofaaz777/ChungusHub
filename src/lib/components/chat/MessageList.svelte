@@ -609,7 +609,7 @@
 	}
 
 	.scroll-jump-first { top: 0.85rem; }
-	/* Above the floating composer in the mobile layout beta. */
+	/* Above the touch layout's floating composer. */
 	.scroll-jump-latest { bottom: calc(0.85rem + var(--composer-room, 0px)); }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -628,7 +628,7 @@
 		max-width: var(--chat-content-max);
 		margin-inline: auto;
 		padding-top: calc(clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + 0.28rem);
-		/* --composer-room: the floating composer's height in the mobile layout beta (0 elsewhere). */
+		/* --composer-room: the touch layout's floating composer height (0 on desktop). */
 		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + var(--composer-room, 0px));
 	}
 

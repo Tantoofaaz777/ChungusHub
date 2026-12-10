@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * The chat-area tools as a sheet: Preset Controls, Memory, Threads and Prompt Debug. Opened
-	 * from the chat header and from the navigation pill in the mobile layout beta.
+	 * from the chat header and from the navigation pill in the touch layout.
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';

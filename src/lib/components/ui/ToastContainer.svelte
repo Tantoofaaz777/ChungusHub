@@ -97,14 +97,14 @@
 		text-align: center;
 	}
 
-	/* Phones: the bottom edge is owned by the composer (send button), so the stack moves
-	   under the title bar instead. */
+	/* Phones: the bottom edge is owned by the composer and the navigation pill, so the
+	   stack moves to the top, clear of the chat header (3.5rem, ChatHeader) where one is up. */
 	@media (max-width: 680px) {
 		.toast-wrap {
 			left: 0.65rem;
 			right: 0.65rem;
 			bottom: auto;
-			top: calc(3rem + env(safe-area-inset-top, 0px));
+			top: calc(4rem + env(safe-area-inset-top, 0px));
 		}
 	}
 </style>

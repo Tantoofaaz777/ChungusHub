@@ -56,27 +56,10 @@ class UiStore {
 	welcomeOpen = $state(false);
 	// Settings: a left-margin dock on wide screens, a chat-area overlay on narrow
 	// ones. The merged Library mirrors it on the right. Only one panel is open at a
-	// time (Settings, Library, and every overlay are mutually exclusive), unless a
-	// side dock is pinned with its lock toggle, which keeps it open until its own
-	// button closes it.
+	// time: Settings, Library, the prompt inspector and every overlay are mutually
+	// exclusive.
 	settingsOpen = $state(false);
-	settingsLocked = $state(false);
 	libraryOpen = $state(false);
-	libraryLocked = $state(false);
-	private singlePanel = $state(false);
-	get settingsPinned() { return !this.singlePanel && this.settingsLocked; }
-	get libraryPinned() { return !this.singlePanel && this.libraryLocked; }
-
-	/** A desktop rail owns one dock. Preserve legacy pin preferences on other layouts. */
-	setSinglePanel(enabled: boolean) {
-		if (enabled === this.singlePanel) return;
-		this.singlePanel = enabled;
-		if (!enabled) return;
-		// Keep the Library first: its editor may own unsaved changes and a navigation guard.
-		if (this.libraryOpen) {
-			this.settingsOpen = false; this.activeOverlay = null; this.debugPanelOpen = false;
-		} else if (this.settingsOpen) { this.activeOverlay = null; this.debugPanelOpen = false; }
-	}
 	// Which shelf of the merged Library is showing. Persisted across opens so the
 	// panel reopens on the tab you left it on; deep links override it.
 	libraryTab = $state<LibraryTab>('characters');
@@ -91,7 +74,7 @@ class UiStore {
 	// would stack the other on top of it.
 	lorebookEditorId = $state<string | null>(null);
 	// Prompt debug panel: a chat-area cover like the overlays, but opened from its own
-	// top-bar button. Mutually exclusive with every other panel, no lock.
+	// rail button or Tools sheet tile. Mutually exclusive with every other panel, no lock.
 	debugPanelOpen = $state(false);
 	// The two-step New chat flow, guided through the Library panel itself: pick a
 	// character (step 'character'), then a persona (step 'persona'), then a fresh
@@ -136,11 +119,10 @@ class UiStore {
 		return this.navBlocked();
 	}
 
-	// Opening any panel drops the others, except a pinned (locked) side dock. The debug
-	// panel has no lock, so it always closes when something else opens.
-	private dropUnlockedSidePanels() {
-		if (this.settingsOpen && !this.settingsPinned) this.closeSettings();
-		if (this.libraryOpen && !this.libraryPinned) this.closeLibrary();
+	// Opening any panel drops the others.
+	private dropSidePanels() {
+		if (this.settingsOpen) this.closeSettings();
+		if (this.libraryOpen) this.closeLibrary();
 		this.debugPanelOpen = false;
 	}
 
@@ -156,7 +138,7 @@ class UiStore {
 		if (this.navBlocked()) return;
 		// Flush pending edits when switching away from another overlay.
 		if (this.activeOverlay && this.activeOverlay !== overlay) flushFn?.();
-		this.dropUnlockedSidePanels();
+		this.dropSidePanels();
 		this.activeOverlay = overlay;
 	}
 
@@ -180,18 +162,18 @@ class UiStore {
 	/** The Chats browser. */
 	openChats() {
 		if (this.navBlocked()) return;
-		this.dropUnlockedSidePanels();
+		this.dropSidePanels();
 		this.activeOverlay = 'chats';
 	}
 
 	// The merged Library: a right-margin dock (mirror of Settings) holding the
-	// Characters/Personas switcher. Opening it drops the chat overlay and the unlocked
-	// Settings dock.
+	// Characters/Personas switcher. Opening it drops the chat overlay and the Settings
+	// dock.
 	openLibrary(flushFn?: () => void) {
 		if (this.navBlocked()) return;
 		if (this.activeOverlay) flushFn?.();
 		this.activeOverlay = null;
-		if (this.settingsOpen && !this.settingsPinned) this.closeSettings();
+		if (this.settingsOpen) this.closeSettings();
 		this.debugPanelOpen = false;
 		this.libraryOpen = true;
 	}
@@ -281,10 +263,6 @@ class UiStore {
 		else this.openLibrary(flushFn);
 	}
 
-	toggleLibraryLock() {
-		this.libraryLocked = !this.libraryLocked;
-	}
-
 	// Flip the Library's shelf switcher, trapped by the nav guard so an unsaved
 	// brand-new entry can't be abandoned by switching tabs.
 	setLibraryTab(tab: LibraryTab, flushFn?: () => void) {
@@ -338,17 +316,15 @@ class UiStore {
 
 	openSettings(flushFn?: () => void) {
 		if (this.navBlocked()) return;
-		// One panel at a time: drop the chat-area overlay and the unlocked Library dock.
+		// One panel at a time: drop the chat-area overlay and the Library dock.
 		if (this.activeOverlay) flushFn?.();
 		this.activeOverlay = null;
-		if (this.libraryOpen && !this.libraryPinned) this.closeLibrary();
+		if (this.libraryOpen) this.closeLibrary();
 		this.debugPanelOpen = false;
 		this.settingsOpen = true;
 	}
 
 	closeSettings() {
-		// The lock is a sticky preference: only its own button clears it, never an
-		// open/close of the panel.
 		this.settingsOpen = false;
 	}
 
@@ -357,18 +333,14 @@ class UiStore {
 		else this.openSettings(flushFn);
 	}
 
-	toggleSettingsLock() {
-		this.settingsLocked = !this.settingsLocked;
-	}
-
 	openDebugPanel(flushFn?: () => void) {
 		if (this.navBlocked()) return;
 		// One panel at a time, same as Settings/Library: drop the chat-area overlay and
-		// the unlocked side docks.
+		// the side docks.
 		if (this.activeOverlay) flushFn?.();
 		this.activeOverlay = null;
-		if (this.settingsOpen && !this.settingsPinned) this.closeSettings();
-		if (this.libraryOpen && !this.libraryPinned) this.closeLibrary();
+		if (this.settingsOpen) this.closeSettings();
+		if (this.libraryOpen) this.closeLibrary();
 		this.debugPanelOpen = true;
 	}
 

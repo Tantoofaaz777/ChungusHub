@@ -1,6 +1,6 @@
 /**
  * The open chat's own actions, shared by every surface that offers them: the composer's
- * Chat actions menu and, in the mobile layout beta, the chat header's ⋮ menu. Each one is
+ * Chat actions menu (desktop) and the chat header's ⋮ menu (touch layout). Each one is
  * the whole act, guards and failure toasts included, so two menus offering the same row
  * cannot drift apart on what it does.
  */

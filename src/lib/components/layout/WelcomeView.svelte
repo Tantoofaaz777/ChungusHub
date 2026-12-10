@@ -16,7 +16,6 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
-	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
@@ -175,8 +174,8 @@
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
-			{#if mobileLayoutStore.beta && !viewport.desktopLayout}
-				<!-- The mobile layout beta's Chats tab: a plain title, since the pill already
+			{#if !viewport.desktopLayout}
+				<!-- The touch layout's Chats tab: a plain title, since the pill already
 				     says where you are and the logo hero costs a screen's worth of height. -->
 				<header class="hero hero-plain">
 					<h1 class="brand brand-plain">Chats</h1>

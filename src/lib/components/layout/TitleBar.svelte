@@ -3,19 +3,13 @@
 	import { shortcutLabel } from '#lib/components/ui/ShortcutsSheet.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
-	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import { flushPanels, goHome } from './nav-actions.ts';
 
 	let activeOverlay = $derived(uiStore.activeOverlay);
 	let settingsOpen = $derived(uiStore.settingsOpen);
-	let settingsLocked = $derived(uiStore.settingsLocked);
 	let libraryOpen = $derived(uiStore.libraryOpen);
-	let libraryLocked = $derived(uiStore.libraryLocked);
-	// Pinning only matters for a side dock; below the dock width both panels are
-	// centered overlays, so the pin is hidden and does nothing on mobile/narrow.
-	let canDock = $derived(viewport.canDockSettings && !viewport.desktopLayout);
 
 	const flush = flushPanels;
 
@@ -28,9 +22,9 @@
 
 	const handleGoHome = goHome;
 
-	// The centred navigation cluster: each opens a chat-area overlay. Characters, Personas
-	// and Lorebooks all moved into the merged Library dock (the right pill, which reopens on
-	// the shelf you left it on); Chats is reached from the composer's hamburger menu.
+	// The desktop rail (the touch layout navigates with NavPill and the chat header instead).
+	// The tools at the top each open a chat-area overlay; Home, Library and Settings sit at
+	// the bottom. Chats is reached from the composer's Chat actions menu.
 	type NavItem = {
 		overlay: OverlayType;
 		icon: 'sliders' | 'brain' | 'threads';
@@ -65,18 +59,6 @@
 				>
 					<Icon name="settings" class="w-3.5 h-3.5" />
 				</button>
-				{#if canDock}
-					<button
-						type="button"
-						class="overlay-split-lock"
-						class:is-locked={settingsLocked}
-						aria-pressed={settingsLocked}
-						title={settingsLocked ? 'Pinned open. Click to unpin' : 'Pin open (ignores click-away and other panels)'}
-						onclick={() => uiStore.toggleSettingsLock()}
-					>
-						<Icon name="pin" class="w-4 h-4" />
-					</button>
-				{/if}
 			</div>
 {/snippet}
 
@@ -130,18 +112,6 @@
 
 {#snippet libraryButton()}
 			<div class="overlay-split" class:is-open={libraryOpen}>
-				{#if canDock}
-					<button
-						type="button"
-						class="overlay-split-lock"
-						class:is-locked={libraryLocked}
-						aria-pressed={libraryLocked}
-						title={libraryLocked ? 'Pinned open. Click to unpin' : 'Pin open (ignores click-away and other panels)'}
-						onclick={() => uiStore.toggleLibraryLock()}
-					>
-						<Icon name="pin" class="w-4 h-4" />
-					</button>
-				{/if}
 				<button
 					type="button"
 					class="overlay-split-main"
@@ -157,27 +127,15 @@
 
 <header class="title-bar">
 	<div class="title-bar-inner">
-		{#if viewport.desktopLayout}
-			<div class="nav-group nav-group-tools">
-				{@render toolButtons()}
-				{@render debugButton()}
-			</div>
-			<div class="nav-group nav-group-bottom">
-				{@render homeButton()}
-				{@render libraryButton()}
-				{@render settingsButton()}
-			</div>
-		{:else}
-			<div class="nav-group nav-group-start">
-				{@render settingsButton()}
-				{@render homeButton()}
-			</div>
-			<div class="nav-cluster">{@render toolButtons()}</div>
-			<div class="nav-group nav-group-end">
-				{@render debugButton()}
-				{@render libraryButton()}
-			</div>
-		{/if}
+		<div class="nav-group nav-group-tools">
+			{@render toolButtons()}
+			{@render debugButton()}
+		</div>
+		<div class="nav-group nav-group-bottom">
+			{@render homeButton()}
+			{@render libraryButton()}
+			{@render settingsButton()}
+		</div>
 	</div>
 </header>
 
@@ -214,13 +172,6 @@
 		gap: 0.35rem;
 		min-width: 0;
 		flex-shrink: 0;
-	}
-
-	/* The centered navigation cluster uses icons at every viewport width. */
-	.nav-cluster {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
 	}
 
 	.overlay-btn {
@@ -262,8 +213,9 @@
 	.overlay-btn.has-warning { color: var(--color-warning); }
 	.prompt-warning { position: absolute; top: -2px; right: -2px; display: inline-flex; color: var(--color-warning); }
 
-	/* Settings and Library are split pills: each has a main toggle plus a lock segment
-	   that pins the panel open. */
+	/* Settings and Library are drawn as a box around their toggle (they once carried a pin
+	   segment beside it, on wide touch screens with the old top bar): the box carries the
+	   open state's border and the focus ring. */
 	.overlay-split {
 		display: inline-flex;
 		align-items: stretch;
@@ -285,8 +237,7 @@
 		color: var(--color-accent);
 	}
 
-	.overlay-split-main,
-	.overlay-split-lock {
+	.overlay-split-main {
 		border: 0;
 		background: transparent;
 		color: inherit;
@@ -306,47 +257,22 @@
 		padding: 0 0.5rem;
 	}
 
-	.overlay-split-lock {
-		padding: 0 0.42rem;
-		color: var(--color-text-muted);
-	}
-
-	.overlay-split-lock:last-child {
-		border-left: 1px solid color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
-	}
-
-	.overlay-split-lock:first-child {
-		border-right: 1px solid color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
-	}
-
-	.overlay-split-main:hover,
-	.overlay-split-lock:hover {
+	.overlay-split-main:hover {
 		background: color-mix(in srgb, var(--color-bg-tertiary) 86%, transparent);
 		color: var(--color-text-primary);
 	}
 
-	.overlay-split-lock.is-locked {
-		color: var(--color-accent);
-		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-	}
-
-	/* The pill clips its own rounded corners, and the app's focus ring is drawn OUTSIDE the
-	   element it belongs to, so a ring on either half is cut down to the one sliver falling in
-	   the seam between them: a bare vertical bar that says nothing about which button has the
-	   keyboard. The ring goes on the PILL instead, which nothing clips and whose corners it
-	   follows, and the half holding the keyboard says so with a wash of the same accent. Any
-	   other control sitting tight inside a clipping box owes itself the same pair.
-
-	   Last in the block, and both halves of that is deliberate: the wash has to beat the open
-	   and pinned tints above it, and it touches only `background`, so a pinned pin keeps the
-	   accent it says that with. */
+	/* The box clips its own rounded corners, and the app's focus ring is drawn OUTSIDE the
+	   element it belongs to, so a ring on the button inside would be clipped away. The ring
+	   goes on the BOX instead, which nothing clips and whose corners it follows, and the
+	   button says it holds the keyboard with a wash of the same accent. Last in the block:
+	   the wash has to beat the open tint above it. */
 	.overlay-split:has(:focus-visible) {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 2px;
 	}
 
-	.overlay-split-main:focus-visible,
-	.overlay-split-lock:focus-visible {
+	.overlay-split-main:focus-visible {
 		outline: none;
 		background: color-mix(in srgb, var(--color-accent) 26%, transparent);
 	}
@@ -359,8 +285,7 @@
 	:global(.desktop-shell) .title-bar-inner {
 		flex-direction:column; max-width:none; margin:0; padding:0.65rem 0.3rem; gap:1rem; min-height:25rem;
 	}
-	:global(.desktop-shell) .nav-group,
-	:global(.desktop-shell) .nav-cluster { flex-direction:column; gap:0.45rem; }
+	:global(.desktop-shell) .nav-group { flex-direction:column; gap:0.45rem; }
 	:global(.desktop-shell) .overlay-btn,
 	:global(.desktop-shell) .overlay-split { width:2rem; height:2.65rem; justify-content:center; padding:0; }
 	:global(.desktop-shell) .overlay-split-main { width:100%; justify-content:center; padding:0; }

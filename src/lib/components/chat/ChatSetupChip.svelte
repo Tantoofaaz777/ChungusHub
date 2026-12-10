@@ -951,7 +951,7 @@
 		display: contents;
 	}
 
-	/* ===== Level 1 as a sheet (mobile layout beta) =====
+	/* ===== Level 1 as a sheet (touch layout) =====
 	   Settings-style grouped cards, as in the mockup: a small uppercase heading over each
 	   section, its rows in one rounded card, each row a name on the left and the current
 	   choice on the right. Only the root's look changes; the header and level 2 keep
@@ -1022,7 +1022,7 @@
 		font-weight: 400;
 	}
 
-	/* ===== Level 2 as a sheet (mobile layout beta) =====
+	/* ===== Level 2 as a sheet (touch layout) =====
 	   The sheet hugs its list instead of taking the full allowance: a list of two lorebooks
 	   would otherwise sit over a screen of empty sheet. The list takes what is left under the
 	   header and search, up to the sheet's own cap, and only it scrolls. Rows get the root's

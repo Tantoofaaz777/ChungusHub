@@ -9,7 +9,6 @@
 	import MemoryReminder from '#lib/components/memory/MemoryReminder.svelte';
 	import InputArea from './InputArea.svelte';
 	import ChatHeader from './ChatHeader.svelte';
-	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import PortraitViewer from './PortraitViewer.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -156,9 +155,9 @@
 		if (wheelTarget !== null) wheelTarget += delta;
 	}
 
-	// The mobile layout beta floats the composer over the transcript; the transcript keeps
-	// the composer's measured height free at its end.
-	let floatingComposer = $derived(mobileLayoutStore.beta && !viewport.desktopLayout);
+	// The touch layout floats the composer over the transcript; the transcript keeps the
+	// composer's measured height free at its end.
+	let floatingComposer = $derived(!viewport.desktopLayout);
 	let inputPaneHeight = $state(0);
 </script>
 
@@ -174,9 +173,9 @@
 		</div>
 	{/if}
 	{#if chatState}
-		<!-- The mobile layout beta gives the chat a header of its own (ChatHeader). The desktop
-		     rail and the classic touch layout keep theirs in the shell. -->
-		{#if mobileLayoutStore.beta && !viewport.desktopLayout}
+		<!-- The touch layout gives the chat a header of its own (ChatHeader). The desktop keeps
+		     its navigation in the rail and the chat's actions in the composer. -->
+		{#if !viewport.desktopLayout}
 			<ChatHeader />
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
@@ -357,7 +356,7 @@
 		min-width: 0;
 	}
 
-	/* Mobile layout beta: the composer floats over the bottom of the transcript instead of
+	/* Touch layout: the composer floats over the bottom of the transcript instead of
 	   standing in a strip of its own. The story scrolls under it, and the transcript ends
 	   --composer-room further down so its last line can still be read above the box. The
 	   pane itself lets taps through; only the box and what sits on it take them. */

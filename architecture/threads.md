@@ -1,6 +1,6 @@
 # Threads
 
-Threads simulates a fictional audience discussing manually selected roleplay messages. It is a separate engine and per-chat feed, never part of the story send pipeline, Chat Memory, or prompt replacement. Its top-bar button opens Feed / Make; global enable, instructions and continuity windows live in Settings → Engines → Threads. Connections routes the Threads feed and summaries and supplies their sampling settings.
+Threads simulates a fictional audience discussing manually selected roleplay messages. It is a separate engine and per-chat feed, never part of the story send pipeline, Chat Memory, or prompt replacement. Its rail button (desktop) or its Tools tile (touch) opens Feed / Make; global enable, instructions and continuity windows live in Settings → Engines → Threads. Connections routes the Threads feed and summaries and supplies their sampling settings.
 
 AO3 Archive Warnings are independent checkboxes. Normalization preserves every selected valid warning. The Tags field uses removable chips. Enter, comma or blur commits a tag. Pasting text separated by commas or newlines adds several tags, and Backspace in an empty input removes the last chip. The editor uses comma-separated text in saved notes and prompt serialization, so older tags remain readable without a database migration.
 
