@@ -609,7 +609,8 @@
 	}
 
 	.scroll-jump-first { top: 0.85rem; }
-	.scroll-jump-latest { bottom: 0.85rem; }
+	/* Above the floating composer in the mobile layout beta. */
+	.scroll-jump-latest { bottom: calc(0.85rem + var(--composer-room, 0px)); }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 	@media (pointer: coarse) {
@@ -627,7 +628,8 @@
 		max-width: var(--chat-content-max);
 		margin-inline: auto;
 		padding-top: calc(clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + 0.28rem);
-		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem));
+		/* --composer-room: the floating composer's height in the mobile layout beta (0 elsewhere). */
+		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + var(--composer-room, 0px));
 	}
 
 	/* Page boundaries show how much history can be loaded on either side. */

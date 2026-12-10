@@ -155,6 +155,11 @@
 	function handleContentShift(delta: number) {
 		if (wheelTarget !== null) wheelTarget += delta;
 	}
+
+	// The mobile layout beta floats the composer over the transcript; the transcript keeps
+	// the composer's measured height free at its end.
+	let floatingComposer = $derived(mobileLayoutStore.beta && !viewport.desktopLayout);
+	let inputPaneHeight = $state(0);
 </script>
 
 <MemoryReminder />
@@ -176,12 +181,12 @@
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
 		<div class="chat-content" class:is-opening={opening} inert={opening} onwheel={handleMarginWheel}>
-			<div class="chat-center-shell">
+			<div class="chat-center-shell" class:floating-composer={floatingComposer} style:--composer-room={floatingComposer ? `${inputPaneHeight}px` : null}>
 				<div class="chat-message-pane">
 					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} />
 				</div>
 
-				<div class="chat-input-pane">
+				<div class="chat-input-pane" bind:clientHeight={inputPaneHeight}>
 					{#if recoveredGenerations.entries.length}
 						<div class="recovery-notice" role="status"><span>{recoveredGenerations.entries.length} saved response{recoveredGenerations.entries.length === 1 ? '' : 's'} ready for recovery</span><Button variant="ghost" size="sm" onclick={() => recoveredGenerations.open = true}>Review saved text</Button></div>
 					{/if}
@@ -347,6 +352,21 @@
 	.chat-input-pane {
 		grid-row: 2;
 		min-width: 0;
+	}
+
+	/* Mobile layout beta: the composer floats over the bottom of the transcript instead of
+	   standing in a strip of its own. The story scrolls under it, and the transcript ends
+	   --composer-room further down so its last line can still be read above the box. The
+	   pane itself lets taps through; only the box and what sits on it take them. */
+	.floating-composer .chat-input-pane {
+		grid-row: 1;
+		align-self: end;
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	.floating-composer .recovery-notice {
+		pointer-events: auto;
 	}
 
 	@media (max-width: 1500px) {

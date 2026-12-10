@@ -1429,6 +1429,29 @@
 		padding-bottom: var(--nav-pill-room);
 	}
 
+	/* The round one-row box reads as floating, so it keeps clear of the screen edges; the
+	   narrow-screen insets below are for the classic box. Doubled class to outrank them. */
+	.input-shell--pill.input-shell--pill {
+		padding-inline: 0.85rem;
+	}
+
+	/* Floating over the transcript (ChatContainer), with no strip of its own: a light fade
+	   darkens the story toward the bottom, where the box and the pill sit. The fade lets
+	   taps through to the messages under it; the box and the panels on it take their own. */
+	.input-shell--pill {
+		pointer-events: none;
+		background: linear-gradient(
+			to bottom,
+			transparent,
+			color-mix(in srgb, var(--color-bg-primary) 55%, transparent) 45%,
+			color-mix(in srgb, var(--color-bg-primary) 85%, transparent)
+		);
+	}
+
+	.input-shell--pill .input-inner > :global(*) {
+		pointer-events: auto;
+	}
+
 	/* While writing the pill is gone, and the box sits on the keyboard (or the home bar). */
 	.input-shell--pill.input-shell--composing {
 		padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
@@ -1690,6 +1713,11 @@
 	.composer-shell--compact {
 		padding: 0.25rem;
 		border-radius: 1.6rem;
+		/* Slightly see-through: the story under it shows, blurred, so the box reads as
+		   floating over it rather than as a slab. */
+		background: color-mix(in srgb, var(--color-input-bg) 72%, transparent);
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
 	}
 
 	.composer-shell--compact .composer-main {
