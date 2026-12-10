@@ -2284,6 +2284,25 @@ input:not(
 	}
 }
 
+/* ===== Touch hit slop =====
+   Controls drawn small on purpose, a text link or a 17px-tall group header, take a finger
+   only if the finger lands inside the glyphs; just off them, the tap reached nothing and
+   had to be made again. On a touch screen each gets an invisible margin of hit area around
+   it, so the drawing stays as it is and the target grows. Found on the phone by listing
+   every control under 32px; add a class here when a new one turns up. `:where` keeps the
+   position at zero specificity, so a control positioned by its own component keeps it. */
+@media (pointer: coarse) {
+	:where(.pm-menu-btn, .pcv-carried-link, .pcv-status-reset, .pcv-group-head, .pcf-reset) {
+		position: relative;
+	}
+
+	:is(.pm-menu-btn, .pcv-carried-link, .pcv-status-reset, .pcv-group-head, .pcf-reset)::after {
+		content: '';
+		position: absolute;
+		inset: -0.5rem -0.25rem;
+	}
+}
+
 /* ===== Portrait overlay actions =====
    The corner buttons that sit on a character's or persona's portrait in its editor
    (remove, adjust framing). They stay off the picture until asked for, which is what

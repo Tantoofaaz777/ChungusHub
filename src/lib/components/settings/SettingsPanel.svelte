@@ -339,4 +339,14 @@
 	.back-btn:hover {
 		background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 	}
+
+	/* A finger tall on a touch screen, taking the bar's own padding rather than growing it:
+	   at 30px the way back was a target a thumb aiming at "Settings" could land beside. */
+	@media (pointer: coarse) {
+		.back-btn {
+			min-height: 2.75rem;
+			margin-block: -0.4375rem;
+			padding-inline: 0.5rem 0.9rem;
+		}
+	}
 </style>

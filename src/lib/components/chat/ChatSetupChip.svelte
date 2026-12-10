@@ -589,10 +589,13 @@
 				     and the way back out. -->
 				<div class="setup-head" class:is-root={!active}>
 					{#if active}
-						<button type="button" class="setup-back" onclick={goBack} aria-label="Back">
-							<Icon name="chevronLeft" class="w-3.5 h-3.5" />
+						<!-- The whole "‹ Category" line is the way back, not just the chevron: the line
+						     reads as one control, and a 22px icon alone left the name a dead spot
+						     a finger landed on and nothing happened. -->
+						<button type="button" class="setup-back" onclick={goBack} aria-label={`Back from ${active.label}`}>
+							<Icon name="chevronLeft" class="w-3.5 h-3.5 shrink-0" />
+							<span class="setup-head-label">{active.label}</span>
 						</button>
-						<span class="setup-head-label">{active.label}</span>
 					{:else}
 						<!-- Setup, never "Overrides": most rows on most chats are following the app,
 						     and a title naming them an override describes the state the panel is
@@ -885,9 +888,9 @@
 	.setup-back {
 		display: inline-flex;
 		align-items: center;
-		justify-content: center;
-		width: 1.4rem;
-		height: 1.4rem;
+		gap: 0.375rem;
+		min-height: 1.4rem;
+		padding: 0 0.375rem 0 0.125rem;
 		border: 0;
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -899,6 +902,25 @@
 	.setup-back:hover {
 		background: color-mix(in srgb, var(--color-bg-tertiary) 85%, transparent);
 		color: var(--color-text-primary);
+	}
+
+	.setup-back:hover .setup-head-label {
+		color: inherit;
+	}
+
+	/* On a sheet the way back spans the header and stands a finger tall. */
+	.setup-panel.is-sheet .setup-head:not(.is-root) {
+		padding-block: 0;
+	}
+
+	.setup-panel.is-sheet .setup-back {
+		flex: 1;
+		min-height: 2.75rem;
+		padding-inline: 0.5rem;
+	}
+
+	.setup-panel.is-sheet .setup-back:active {
+		background: color-mix(in srgb, var(--color-bg-tertiary) 85%, transparent);
 	}
 
 	/* ===== Level 1 ===== */

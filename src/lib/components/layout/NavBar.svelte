@@ -59,18 +59,21 @@
 		font-family: var(--font-ui);
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+		/* No padding of its own: the buttons carry it, so the whole bar is hit area, edge to
+		   edge and top to bottom. Padding here was a ring of dead space a thumb aiming low
+		   or at the corners landed in, and a tab that did not answer. */
+		padding: 0;
 		border-top: 1px solid var(--color-border);
 		background: var(--color-bg-secondary);
 	}
 
 	/* One column wide, sliding by whole columns; the capsule itself is drawn centred in it,
-	   level with the icons (the bar's top padding plus the button's). */
+	   level with the icons (the button's top padding). */
 	.nav-bar-indicator {
 		position: absolute;
-		top: calc(0.5rem + 0.125rem);
-		left: 0.5rem;
-		width: calc((100% - 1rem) / 4);
+		top: 0.625rem;
+		left: 0;
+		width: 25%;
 		height: 1.875rem;
 		transform: translateX(calc(var(--i) * 100%));
 		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease;
@@ -97,7 +100,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.125rem 0;
+		padding: 0.625rem 0 calc(0.625rem + env(safe-area-inset-bottom, 0px));
 		border: 0;
 		background: transparent;
 		color: var(--color-text-muted);

@@ -485,7 +485,11 @@
 		height: 100%;
 		min-width: 0;
 		min-height: 0;
-		overflow: hidden;
+		/* clip, never hidden: a hidden box is still a scroller the browser may move. While a
+		   screen slides in it hangs 20% past this edge, and a focus or scrollIntoView landing
+		   then would scroll the whole workspace sideways and leave it there, every panel cut
+		   off on one side and the buttons under the finger moved. clip cannot be scrolled. */
+		overflow: clip;
 		background: var(--color-bg-primary);
 		/* Own stacking context so the background / chat / panel z-order below is
 		   self-contained and deterministic. */

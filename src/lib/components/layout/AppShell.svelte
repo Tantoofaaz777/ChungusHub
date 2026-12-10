@@ -351,10 +351,11 @@
 		height: 100dvh;
 		display: flex;
 		flex-direction: column;
-		overflow: hidden;
+		/* clip rather than hidden throughout the shell: see .workspace-main. */
+		overflow: clip;
 		position: relative;
 	}
-	.app-body { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+	.app-body { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:clip; }
 	.desktop-shell { flex-direction:row; }
 	/* The touch layout has no title bar to absorb the status-bar inset. */
 	.touch-shell {
@@ -453,7 +454,7 @@
 	.app-main {
 		flex: 1;
 		min-height: 0;
-		overflow: hidden;
+		overflow: clip;
 	}
 
 	@keyframes shellPulse {
