@@ -34,7 +34,7 @@
 </script>
 
 <!-- No X: a tap on the dimmed chat above it, or Escape, closes the sheet. -->
-<Dialog {open} {onClose} title="Tools" titleAlign="center" titleDivider={false} hideClose size="sm" placement="sheet">
+<Dialog {open} {onClose} title="Tools" titleAlign="center" titleDivider={false} hideClose size="sm" placement="sheet" bare>
 	<div class="tools-grid">
 		{#each TOOLS as tool (tool.overlay)}
 			{@const reporting = tool.overlay === 'memory' && memoryStanding.kind !== 'idle'}
@@ -44,22 +44,26 @@
 				class:is-active={uiStore.activeOverlay === tool.overlay}
 				onclick={() => openTool(tool.overlay)}
 			>
-				<span class="tools-icon">
-					{#if tool.overlay === 'memory'}
-						<MemoryNavStatus icon={tool.icon} />
-					{:else}
-						<Icon name={tool.icon} class="w-3.5 h-3.5" />
-					{/if}
+				<span class="tools-head">
+					<span class="tools-icon">
+						{#if tool.overlay === 'memory'}
+							<MemoryNavStatus icon={tool.icon} />
+						{:else}
+							<Icon name={tool.icon} class="w-3.5 h-3.5" />
+						{/if}
+					</span>
+					<span class="tools-name">{tool.label}</span>
 				</span>
-				<span class="tools-name">{tool.label}</span>
 				<span class="tools-hint" class:is-status={reporting}>{hintFor(tool)}</span>
 			</button>
 		{/each}
 		<button type="button" class="tools-tile" class:is-active={uiStore.debugPanelOpen} onclick={openDebug}>
-			<span class="tools-icon" class:has-warning={!!promptTokensStore.warning}>
-				<Icon name={promptTokensStore.warning ? 'warning' : 'wrench'} class="w-3.5 h-3.5" />
+			<span class="tools-head">
+				<span class="tools-icon" class:has-warning={!!promptTokensStore.warning}>
+					<Icon name={promptTokensStore.warning ? 'warning' : 'wrench'} class="w-3.5 h-3.5" />
+				</span>
+				<span class="tools-name">Prompt Debug</span>
 			</span>
-			<span class="tools-name">Prompt Debug</span>
 			<span class="tools-hint" class:is-warning={!!promptTokensStore.warning}>
 				{promptTokensStore.warning || 'The prompt as sent'}
 			</span>
@@ -72,7 +76,9 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.625rem;
-		padding: 0.25rem 1rem 1rem;
+		/* Bare dialog: this is the only inset, so the tiles run as close to the edges as the
+		   title above them. */
+		padding: 0.25rem 1rem 1.25rem;
 	}
 
 	.tools-tile {
@@ -82,9 +88,11 @@
 		gap: 0.375rem;
 		min-width: 0;
 		padding: 0.875rem;
-		border: 1px solid var(--color-border-subtle);
-		border-radius: var(--radius-lg);
-		background: var(--color-bg-tertiary);
+		/* A shade off the sheet itself in any palette, as in the mockup: a quiet raised tile,
+		   not a filled button. */
+		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+		border-radius: 0.875rem;
+		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 		color: var(--color-text-primary);
 		font-family: var(--font-ui);
 		text-align: left;
@@ -93,22 +101,30 @@
 	}
 
 	.tools-tile:hover {
-		border-color: var(--color-border-raised);
+		background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 	}
 
 	/* The tool already open over the chat. */
 	.tools-tile.is-active {
 		border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
-		background: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-tertiary));
+		background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+	}
+
+	/* Icon and name on one line, the hint under both, as in the mockup. */
+	.tools-head {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
 	}
 
 	.tools-icon {
 		position: relative;
 		display: grid;
 		place-items: center;
-		width: 1.5rem;
-		height: 1.5rem;
-		margin-bottom: 0.125rem;
+		flex-shrink: 0;
+		width: 1.125rem;
+		height: 1.125rem;
 		color: var(--color-text-secondary);
 	}
 
@@ -117,8 +133,8 @@
 	}
 
 	.tools-icon :global(svg) {
-		width: 1.25rem;
-		height: 1.25rem;
+		width: 1.0625rem;
+		height: 1.0625rem;
 	}
 
 	.tools-icon.has-warning {
