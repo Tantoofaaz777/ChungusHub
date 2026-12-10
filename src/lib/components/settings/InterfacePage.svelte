@@ -29,6 +29,7 @@
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
+	import { mobileLayoutStore } from '#lib/stores/mobile-layout.svelte.ts';
 	import { backgroundStore } from '#lib/stores/background.svelte.ts';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { chatSceneStore } from '#lib/stores/chatScene.svelte.ts';
@@ -194,6 +195,23 @@
 					<Select id="sidebar-side" value={desktopLayoutStore.side} onchange={(event) => desktopLayoutStore.setSide(event.currentTarget.value === 'right' ? 'right' : 'left')}>
 						<option value="left">Left</option><option value="right">Right</option>
 					</Select>
+				</div>
+			</div>
+		</section>
+	{:else}
+		<section class="card" data-setting="mobile-layout">
+			<div class="card-head">
+				<span class="card-title">Mobile layout</span>
+				<InfoTip text="A new layout for touch screens, still being built: navigation moves to a bar at the bottom and the message box gets more compact. Turn it off to go back to the current layout at any time. Saved on this device only." />
+			</div>
+			<div class="card-body">
+				<div class="toggle-row" use:toggleRow>
+					<span class="slider-label">New mobile layout (beta)</span>
+					<Toggle
+						checked={mobileLayoutStore.beta}
+						label="New mobile layout (beta)"
+						onchange={(on) => mobileLayoutStore.setBeta(on)}
+					/>
 				</div>
 			</div>
 		</section>
