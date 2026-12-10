@@ -78,3 +78,31 @@ export function inChat(): boolean {
 	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen &&
 		uiStore.activeOverlay !== 'presetControls';
 }
+
+/** Where the screen on view sits along the touch navigation bar (Chats 0, Library 1,
+ *  Preset 2, Settings 3), or null for a panel the bar does not name (Memory, Threads, the
+ *  prompt inspector, the Chats browser). Home and an open chat with nothing over it are
+ *  both Chats. */
+export function navIndex(): number | null {
+	if (uiStore.settingsOpen) return 3;
+	if (uiStore.activeOverlay === 'presetControls') return 2;
+	if (uiStore.libraryOpen) return 1;
+	if (uiStore.activeOverlay === null && !uiStore.debugPanelOpen) return 0;
+	return null;
+}
+
+let lastIndex: number | null | undefined;
+let lastStep = 0;
+
+/** The last step along the bar: +1 toward the right, -1 toward the left, 0 when either end
+ *  is a screen the bar does not name. Idempotent within one change, so the screen leaving
+ *  and the screen arriving read the same step whichever asks first; Workspace also asks on
+ *  every change, so a step is always measured from the screen really on view before it. */
+export function screenStep(): number {
+	const index = navIndex();
+	if (index !== lastIndex) {
+		lastStep = index !== null && lastIndex != null ? Math.sign(index - lastIndex) : 0;
+		lastIndex = index;
+	}
+	return lastStep;
+}

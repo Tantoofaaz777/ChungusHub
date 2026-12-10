@@ -8,9 +8,12 @@
 
 	let { options, current = $bindable(), label, compact = false }: Props = $props();
 	const name = $props.id();
+	// One capsule sliding under the segments, so a change of choice reads as it travelling.
+	let chosen = $derived(Math.max(options.findIndex((option) => option.value === current), 0));
 </script>
 
-<fieldset class="segments" class:compact aria-label={label}>
+<fieldset class="segments" class:compact aria-label={label} style:--n={options.length} style:--i={chosen}>
+	<span class="segments-indicator" aria-hidden="true"></span>
 	{#each options as option (option.value)}
 		<label>
 			<input class="sr-only" type="radio" {name} value={option.value} bind:group={current} />
@@ -21,6 +24,7 @@
 
 <style>
 	.segments {
+		position: relative;
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: minmax(0, 1fr);
@@ -33,7 +37,22 @@
 		border-radius: var(--radius-full);
 		background: var(--color-bg-tertiary);
 	}
-	.segments span {
+	/* One segment wide between the 2px insets, stepping a segment plus the 2px gap. */
+	.segments-indicator {
+		position: absolute;
+		top: 2px;
+		bottom: 2px;
+		left: 2px;
+		width: calc((100% - 4px - (var(--n) - 1) * 2px) / var(--n));
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		transform: translateX(calc(var(--i) * (100% + 2px)));
+		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
+		pointer-events: none;
+	}
+
+	.segments label span {
+		position: relative;
 		display: grid;
 		place-items: center;
 		min-height: 1.75rem;
@@ -41,15 +60,15 @@
 		border-radius: var(--radius-full);
 		color: var(--color-text-muted);
 		font: 600 0.74rem/1.1 var(--font-ui);
+		transition: color 200ms ease;
 		white-space: nowrap;
 		cursor: pointer;
 	}
-	.compact span { padding-inline: 0; font-size: 0.66rem; }
+	.compact label span { padding-inline: 0; font-size: 0.66rem; }
 	.segments label:hover span { color: var(--color-text-primary); }
-	/* The chosen segment reads like the touch navigation bar's active tab: a neutral
-	   capsule and the primary ink, no accent and no outline. */
+	/* The chosen segment reads like the touch navigation bar's active tab: the primary
+	   ink over the sliding capsule, no accent and no outline. */
 	.segments input:checked + span {
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
 		color: var(--color-text-primary);
 	}
 	.segments input:focus-visible + span {

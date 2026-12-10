@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 
 	const panelActive = panelActivity();
-	/** A sheet travels further in than a floating panel: it reads as rising from the edge. */
-	const SHEET_OFFSET = 48;
+	// A sheet rises its whole height from the bottom edge (and its backdrop fades for as long
+	// as it travels); every other placement keeps the short surface motion.
+	const portalMotion = (node: HTMLElement) => placement === 'sheet' ? sheetScrimMotion(node) : scrimMotion(node);
+	const panelMotion = (node: HTMLElement) => placement === 'sheet'
+		? sheetMotion(node)
+		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 	type DialogPlacement = 'top' | 'center' | 'sheet';
 
@@ -187,7 +191,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} use:portal class="dialog-portal" transition:scrimMotion>
+<div bind:this={portalEl} use:portal class="dialog-portal" transition:portalMotion>
 	<!-- Backdrop -->
 	<div
 		class="dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll {mobileFullscreen
@@ -215,7 +219,7 @@
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
-			transition:surfaceMotion={{ fade: false, offset: placement === 'sheet' ? SHEET_OFFSET : SURFACE_OFFSET }}
+			transition:panelMotion
 		>
 			{#if placement === 'sheet'}
 				<!-- A grabber says "this rose from the edge" at a glance. It is a picture only:

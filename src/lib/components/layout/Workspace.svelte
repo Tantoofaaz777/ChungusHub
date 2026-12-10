@@ -15,7 +15,8 @@
 	import { db } from '#lib/services/database.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { surfaceMotion, scrimMotion } from '#lib/components/ui/surface-motion.ts';
+	import { surfaceMotion, scrimMotion, screenMotion } from '#lib/components/ui/surface-motion.ts';
+	import { screenStep } from '#lib/components/layout/nav-actions.ts';
 	import { retainedPanel } from '#lib/components/ui/retained-panel.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -37,6 +38,11 @@
 	let settingsOpen = $derived(uiStore.settingsOpen);
 	let desktop = $derived(viewport.desktopLayout);
 	let canDock = $derived(viewport.canDockSettings || desktop);
+	// The touch layout's screens slide sideways along the navigation bar (screenStep): a
+	// docked panel sits beside the chat instead, so it keeps the plain rise. Asked on every
+	// change too, so each step is measured from the screen really on view before it.
+	const slide = () => canDock ? 0 : screenStep();
+	$effect.pre(() => { screenStep(); });
 	let workspaceWidth = $state(0);
 	let panelWidth = $state(DEFAULT_PANEL_WIDTH);
 	let resizing = $state(false);
@@ -351,7 +357,7 @@
 				</div>
 			</div>
 		{:else if activeOverlay && activeOverlay !== 'memory' && activeOverlay !== 'threads'}
-			<div class="chat-overlay" transition:surfaceMotion>
+			<div class="chat-overlay" transition:screenMotion={{ slide }}>
 				<div class="chat-overlay-panel" data-panel>
 					{#if activeOverlay === 'chats'}
 						<LazyPanel load={panels.chats} label="chats" />
@@ -381,7 +387,7 @@
 
 		<!-- One retained instance per panel; layout changes geometry rather than ownership.
 		     Activity and interaction stop immediately; the painted shells finish their outro. -->
-		<aside class:settings-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={settingsOpen} inert={!settingsOpen} aria-hidden={!settingsOpen}>
+		<aside class:settings-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={{ active: settingsOpen, slide }} inert={!settingsOpen} aria-hidden={!settingsOpen}>
 			<div class:chat-overlay-panel={!canDock} class:dock-body={canDock} data-panel>
 				<RetainedView present active={settingsOpen}><LazyPanel load={panels.settings} componentProps={{ split: settingsSplit }} label="settings" /></RetainedView>
 			</div>
@@ -393,7 +399,7 @@
 			</div>
 		</div>
 
-		<aside class:library-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={libraryBrowseOpen} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
+		<aside class:library-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={{ active: libraryBrowseOpen, slide }} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
 			<div class:chat-overlay-panel={!canDock} class:dock-body={canDock} data-panel>
 				<!-- The shelf still owns the unsaved-entry navigation guard while its editor replaces it. -->
 				<RetainedView present active={libraryOpen}><LazyPanel load={panels.library} label="library" /></RetainedView>

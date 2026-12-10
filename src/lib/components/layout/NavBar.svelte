@@ -29,9 +29,13 @@
 		{ label: 'Preset', icon: 'slidersH', active: presetActive, act: () => uiStore.toggleOverlay('presetControls', flushPanels) },
 		{ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen, act: () => uiStore.toggleSettings(flushPanels) }
 	]);
+	// The capsule is one element sliding under the four tabs, not one per tab, so a change of
+	// tab reads as the capsule travelling there. Faded out when no tab is current.
+	let activeIndex = $derived(items.findIndex((item) => item.active));
 </script>
 
 <nav class="nav-bar" aria-label="Main">
+	<span class="nav-bar-indicator" class:is-hidden={activeIndex < 0} style:--i={Math.max(activeIndex, 0)} aria-hidden="true"></span>
 	{#each items as item (item.label)}
 		<button
 			type="button"
@@ -49,7 +53,10 @@
 <style>
 	/* In the shell's flow, under the app body, so everything above simply ends on it. */
 	.nav-bar {
+		position: relative;
 		flex: none;
+		/* Interface type, not the body's: the page body is set in the chat font. */
+		font-family: var(--font-ui);
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
@@ -57,7 +64,35 @@
 		background: var(--color-bg-secondary);
 	}
 
+	/* One column wide, sliding by whole columns; the capsule itself is drawn centred in it,
+	   level with the icons (the bar's top padding plus the button's). */
+	.nav-bar-indicator {
+		position: absolute;
+		top: calc(0.5rem + 0.125rem);
+		left: 0.5rem;
+		width: calc((100% - 1rem) / 4);
+		height: 1.875rem;
+		transform: translateX(calc(var(--i) * 100%));
+		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease;
+		pointer-events: none;
+	}
+
+	.nav-bar-indicator::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		width: 3.75rem;
+		margin-inline: auto;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+	}
+
+	.nav-bar-indicator.is-hidden {
+		opacity: 0;
+	}
+
 	.nav-bar-btn {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -77,7 +112,6 @@
 		width: 3.75rem;
 		height: 1.875rem;
 		border-radius: 999px;
-		transition: background-color 140ms ease, color 140ms ease;
 	}
 
 	.nav-bar-label {
@@ -90,8 +124,8 @@
 		color: var(--color-text-primary);
 	}
 
-	.nav-bar-btn.is-active .nav-bar-mark {
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+	.nav-bar-btn {
+		transition: color 200ms ease;
 	}
 
 	.nav-bar-btn.is-active .nav-bar-label {

@@ -60,6 +60,8 @@
 
 	<div class="library-switch">
 		<div class="library-tabs" role="tablist" aria-label="Library sections">
+			<!-- One capsule sliding under the tabs, so a change of shelf reads as it travelling. -->
+			<span class="library-tab-indicator" style:--i={Math.max(TABS.findIndex((t) => t.id === tab), 0)} aria-hidden="true"></span>
 			{#each TABS as item (item.id)}
 				<button
 					type="button"
@@ -140,6 +142,7 @@
 	}
 
 	.library-tabs {
+		position: relative;
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 0.35rem;
@@ -164,7 +167,22 @@
 		white-space: nowrap;
 	}
 
+	/* A third of the row between the 0.25rem insets, stepping a cell plus the 0.35rem gap. */
+	.library-tab-indicator {
+		position: absolute;
+		top: 0.25rem;
+		bottom: 0.25rem;
+		left: 0.25rem;
+		width: calc((100% - 0.5rem - 0.7rem) / 3);
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		transform: translateX(calc(var(--i) * (100% + 0.35rem)));
+		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
+		pointer-events: none;
+	}
+
 	.library-tab-btn {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -180,19 +198,20 @@
 		font-size: 0.78rem;
 		font-weight: 640;
 		cursor: pointer;
-		transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+		transition: color 200ms ease;
 	}
 
 	.library-tab-btn:hover {
 		color: var(--color-text-primary);
 	}
 
-	/* The active shelf reads like the touch navigation bar's active tab: a neutral
-	   capsule and the primary ink, no accent and no outline. Scoped, after :hover, so
-	   the shared .is-active-tint recipe (in a cascade layer) never wins over it. */
+	/* The active shelf reads like the touch navigation bar's active tab: the primary ink
+	   over the sliding capsule, no accent and no outline. Scoped, after :hover, so the
+	   shared .is-active-tint recipe (in a cascade layer) never paints a capsule of its own. */
 	.library-tab-btn.is-active-tint {
 		color: var(--color-text-primary);
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		background: transparent;
+		border-color: transparent;
 	}
 
 	@container (min-width: 27rem) {
