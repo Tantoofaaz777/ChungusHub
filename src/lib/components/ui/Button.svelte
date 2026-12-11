@@ -24,11 +24,14 @@
 		disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-y-0
 	`;
 
+	// Primary, secondary and danger share one glass recipe (the hold-to-confirm Delete's):
+	// a faint tint of the variant's colour, a rim of it, the colour as the text. Only the
+	// tint differs. See the style block below.
 	const variants = {
-		primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px',
-		secondary: 'bg-bg-tertiary text-text-primary hover:bg-bg-elevated border border-border-subtle shadow-[var(--shadow-sm)] hover:border-border',
+		primary: 'btn-glass btn-glass-accent',
+		secondary: 'btn-glass btn-glass-neutral',
 		ghost: 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border border-transparent',
-		danger: 'bg-error text-on-error hover:opacity-90 shadow-[var(--shadow-sm)] hover:-translate-y-px'
+		danger: 'btn-glass btn-glass-danger'
 	};
 
 	const sizes = {
@@ -46,3 +49,18 @@
 >
 	{@render children()}
 </button>
+
+<style>
+	.btn-glass {
+		background: color-mix(in srgb, var(--tint) 9%, transparent);
+		border: 1px solid color-mix(in srgb, var(--tint) 38%, transparent);
+		color: var(--tint);
+	}
+	.btn-glass:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--tint) 14%, transparent);
+		border-color: color-mix(in srgb, var(--tint) 60%, transparent);
+	}
+	.btn-glass-accent { --tint: var(--color-accent); }
+	.btn-glass-danger { --tint: var(--color-error); }
+	.btn-glass-neutral { --tint: var(--color-text-primary); }
+</style>

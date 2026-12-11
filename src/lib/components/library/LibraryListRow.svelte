@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LibraryEntryMenu from './LibraryEntryMenu.svelte';
+	import { contextPress } from '#lib/actions/contextPress.ts';
 	import TagList from './TagList.svelte';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { localizedCreatorNotes } from '#lib/services/characterCard.ts';
@@ -57,6 +58,9 @@
 		else onSelect(entry.id);
 	}
 
+	// Right click, long press or the Menu key. Off while selecting: the row's job is the checkbox.
+	let menuAnchor = $state.raw<DOMRect | null>(null);
+
 	let resolvedImageUrl = $derived(imageService.thumbnailUrl(entry.identity.imageUrl));
 
 	let name = $derived(
@@ -81,7 +85,9 @@
 	onclick={handleRowClick}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && handleRowClick()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
+	aria-haspopup={selectionMode ? undefined : 'menu'}
+	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
 >
 	<div class="relative size-[48px] shrink-0 rounded-[var(--radius-md)] bg-bg-tertiary overflow-hidden" class:self-start={reservesNotes}>
 		{#if resolvedImageUrl}
@@ -130,30 +136,20 @@
 			<Icon name="heart" class="shrink-0 w-4 h-4 text-error fill-current" aria-label="Favorited" />
 		{/if}
 
-		<!-- Actions: revealed on hover (pointer devices), always shown on touch -->
-		<div class="shrink-0 flex items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity">
-			{#if onEdit}
-				<button
-					type="button"
-					onclick={(e) => { e.stopPropagation(); onEdit?.(entry.id); }}
-					class="icon-btn !w-8 !h-8 !rounded-[var(--radius-md)] text-text-muted hover:!bg-bg-tertiary hover:!text-text-primary"
-					aria-label="Edit"
-					title="Edit"
-				>
-					<Icon name="pencil" class="w-4 h-4" />
-				</button>
-			{/if}
-			<LibraryEntryMenu
-				isFavorite={entry.isFavorite}
-				onToggleFavorite={() => onToggleFavorite(entry.id)}
-				onDuplicate={() => onDuplicate(entry.id)}
-				onDelete={() => onDelete(entry.id)}
-				{deleteBlockedReason}
-				onExport={onExport ? () => onExport(entry.id) : undefined}
-				entryType={entry.type}
-				onConvert={onConvert ? () => onConvert(entry.id) : undefined}
-				triggerClass="icon-btn !w-8 !h-8 !rounded-[var(--radius-md)] text-text-muted hover:!bg-bg-tertiary hover:!text-text-primary"
-			/>
-		</div>
 	{/if}
 </div>
+
+<!-- Portaled to <body> by the menu itself. -->
+<LibraryEntryMenu
+	anchor={menuAnchor}
+	onClose={() => (menuAnchor = null)}
+	onEdit={onEdit ? () => onEdit(entry.id) : undefined}
+	isFavorite={entry.isFavorite}
+	onToggleFavorite={() => onToggleFavorite(entry.id)}
+	onDuplicate={() => onDuplicate(entry.id)}
+	onDelete={() => onDelete(entry.id)}
+	{deleteBlockedReason}
+	onExport={onExport ? () => onExport(entry.id) : undefined}
+	entryType={entry.type}
+	onConvert={onConvert ? () => onConvert(entry.id) : undefined}
+/>

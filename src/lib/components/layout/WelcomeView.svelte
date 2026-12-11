@@ -504,13 +504,14 @@
 	}
 
 	.action-primary {
-		background: var(--color-accent);
-		color: var(--color-on-accent);
-		box-shadow: 0 4px 18px color-mix(in srgb, var(--color-accent) 24%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
+		color: var(--color-accent);
 	}
 
 	.action-primary:hover {
-		filter: brightness(1.08);
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
 	}
 
 	.action:focus-visible {

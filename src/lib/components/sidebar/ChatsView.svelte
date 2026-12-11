@@ -695,20 +695,21 @@
 		gap: 0.4rem;
 		padding: 0.5rem 0.9rem;
 		flex-shrink: 0;
-		border: 0;
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
 		border-radius: var(--radius-lg);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		color: var(--color-accent);
 		font-family: var(--font-ui);
 		font-size: 0.8rem;
 		font-weight: 600;
 		white-space: nowrap;
 		cursor: pointer;
-		transition: background-color 140ms ease;
+		transition: background-color 140ms ease, border-color 140ms ease;
 	}
 
 	.chats-new-button:hover {
-		background: var(--color-accent-hover);
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
 	}
 
 	/* ===== Scope switch ===== */

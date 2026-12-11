@@ -5,6 +5,7 @@
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LibraryEntryMenu from '#lib/components/library/LibraryEntryMenu.svelte';
+	import { contextPress } from '#lib/actions/contextPress.ts';
 	import LorebookGlobalBadge from './LorebookGlobalBadge.svelte';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { portraitFocusAim } from '#lib/utils/portrait-focus.ts';
@@ -39,6 +40,9 @@
 		if (selectionMode) onToggleSelect?.(book.id);
 		else onOpen(book.id);
 	}
+
+	// Right click, long press or the Menu key. Off while selecting: the card's job is the checkbox.
+	let menuAnchor = $state.raw<DOMRect | null>(null);
 </script>
 
 <div
@@ -47,7 +51,9 @@
 	onclick={press}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && press()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group relative flex flex-col bg-bg-secondary border rounded-[var(--radius-lg)] overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[160ms] ease-out text-left w-full cursor-pointer {selected
+	aria-haspopup={selectionMode ? undefined : 'menu'}
+	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	class="group relative select-none [-webkit-touch-callout:none] flex flex-col bg-bg-secondary border rounded-[var(--radius-lg)] overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[160ms] ease-out text-left w-full cursor-pointer {selected
 		? '!border-accent ring-2 ring-accent ring-inset'
 		: 'border-border-subtle hover:border-accent'}"
 >
@@ -79,19 +85,6 @@
 		<!-- The fade keeps the name legible over the cover. -->
 		<div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/95 via-black/55 to-transparent pointer-events-none"></div>
 
-		{#if !selectionMode}
-			<div
-				class="absolute top-2 right-2 flex items-center [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity"
-			>
-				<LibraryEntryMenu
-					onDuplicate={() => onDuplicate(book.id)}
-					onExport={() => onExport(book.id)}
-					exportLabel="Export World Info"
-					onDelete={() => onDelete(book.id)}
-					triggerClass="icon-btn !w-7 !h-7 !rounded-[var(--radius-md)] !bg-black/55 !text-white/90 hover:!bg-bg-tertiary hover:!text-text-primary"
-				/>
-			</div>
-		{/if}
 		<div class="absolute inset-x-0 bottom-0 px-2.5 py-2.5 flex flex-col items-start gap-1">
 			<span
 				class="w-full min-w-0 font-ui text-[13px] truncate {book.name
@@ -107,6 +100,16 @@
 		</div>
 	</div>
 </div>
+
+<!-- Portaled to <body> by the menu itself, so the card's overflow and hover transform can't clip it. -->
+<LibraryEntryMenu
+	anchor={menuAnchor}
+	onClose={() => (menuAnchor = null)}
+	onDuplicate={() => onDuplicate(book.id)}
+	onExport={() => onExport(book.id)}
+	exportLabel="Export World Info"
+	onDelete={() => onDelete(book.id)}
+/>
 
 <style>
 	/* The open book's own cover plate, so a book with no picture wears the same empty frame

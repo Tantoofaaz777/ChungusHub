@@ -30,11 +30,21 @@
 		exportLabel?: string;
 		/** Extra classes for the trigger button (lets card/list style it differently). */
 		triggerClass?: string;
+		/** Adds an Edit item at the top. */
+		onEdit?: () => void;
+		/** Given (even as null), the menu is driven from outside and has no ⋮ trigger: it opens
+		 *  at this point while set, which is how a right click or a long press places it. Absent,
+		 *  the ⋮ trigger owns it as before. */
+		anchor?: DOMRect | null;
+		/** Controlled mode: the menu closed itself (outside press, Escape, an item, scroll). */
+		onClose?: () => void;
 	}
 
-	let { entryType, isFavorite = false, onToggleFavorite, onDuplicate, onConvert, onDelete, deleteBlockedReason, onExport, exportLabel = 'Export…', triggerClass = '' }: Props = $props();
+	let { entryType, isFavorite = false, onToggleFavorite, onDuplicate, onConvert, onDelete, deleteBlockedReason, onExport, exportLabel = 'Export…', triggerClass = '', onEdit, anchor, onClose }: Props = $props();
 
-	let open = $state(false);
+	let ownOpen = $state(false);
+	let controlled = $derived(anchor !== undefined);
+	let open = $derived(controlled ? anchor != null : ownOpen);
 	let triggerRef = $state<HTMLButtonElement | null>(null);
 	let menuRef = $state<HTMLDivElement | null>(null);
 	let menuStyle = $state('');
@@ -54,15 +64,24 @@
 	function openMenu(e: Event) {
 		e.stopPropagation();
 		if (open) close();
-		else open = true;
+		else ownOpen = true;
 	}
 
 	// Position after render so the real menu height is known: open downward,
 	// flip above the trigger when the viewport bottom would cut it off.
 	$effect(() => {
-		if (!open || !menuRef || !triggerRef) return;
-		const rect = triggerRef.getBoundingClientRect();
+		if (!open || !menuRef) return;
 		const menuHeight = menuRef.offsetHeight;
+		if (controlled) {
+			// Opens at the press point, kept fully on screen.
+			if (!anchor) return;
+			const left = Math.max(8, Math.min(anchor.left, window.innerWidth - menuRef.offsetWidth - 8));
+			const top = Math.max(8, Math.min(anchor.top, window.innerHeight - menuHeight - 8));
+			menuStyle = `top: ${top}px; left: ${left}px;`;
+			return;
+		}
+		if (!triggerRef) return;
+		const rect = triggerRef.getBoundingClientRect();
 		const below = rect.bottom + 4;
 		const top =
 			below + menuHeight > window.innerHeight - 8
@@ -73,8 +92,9 @@
 	});
 
 	function close() {
-		open = false;
+		ownOpen = false;
 		menuStyle = '';
+		onClose?.();
 	}
 
 	function run(action: () => void, e: Event) {
@@ -120,21 +140,23 @@
 			window.removeEventListener('keydown', onKeydown);
 		};
 	});
-	$effect(() => { if (!panelActive()) open = false; });
+	$effect(() => { if (!panelActive() && open) close(); });
 </script>
 
-<button
-	bind:this={triggerRef}
-	type="button"
-	onclick={openMenu}
-	class={triggerClass}
-	aria-label="More actions"
-	aria-haspopup="menu"
-	aria-expanded={open}
-	title="More actions"
->
-	<Icon name="dotsVertical" class="w-3.5 h-3.5" />
-</button>
+{#if !controlled}
+	<button
+		bind:this={triggerRef}
+		type="button"
+		onclick={openMenu}
+		class={triggerClass}
+		aria-label="More actions"
+		aria-haspopup="menu"
+		aria-expanded={open}
+		title="More actions"
+	>
+		<Icon name="dotsVertical" class="w-3.5 h-3.5" />
+	</button>
+{/if}
 
 {#if open}
 	<div
@@ -144,6 +166,17 @@
 		class="surface-float fixed z-[100] min-w-[150px] py-1 rounded-[var(--radius-lg)]"
 		style="{menuStyle || 'visibility: hidden;'} box-shadow: var(--shadow-md);"
 	>
+		{#if onEdit}
+			<button
+				type="button"
+				role="menuitem"
+				onclick={(e) => run(onEdit, e)}
+				class="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs font-ui text-text-secondary hover:bg-bg-tertiary hover:text-text-primary transition-colors"
+			>
+				<Icon name="pencil" class="w-3.5 h-3.5" />
+				Edit
+			</button>
+		{/if}
 		{#if onToggleFavorite}
 			<button
 				type="button"

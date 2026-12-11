@@ -858,19 +858,20 @@
 		flex-shrink: 0;
 		padding: 0.34rem 0.9rem;
 		border-radius: var(--radius-full);
-		border: 0;
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		color: var(--color-accent);
 		font-family: var(--font-ui);
 		font-size: 0.74rem;
 		font-weight: 650;
 		cursor: pointer;
-		transition: background-color 120ms ease, transform 80ms ease;
+		transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
 	}
 
 	.allow-btn:hover:not(:disabled),
 	.primary-btn:hover:not(:disabled) {
-		background: var(--color-accent-hover);
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
 	}
 
 	.allow-btn:active:not(:disabled),

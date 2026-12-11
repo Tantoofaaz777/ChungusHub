@@ -372,17 +372,21 @@
 		height: 2.15rem;
 		padding: 0 0.85rem;
 		border-radius: var(--radius-md);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		color: var(--color-accent);
 		font-family: var(--font-ui);
 		font-size: 0.78rem;
 		font-weight: 600;
 		white-space: nowrap;
 		cursor: pointer;
-		transition: filter 140ms ease, transform 140ms ease;
+		transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
 	}
 
-	.pm-save:hover:not(:disabled) { filter: brightness(1.08); }
+	.pm-save:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+	}
 	.pm-save:active:not(:disabled) { transform: scale(0.97); }
 
 	.pm-menu-btn {

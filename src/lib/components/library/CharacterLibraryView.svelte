@@ -3,9 +3,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { db } from '#lib/services/database.ts';
-	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
-	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { importSillyTavernCard } from '#lib/services/sillyTavernImport.ts';
 	import { createBookIndex } from '#lib/lorebook/identity.ts';
@@ -25,6 +23,7 @@
 	import LibraryPager from './LibraryPager.svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import ConvertEntryDialog from './ConvertEntryDialog.svelte';
+	import CharacterDetailDialog from './CharacterDetailDialog.svelte';
 	import {
 		CHARACTER_SORT_OPTIONS,
 		MAX_GRID_COLUMNS,
@@ -323,32 +322,43 @@
 		processedEntries.slice((safePage - 1) * perPage, safePage * perPage)
 	);
 
-	// Primary click opens the character's chat. When the library can't dock
-	// beside the chat (narrow window / phone), it renders as an overlay covering
-	// the chat it just opened. Close it so the chat is actually visible.
-	// During the New chat flow the pick advances the flow instead (on to the
-	// persona step); no chat opens or is created yet.
-	async function handleSelectEntry(id: string) {
+	// Primary click opens the character's read-only details; chat, edit and delete are
+	// buttons there. During the New chat flow the pick advances the flow instead (on to
+	// the persona step); no details open and no chat is created yet.
+	let detailId = $state<string | null>(null);
+	let detailEntry = $derived(
+		detailId ? (characterLibraryStore.entries.find((e) => e.id === detailId) ?? null) : null
+	);
+
+	function handleSelectEntry(id: string) {
 		if (uiStore.newChatStep) {
 			uiStore.advanceNewChat(id);
 			return;
 		}
-		// Picking a character while an entry editor is open exits the editor first, then
-		// opens the chat like a normal browse pick. Honour the nav guard so an unsaved
-		// brand-new entry isn't silently abandoned.
+		// Picking a character while an entry editor is open exits the editor first. Honour
+		// the nav guard so an unsaved brand-new entry isn't silently abandoned.
 		if (uiStore.libraryEditorId) {
 			if (uiStore.guardBlocksNav()) return;
 			uiStore.libraryEditorId = null;
 		}
-		const latest = chatCastStore.latestChatForCharacter(id, chatStore.chats);
-		if (latest) {
-			await chatStore.selectChat(latest);
-		} else {
-			uiStore.startNewChat(undefined, id);
-			return;
-		}
-		uiStore.closeOverlay();
-		if (!viewport.canDockSettings && !chatStore.personaSelectionChatId) uiStore.closeLibrary();
+		detailId = id;
+	}
+
+	// Always a fresh chat: the picker for the persona opens with this character locked in,
+	// exactly what the New chat button does once a character is chosen.
+	function newChatFromDetail(id: string) {
+		detailId = null;
+		uiStore.startNewChat(undefined, id);
+	}
+
+	function editFromDetail(id: string) {
+		detailId = null;
+		handleEditEntry(id);
+	}
+
+	function deleteFromDetail(id: string) {
+		detailId = null;
+		void handleDelete(id);
 	}
 
 	// Open the editor, wired to the per-card edit button. The editor renders centered
@@ -1258,6 +1268,16 @@
 	onConfirm={confirmDelete}
 	onCancel={() => deleteTargetId = null}
 />
+
+{#if detailEntry}
+	<CharacterDetailDialog
+		entry={detailEntry}
+		onClose={() => (detailId = null)}
+		onNewChat={newChatFromDetail}
+		onEdit={editFromDetail}
+		onDelete={deleteFromDetail}
+	/>
+{/if}
 
 {#if exportTargets && exportTargets.length > 0}
 	<ExportDialog open targets={exportTargets} onClose={() => (exportIds = null)} />

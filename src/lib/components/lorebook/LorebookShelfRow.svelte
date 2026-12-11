@@ -10,6 +10,7 @@
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LibraryEntryMenu from '#lib/components/library/LibraryEntryMenu.svelte';
+	import { contextPress } from '#lib/actions/contextPress.ts';
 	import LorebookGlobalBadge from './LorebookGlobalBadge.svelte';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { portraitFocusStyle } from '#lib/utils/portrait-focus.ts';
@@ -52,6 +53,9 @@
 		if (selectionMode) onToggleSelect?.(book.id);
 		else onOpen(book.id);
 	}
+
+	// Right click, long press or the Menu key. Off while selecting: the row's job is the checkbox.
+	let menuAnchor = $state.raw<DOMRect | null>(null);
 </script>
 
 <div
@@ -60,7 +64,9 @@
 	onclick={press}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && press()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group flex items-center gap-3 {showCover ? 'px-2' : 'px-4'} py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected
+	aria-haspopup={selectionMode ? undefined : 'menu'}
+	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 {showCover ? 'px-2' : 'px-4'} py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected
 		? 'bg-accent/10 hover:bg-accent/15'
 		: 'hover:bg-bg-tertiary/55'}"
 >
@@ -133,18 +139,14 @@
 		</p>
 	</div>
 
-	{#if !selectionMode}
-		<!-- Actions: revealed on hover (pointer devices), always shown on touch -->
-		<div
-			class="shrink-0 flex items-center [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity"
-		>
-			<LibraryEntryMenu
-				onDuplicate={() => onDuplicate(book.id)}
-				onExport={() => onExport(book.id)}
-				exportLabel="Export World Info"
-				onDelete={() => onDelete(book.id)}
-				triggerClass="icon-btn !w-8 !h-8 !rounded-[var(--radius-md)] text-text-muted hover:!bg-bg-tertiary hover:!text-text-primary"
-			/>
-		</div>
-	{/if}
 </div>
+
+<!-- Portaled to <body> by the menu itself. -->
+<LibraryEntryMenu
+	anchor={menuAnchor}
+	onClose={() => (menuAnchor = null)}
+	onDuplicate={() => onDuplicate(book.id)}
+	onExport={() => onExport(book.id)}
+	exportLabel="Export World Info"
+	onDelete={() => onDelete(book.id)}
+/>

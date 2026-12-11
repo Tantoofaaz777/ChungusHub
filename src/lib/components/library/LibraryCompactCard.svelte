@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LibraryEntryMenu from './LibraryEntryMenu.svelte';
+	import { contextPress } from '#lib/actions/contextPress.ts';
 	import TagList from './TagList.svelte';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { portraitFocusAim } from '#lib/utils/portrait-focus.ts';
@@ -53,6 +54,9 @@
 		if (selectionMode) onToggleSelect?.(entry.id);
 		else onSelect(entry.id);
 	}
+
+	// Right click, long press or the Menu key. Off while selecting: the card's job is the checkbox.
+	let menuAnchor = $state.raw<DOMRect | null>(null);
 </script>
 
 <div
@@ -61,7 +65,9 @@
 	onclick={handleCardClick}
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && handleCardClick()}
 	aria-pressed={selectionMode ? selected : undefined}
-	class="group relative flex flex-col bg-bg-secondary border rounded-[var(--radius-lg)] overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[160ms] ease-out text-left w-full cursor-pointer {selected ? '!border-accent ring-2 ring-accent ring-inset' : 'border-border-subtle hover:border-accent'}"
+	aria-haspopup={selectionMode ? undefined : 'menu'}
+	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	class="group relative select-none [-webkit-touch-callout:none] flex flex-col bg-bg-secondary border rounded-[var(--radius-lg)] overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[160ms] ease-out text-left w-full cursor-pointer {selected ? '!border-accent ring-2 ring-accent ring-inset' : 'border-border-subtle hover:border-accent'}"
 >
 	<!-- Image Section -->
 	<div class="relative w-full aspect-[3/4] bg-bg-tertiary overflow-hidden">
@@ -98,32 +104,6 @@
 					<Icon name="heart" class="w-3.5 h-3.5 fill-current" />
 				</div>
 			{/if}
-
-			<!-- Actions appear on hover and stay visible on touch. -->
-			<div class="absolute top-2 right-2 flex items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-within:opacity-100 transition-opacity">
-				{#if onEdit}
-					<button
-						type="button"
-						onclick={(e) => { e.stopPropagation(); onEdit?.(entry.id); }}
-						class="icon-btn !w-7 !h-7 !rounded-[var(--radius-md)] !bg-black/55 !text-white/90 hover:!bg-bg-tertiary hover:!text-text-primary"
-						aria-label="Edit"
-						title="Edit"
-					>
-						<Icon name="pencil" class="w-3.5 h-3.5" />
-					</button>
-				{/if}
-				<LibraryEntryMenu
-					isFavorite={entry.isFavorite}
-					onToggleFavorite={() => onToggleFavorite(entry.id)}
-					onDuplicate={() => onDuplicate(entry.id)}
-					onDelete={() => onDelete(entry.id)}
-					{deleteBlockedReason}
-					onExport={onExport ? () => onExport(entry.id) : undefined}
-					entryType={entry.type}
-					onConvert={onConvert ? () => onConvert(entry.id) : undefined}
-					triggerClass="icon-btn !w-7 !h-7 !rounded-[var(--radius-md)] !bg-black/55 !text-white/90 hover:!bg-bg-tertiary hover:!text-text-primary"
-				/>
-			</div>
 		{/if}
 
 		<!-- Compact identity over the portrait, sized for the dense grid. -->
@@ -135,3 +115,18 @@
 		</div>
 	</div>
 </div>
+
+<!-- Portaled to <body> by the menu itself, so the card's overflow and hover transform can't clip it. -->
+<LibraryEntryMenu
+	anchor={menuAnchor}
+	onClose={() => (menuAnchor = null)}
+	onEdit={onEdit ? () => onEdit(entry.id) : undefined}
+	isFavorite={entry.isFavorite}
+	onToggleFavorite={() => onToggleFavorite(entry.id)}
+	onDuplicate={() => onDuplicate(entry.id)}
+	onDelete={() => onDelete(entry.id)}
+	{deleteBlockedReason}
+	onExport={onExport ? () => onExport(entry.id) : undefined}
+	entryType={entry.type}
+	onConvert={onConvert ? () => onConvert(entry.id) : undefined}
+/>

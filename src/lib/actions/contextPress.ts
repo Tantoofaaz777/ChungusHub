@@ -1,7 +1,7 @@
 type OpenMenu = (anchor: DOMRect) => void;
 
-/** Context-menu gestures for a button whose ordinary click has its own action. */
-export function contextPress(node: HTMLButtonElement, initial: OpenMenu | null) {
+/** Context-menu gestures for a button or card whose ordinary click has its own action. */
+export function contextPress(node: HTMLElement, initial: OpenMenu | null) {
 	let openMenu = initial;
 	let held: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
 	let suppressClick = false;

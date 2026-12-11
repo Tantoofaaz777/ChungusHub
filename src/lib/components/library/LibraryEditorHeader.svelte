@@ -403,14 +403,15 @@
 	}
 
 	.edh-btn.is-primary {
-		border-color: transparent;
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+		border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		color: var(--color-accent);
 	}
 
 	.edh-btn.is-primary:hover:not(:disabled) {
-		background: var(--color-accent-hover);
-		color: var(--color-on-accent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		color: var(--color-accent);
 	}
 
 	.edh-btn:disabled {

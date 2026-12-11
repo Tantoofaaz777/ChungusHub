@@ -1086,11 +1086,13 @@
 							transformOpen ||
 							(commandOpen ? !commandReady : replyTo ? messageStore.busy : !hasMessageToSend && !canSendSteering)}
 							class="flex items-center justify-center w-9 h-9 rounded-full
-						       bg-accent text-on-accent
-						       hover:bg-accent-hover
+						       border text-accent
+						       bg-[color-mix(in_srgb,var(--color-accent)_9%,transparent)]
+						       border-[color-mix(in_srgb,var(--color-accent)_38%,transparent)]
+						       hover:bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)]
+						       hover:border-[color-mix(in_srgb,var(--color-accent)_60%,transparent)]
 						       disabled:opacity-30 disabled:cursor-not-allowed
 						       transition-all duration-150"
-						style="box-shadow: var(--shadow-sm);"
 							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
 							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
 						>
