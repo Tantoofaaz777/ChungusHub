@@ -36,8 +36,14 @@
 {:else}
 	<div class="lazy-panel-status" role={failed ? undefined : 'status'}>
 		{#if failed}
-			<Alert message={`Couldn’t load ${label}. Check your connection and try again.`} />
-			<Button variant="secondary" size="sm" onclick={() => { attempt++; }}>Try again</Button>
+			<!-- A tab left open across an update asks for chunks the new build no longer
+			     has, and asking again can never succeed: only a reload fetches the new
+			     ones. So the reload is offered beside the retry rather than after it. -->
+			<Alert message={`Couldn’t load ${label}. Check your connection and try again, or reload if the app was updated since this page opened.`} />
+			<div class="lazy-panel-actions">
+				<Button variant="secondary" size="sm" onclick={() => { attempt++; }}>Try again</Button>
+				<Button variant="secondary" size="sm" onclick={() => window.location.reload()}>Reload</Button>
+			</div>
 		{:else}
 			<p>Loading {label}…</p>
 			<GenerationDots label={`Loading ${label}`} />
@@ -52,4 +58,5 @@
 		font-family: var(--font-ui); font-size: 0.85rem; color: var(--color-text-muted);
 	}
 	.lazy-panel-status p { margin: 0; }
+	.lazy-panel-actions { display: flex; gap: 0.5rem; }
 </style>

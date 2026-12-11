@@ -11,6 +11,7 @@ import {
 	openSync,
 	readFileSync,
 	readdirSync,
+	renameSync,
 	rmSync,
 	statSync,
 	writeFileSync
@@ -404,6 +405,8 @@ export function retirePresetIdentity(): void {
 	for (const dir of [PRESETS_DIR, TEMP_PRESETS_DIR]) {
 		if (!existsSync(dir)) continue;
 		for (const name of readdirSync(dir)) {
+			// A temp file left by a write that never reached its rename.
+			if (name.endsWith('.tmp')) { rmSync(join(dir, name), { force: true }); continue; }
 			if (!name.endsWith('.json')) continue;
 			const path = join(dir, name);
 			let data: unknown;
@@ -419,12 +422,43 @@ export function retirePresetIdentity(): void {
 // them rewrote files under a different id, spawning duplicates.
 const PRESET_ID_RE = /[^a-z0-9_-]/gi;
 
+/** Write beside the target and rename over it. A crash or a power cut partway through a plain
+ *  write leaves half a JSON document, and one half document used to fail the whole preset
+ *  list; the rename is atomic, so a reader sees the old file or the new one and never a mix. */
+function writeFileAtomic(path: string, text: string): void {
+	const temp = `${path}.${randomUUID()}.tmp`;
+	try {
+		writeFileSync(temp, text);
+		renameSync(temp, path);
+	} catch (error) {
+		rmSync(temp, { force: true });
+		throw error;
+	}
+}
+
+/** Files already reported, so a list that is polled does not repeat the same line. */
+const reportedUnreadable = new Set<string>();
+
 function readPresetDir(dir: string): unknown[] {
 	mkdirSync(dir, { recursive: true });
 	const out: unknown[] = [];
 	for (const name of readdirSync(dir)) {
 		if (!name.endsWith('.json')) continue;
-		const data = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+		const path = join(dir, name);
+		let data: Record<string, unknown>;
+		try {
+			const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not a JSON object');
+			data = parsed as Record<string, unknown>;
+		} catch (error) {
+			// One damaged file must not take every other preset with it. It is left on disk
+			// untouched, so it can still be repaired or recovered by hand.
+			if (!reportedUnreadable.has(path)) {
+				reportedUnreadable.add(path);
+				console.warn(`[presets] skipping ${path}: ${error instanceof Error ? error.message : String(error)}`);
+			}
+			continue;
+		}
 		out.push({ id: name.replace(/\.json$/, ''), ...presetFileShape(data) });
 	}
 	return out;
@@ -434,7 +468,7 @@ function writePresetFile(dir: string, id: string, data: PresetFileData): void {
 	const safeId = id.replace(PRESET_ID_RE, '');
 	if (!safeId) throw new Error('Invalid preset id');
 	mkdirSync(dir, { recursive: true });
-	writeFileSync(
+	writeFileAtomic(
 		join(dir, `${safeId}.json`),
 		JSON.stringify(presetFileShape(data as unknown as Record<string, unknown>), null, 2)
 	);

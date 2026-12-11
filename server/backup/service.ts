@@ -28,7 +28,7 @@ import { JOB_ENV, type JobMessage, type JobSpec } from './job';
 import { listSnapshots } from './manifest';
 import { prunable } from './retention';
 import { snapshotPath } from './paths';
-import { beginRestore, readJournal } from './restore';
+import { beginRestore, readJournal, verifySnapshotFiles } from './restore';
 import { importPortableBackup, preparePortableExport } from './portable';
 import { scheduleDecision } from './schedule';
 
@@ -287,6 +287,10 @@ class BackupService {
 	async restore(id: string, hooks: { quiesce: () => void }): Promise<void> {
 		const target = listSnapshots().snapshots.find((s) => s.id === id);
 		if (!target) throw new Error(`No readable snapshot named "${id}".`);
+		// Refuse a snapshot the next launch could not apply BEFORE anything is paused or backed
+		// up. The same check runs again at the swap; this is what keeps a refusal from turning
+		// into a boot that stops on the journal.
+		await verifySnapshotFiles(id);
 
 		return this.withLock(
 			{

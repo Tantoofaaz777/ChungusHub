@@ -323,6 +323,30 @@ describe('portable backups', () => {
 		expect(existsSync(join(backupDir, imported.id, '.building'))).toBe(false);
 	});
 
+	test('a download cancelled before its first chunk still removes the prepared archive', async () => {
+		const source = await snapshotMod.createSnapshot({ kind: 'manual' });
+		const prepared = await portableMod.preparePortableExport(source.id);
+		const temp = readdirSync(backupDir).find((name) => /^\.portable-export-.*\.zip$/.test(name))!;
+		expect(existsSync(join(backupDir, temp))).toBe(true);
+		const download = portableMod.takePreparedExport(prepared.token)!;
+		await download.body.cancel();
+		for (let i = 0; i < 50 && existsSync(join(backupDir, temp)); i++) await new Promise((r) => setTimeout(r, 20));
+		expect(existsSync(join(backupDir, temp))).toBe(false);
+		rmSync(join(backupDir, source.id), { recursive: true, force: true });
+	});
+
+	test('a download that is read to the end removes the prepared archive too', async () => {
+		const source = await snapshotMod.createSnapshot({ kind: 'manual' });
+		const prepared = await portableMod.preparePortableExport(source.id);
+		const temp = readdirSync(backupDir).find((name) => /^\.portable-export-.*\.zip$/.test(name))!;
+		const download = portableMod.takePreparedExport(prepared.token)!;
+		const bytes = await new Response(download.body).arrayBuffer();
+		expect(bytes.byteLength).toBe(download.size);
+		for (let i = 0; i < 50 && existsSync(join(backupDir, temp)); i++) await new Promise((r) => setTimeout(r, 20));
+		expect(existsSync(join(backupDir, temp))).toBe(false);
+		rmSync(join(backupDir, source.id), { recursive: true, force: true });
+	});
+
 	test('rejects a file that is not a ZIP and leaves no staged snapshot behind', async () => {
 		const before = new Set(readdirSync(backupDir));
 		await expect(

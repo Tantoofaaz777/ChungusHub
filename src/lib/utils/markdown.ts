@@ -35,6 +35,16 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 
 	const color = node.getAttribute('color');
 	if (color !== null && !isDecorationColor(color)) node.removeAttribute('color');
+
+	// A link in a reply leaves the app, so it opens beside it: followed in this tab it would
+	// replace the page the reader is in the middle of (an installed PWA has no way back), and
+	// `noopener` keeps the page it opens from holding a handle on this one. Set here, after
+	// DOMPurify's own attribute pass, which would otherwise discard `target` and `rel` for not
+	// being URLs; whatever the model wrote for either is overwritten rather than trusted.
+	if (node.tagName === 'A' && node.hasAttribute('href')) {
+		node.setAttribute('target', '_blank');
+		node.setAttribute('rel', 'noopener noreferrer');
+	}
 });
 
 /**

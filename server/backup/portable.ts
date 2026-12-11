@@ -189,19 +189,31 @@ export function takePreparedExport(token: string): DownloadFile | null {
 	if (!existsSync(chosen.path)) return null;
 	const size = statSync(chosen.path).size;
 	const source = createReadStream(chosen.path);
-	async function* chunks(): AsyncGenerator<Uint8Array> {
-		try {
-			for await (const chunk of source) yield chunk as Buffer;
-		} finally {
+	// The file goes once the descriptor has closed: Windows refuses to delete an open file, and
+	// `close` is the one event that fires after normal end, error and destroy alike.
+	source.once('close', () => rmSync(chosen.path, { force: true }));
+	// A hand-built stream rather than `Readable.from(generator)`, because the generator's
+	// `finally` is the only cleanup that wrapper has and it never runs for a generator that
+	// was not started: a client that hangs up before the first chunk was pulled left the whole
+	// archive on disk, with its expiry timer already cleared, until the next boot's sweep.
+	// `cancel` is called in every way a reader can walk away.
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			source.on('data', (chunk) => {
+				controller.enqueue(new Uint8Array(chunk as Buffer));
+				if ((controller.desiredSize ?? 0) <= 0) source.pause();
+			});
+			source.on('end', () => controller.close());
+			source.on('error', (error) => controller.error(error));
+		},
+		pull() {
+			source.resume();
+		},
+		cancel() {
 			source.destroy();
-			rmSync(chosen.path, { force: true });
 		}
-	}
-	return {
-		filename: chosen.filename,
-		size,
-		body: Readable.toWeb(Readable.from(chunks())) as ReadableStream<Uint8Array>
-	};
+	});
+	return { filename: chosen.filename, size, body };
 }
 
 /** Remove archives a process died while preparing or receiving. */

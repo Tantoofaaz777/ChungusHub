@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createSnapshot } from './snapshot';
-import { beginRestore, cancelPendingRestore, readJournal, resumeInterruptedRestore } from './restore';
+import { beginRestore, cancelPendingRestore, readJournal, resumeInterruptedRestore, verifySnapshotFiles } from './restore';
 import { patchManifest } from './manifest';
 import { journalPath } from './paths';
 import { BASELINE_SCHEMA_VERSION } from '../db';
@@ -230,4 +230,35 @@ describe('restore swap', () => {
 			expect(readJournal()?.snapshotId).toBe(snapshot.id);
 		});
 	}
+
+	// What the claim calls before it pauses anything or writes the journal: a snapshot the swap
+	// would refuse at boot has to be refused here, while the app is still running.
+	describe('claim-time verification', () => {
+		async function seeded() {
+			seedDatabase(['saved']); writeImage('keep.png', 'KEEP');
+			mkdirSync(join(dataDir, 'presets'), { recursive: true });
+			writeFileSync(join(dataDir, 'presets', 'preset.json'), '{}');
+			return createSnapshot({ kind: 'manual' });
+		}
+
+		test('accepts a whole snapshot', async () => {
+			const snapshot = await seeded();
+			const { files } = await verifySnapshotFiles(snapshot.id);
+			expect(files).toContain('presets/preset.json');
+			expect(files).toContain('chungushub.db');
+		});
+
+		test('refuses a truncated preset without writing a journal', async () => {
+			const snapshot = await seeded();
+			writeFileSync(join(backupDir, snapshot.id, 'data', 'presets', 'preset.json'), '{');
+			await expect(verifySnapshotFiles(snapshot.id)).rejects.toThrow(/unreadable preset/i);
+			expect(existsSync(journalPath())).toBe(false);
+		});
+
+		test('refuses a snapshot with a file missing', async () => {
+			const snapshot = await seeded();
+			rmSync(join(backupDir, snapshot.id, 'data', 'images', 'characters', 'keep.png'));
+			await expect(verifySnapshotFiles(snapshot.id)).rejects.toThrow(/missing/i);
+		});
+	});
 });

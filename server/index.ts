@@ -40,7 +40,7 @@ import { ConversationRecoveryError } from './conversation-storage';
 import { runBootSweeps } from './boot-sweeps';
 import { backupService } from './backup/service';
 import { JOB_ENV, runJobChild } from './backup/job';
-import { assertBackupDirUsable } from './backup/paths';
+import { assertBackupDirUsable, journalPath } from './backup/paths';
 import { patchManifest, readManifest } from './backup/manifest';
 import { cancelPendingRestore, readJournal, resumeInterruptedRestore } from './backup/restore';
 import { ensureBackupStoreMarkers, sweepAbandonedSnapshots } from './backup/snapshot';
@@ -1523,7 +1523,22 @@ security.initializeSecurity();
 // A marker means a restore was claimed, or was cut short part-way through. Either way the
 // swap runs HERE and only here: nothing has opened a database yet, which is the one moment
 // this process is able to replace its own database file at all (backup/restore.ts).
-const restoredFrom = await resumeInterruptedRestore();
+let restoredFrom: string | null;
+try {
+	restoredFrom = await resumeInterruptedRestore();
+} catch (error) {
+	// Nothing live is removed before the snapshot has been checked, so a refusal here leaves the
+	// data as it was. Said plainly, with the way out: the journal is what makes every launch
+	// try the same restore again.
+	fatal([
+		'ChungusHub could not apply the restore it was asked to, so it has not started.',
+		error instanceof Error ? error.message : String(error),
+		'',
+		'Nothing was removed before the snapshot was checked. To start without restoring,',
+		'delete the restore marker and launch again:',
+		`  ${journalPath()}`
+	]);
+}
 // Read once, after the restore has decided which database this is, and used twice below.
 const schemaOnDisk = schemaVersionOnDisk();
 /**

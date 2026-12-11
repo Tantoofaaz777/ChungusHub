@@ -154,30 +154,7 @@ async function walk(root: string, base = root): Promise<string[]> {
  */
 export async function swapEntries(snapshotId: string): Promise<void> {
 	const dataDir = resolve(resolveDataDir());
-	const sourceRoot = validateRestoreSource(snapshotId);
-
-	const files: string[] = [];
-	for (const entry of SNAPSHOT_ENTRIES) {
-		const src = join(sourceRoot, entry.name);
-		if (!existsSync(src)) continue;
-		if (entry.kind === 'dir') {
-			for (const rel of await walk(src)) files.push(`${entry.name}/${rel}`);
-		} else {
-			files.push(entry.name);
-		}
-	}
-	const manifest = readManifest(snapshotId)!;
-	if (manifest.fileCount > 0 && files.length !== manifest.fileCount) {
-		throw new Error('Files are missing from this snapshot or its inventory has changed.');
-	}
-	// Presets are loaded independently of SQLite. A readable database cannot make a
-	// truncated preset usable, so check those files before removing any live entry too.
-	for (const rel of files) {
-		if (rel.startsWith('presets/') && rel.endsWith('.json')) {
-			try { JSON.parse(await readFile(join(sourceRoot, rel), 'utf8')); }
-			catch { throw new Error(`The snapshot contains an unreadable preset: ${rel}.`); }
-		}
-	}
+	const { sourceRoot, files } = await verifySnapshotFiles(snapshotId);
 
 	// Remove first, all of it, so nothing from the present survives inside a folder the
 	// snapshot also has: a character deleted before the snapshot must not come back to life
@@ -203,6 +180,44 @@ export async function swapEntries(snapshotId: string): Promise<void> {
 		// restore would silently edit the snapshot it restored from.
 		await copyFile(join(sourceRoot, rel), dest);
 	});
+}
+
+/**
+ * Everything a restore can learn about a snapshot WITHOUT touching the live data: the files
+ * it would copy, whether they are all there, and whether the documents among them parse.
+ *
+ * It runs twice on purpose. At claim time (`service.restore`) so a snapshot that cannot be
+ * restored is refused while the app is still running and nothing has been paused or backed
+ * up, and again at the swap, immediately before any live entry is removed. Without the first
+ * call the claim succeeded, the relaunch hit this check at boot, and every launch after it
+ * stopped on the same journal until somebody deleted it by hand.
+ */
+export async function verifySnapshotFiles(snapshotId: string): Promise<{ sourceRoot: string; files: string[] }> {
+	const sourceRoot = validateRestoreSource(snapshotId);
+
+	const files: string[] = [];
+	for (const entry of SNAPSHOT_ENTRIES) {
+		const src = join(sourceRoot, entry.name);
+		if (!existsSync(src)) continue;
+		if (entry.kind === 'dir') {
+			for (const rel of await walk(src)) files.push(`${entry.name}/${rel}`);
+		} else {
+			files.push(entry.name);
+		}
+	}
+	const manifest = readManifest(snapshotId)!;
+	if (manifest.fileCount > 0 && files.length !== manifest.fileCount) {
+		throw new Error('Files are missing from this snapshot or its inventory has changed.');
+	}
+	// Presets are loaded independently of SQLite. A readable database cannot make a
+	// truncated preset usable, so check those files before removing any live entry too.
+	for (const rel of files) {
+		if (rel.startsWith('presets/') && rel.endsWith('.json')) {
+			try { JSON.parse(await readFile(join(sourceRoot, rel), 'utf8')); }
+			catch { throw new Error(`The snapshot contains an unreadable preset: ${rel}.`); }
+		}
+	}
+	return { sourceRoot, files };
 }
 
 /**
