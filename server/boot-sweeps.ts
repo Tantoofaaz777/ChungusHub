@@ -9,6 +9,8 @@ import { serverDb } from './db';
 import * as promptLog from './promptLog';
 import { retirePresetIdentity } from './files';
 import { ensureDefaultCharacters } from './default-characters';
+import { DATA_DIR } from './config';
+import { sweepAbandonedFontImports } from './fonts';
 
 export function runBootSweeps(): void {
 	// Same reasoning for the debug log: a captured request whose result never arrived stays
@@ -21,6 +23,9 @@ export function runBootSweeps(): void {
 	// Reap chat-image uploads that never got a referencing row (abandoned composers):
 	// nothing else can ever reach them. Age-guarded inside.
 	serverDb.sweepAbandonedChatImages();
+	// A font import cut short by a killed process leaves its staging folder behind.
+	const abandonedFonts = sweepAbandonedFontImports(DATA_DIR);
+	if (abandonedFonts > 0) console.log(`[fonts] cleared ${abandonedFonts} unfinished font import(s).`);
 	// The preset identity block (and its covers) was retired; a restored snapshot can
 	// bring either back.
 	retirePresetIdentity();

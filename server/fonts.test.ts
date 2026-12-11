@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FontLibrary, fontFaces, fontMetadata, fontName } from './fonts';
+import { FontLibrary, fontFaces, fontMetadata, fontName, sweepAbandonedFontImports } from './fonts';
 import { customFontStack } from '../shared/fonts';
 
 const roots: string[] = [];
@@ -109,5 +109,20 @@ describe('Google Fonts import', () => {
 			? new Response('not a font') : base.mock(input, init)) as typeof fetch);
 		await expect(invalid.import('Example Family')).rejects.toThrow('invalid font');
 		expect(readdirSync(base.root)).toEqual([]);
+	});
+
+	test('boot clears the staging folder of an import a killed process left, and nothing else', () => {
+		const root = mkdtempSync(join(tmpdir(), 'chungus-font-sweep-')); roots.push(root);
+		const staging = '.font-import-google-' + 'a'.repeat(24);
+		mkdirSync(join(root, staging), { recursive: true });
+		writeFileSync(join(root, staging, 'half.woff2'), 'partial');
+		mkdirSync(join(root, 'custom-fonts', 'google-' + 'b'.repeat(24)), { recursive: true });
+		mkdirSync(join(root, '.font-import-notes'), { recursive: true });
+		writeFileSync(join(root, 'chungushub.db'), 'keep');
+
+		expect(sweepAbandonedFontImports(root)).toBe(1);
+		expect(readdirSync(root).sort()).toEqual(['.font-import-notes', 'chungushub.db', 'custom-fonts']);
+		expect(readdirSync(join(root, 'custom-fonts'))).toHaveLength(1);
+		expect(sweepAbandonedFontImports(join(root, 'missing'))).toBe(0);
 	});
 });

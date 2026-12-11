@@ -265,11 +265,25 @@ export async function apiGet(path: string): Promise<unknown> {
 	return parseOrThrow(res);
 }
 
+/** Browsers cap the body of a request allowed to outlive its page at 64 KiB. */
+const KEEPALIVE_MAX_BYTES = 60_000;
+
+/** A write sent while the page is being hidden or closed must not be cancelled with it.
+ *  `flushOnHide` commits the last debounce window at exactly that moment, and an ordinary
+ *  fetch is dropped when the page goes away. Only hidden pages opt in, and only for bodies
+ *  small enough to be accepted: a larger one would be rejected outright. */
+export function leavesPageAlive(body: string | undefined): boolean {
+	return typeof document !== 'undefined' && document.visibilityState === 'hidden' &&
+		body !== undefined && body.length <= KEEPALIVE_MAX_BYTES / 3;
+}
+
 export async function apiSend(path: string, method: string, body?: unknown): Promise<unknown> {
+	const json = body === undefined ? undefined : JSON.stringify(body);
 	const res = await fetch(path, {
 		method,
 		headers: { 'content-type': 'application/json' },
-		body: body === undefined ? undefined : JSON.stringify(body)
+		body: json,
+		keepalive: leavesPageAlive(json)
 	});
 	return parseOrThrow(res);
 }

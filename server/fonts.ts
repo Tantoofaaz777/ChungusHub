@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CustomFont, FontCategory } from '../shared/fonts';
@@ -11,6 +11,26 @@ const ID = /^google-[a-f0-9]{24}$/;
 const ASSET = /^(?:font\.css|[a-f0-9]{64}\.woff2)$/;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const MAX_TOTAL = 64 * 1024 * 1024;
+
+/** The folder a font import is assembled in before it is renamed into place. */
+const STAGING = /^\.font-import-google-[a-f0-9]{24}$/;
+
+/**
+ * Remove import folders a process died in the middle of. An import cleans up after itself in
+ * a `finally`, which a killed process never reaches, and nothing else ever looks at these
+ * folders: they would sit in the data directory for good, counted in its size. Boot-time
+ * only, where nothing else can be importing: the data directory is claimed by one process.
+ */
+export function sweepAbandonedFontImports(dataDir: string): number {
+	if (!existsSync(dataDir)) return 0;
+	let removed = 0;
+	for (const entry of readdirSync(dataDir, { withFileTypes: true })) {
+		if (!entry.isDirectory() || !STAGING.test(entry.name)) continue;
+		rmSync(join(dataDir, entry.name), { recursive: true, force: true });
+		removed++;
+	}
+	return removed;
+}
 
 export function fontName(value: unknown): string {
 	if (typeof value !== 'string') throw new Error('Enter the family name as it appears on Google Fonts.');
