@@ -982,7 +982,7 @@
 					<div class="composer-menu-wrap relative self-end" bind:this={moreWrap}>
 						<button
 							type="button"
-							class="composer-icon-btn steering-trigger"
+							class="composer-icon-btn steering-trigger composer-more-btn"
 							class:composer-icon-btn--active={moreOpen}
 							class:steering-trigger--active={oocMode}
 							onclick={() => (moreOpen = !moreOpen)}
@@ -1630,6 +1630,17 @@
 	.composer-shell--compact .steering-trigger--active {
 		border-color: transparent;
 		border-radius: 999px;
+	}
+
+	/* The + is a filled bubble; all three tools wear the send button's outline. */
+	.composer-shell--compact .composer-more-btn {
+		background: color-mix(in srgb, var(--color-bg-tertiary) 86%, transparent);
+	}
+	.composer-shell--compact .composer-icon-btn {
+		border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
+	}
+	.composer-shell--compact .composer-icon-btn.steering-trigger--active {
+		border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 	}
 
 	.composer-shell--compact .steering-dot {
