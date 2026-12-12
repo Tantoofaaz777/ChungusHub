@@ -17,6 +17,7 @@
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -223,7 +224,7 @@
 			entry={characterEntry}
 			onClose={() => (detailOpen = false)}
 			onNewChat={(id) => { detailOpen = false; startChatWithCharacter(id); }}
-			onEdit={(id) => { detailOpen = false; uiStore.libraryEditorId = id; }}
+			onEdit={(id) => { detailOpen = false; uiStore.openLibraryEntry(id, 'character', () => lorebookStore.flush()); }}
 		/>
 	{/if}
 {/if}
