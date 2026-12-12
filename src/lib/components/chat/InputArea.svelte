@@ -1085,7 +1085,7 @@
 							disabled={uploadingImages > 0 ||
 							transformOpen ||
 							(commandOpen ? !commandReady : replyTo ? messageStore.busy : !hasMessageToSend && !canSendSteering)}
-							class="flex items-center justify-center w-9 h-9 rounded-full
+							class="composer-send-btn flex items-center justify-center w-9 h-9 rounded-full
 						       border text-accent
 						       bg-[color-mix(in_srgb,var(--color-accent)_9%,transparent)]
 						       border-[color-mix(in_srgb,var(--color-accent)_38%,transparent)]
@@ -1630,6 +1630,12 @@
 	.composer-shell--compact .steering-trigger--active {
 		border-color: transparent;
 		border-radius: 999px;
+	}
+
+	/* Send matches the tools' size so the bottom strip's bubbles line up. */
+	.composer-shell--compact .composer-send-btn {
+		width: var(--composer-control-size);
+		height: var(--composer-control-size);
 	}
 
 	/* The + is a filled bubble; all three tools wear the send button's outline. */
