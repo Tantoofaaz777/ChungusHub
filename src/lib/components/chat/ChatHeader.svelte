@@ -15,6 +15,8 @@
 	import { portraitViewerStore } from '#lib/stores/portraitViewer.svelte.ts';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
+	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
+	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -42,6 +44,7 @@
 	let toolsOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let personaDialogOpen = $state(false);
+	let detailOpen = $state(false);
 	let shortcutBusy = $state(false);
 	let menuWrap = $state<HTMLDivElement | null>(null);
 
@@ -54,6 +57,11 @@
 				label: 'New chat', icon: 'plus', disabled: !characterEntry,
 				title: characterEntry ? undefined : "This story's character is gone from the library",
 				run: () => startChatWithCharacter(characterEntry?.id)
+			},
+			{
+				label: 'View character', icon: 'user', disabled: !characterEntry,
+				title: characterEntry ? undefined : "This story's character is gone from the library",
+				run: () => (detailOpen = true)
 			},
 			{ label: 'Find in chat…', icon: 'search', run: findInChat },
 			{ label: 'Bookmarks', icon: 'star', run: () => (bookmarksOpen = true) },
@@ -99,6 +107,7 @@
 		menuOpen = false;
 		bookmarksOpen = false;
 		personaDialogOpen = false;
+		detailOpen = false;
 	});
 </script>
 
@@ -209,6 +218,14 @@
 		chatId={chat.id}
 		{currentPersonaId}
 	/>
+	{#if detailOpen && characterEntry}
+		<CharacterDetailDialog
+			entry={characterEntry}
+			onClose={() => (detailOpen = false)}
+			onNewChat={(id) => { detailOpen = false; startChatWithCharacter(id); }}
+			onEdit={(id) => { detailOpen = false; uiStore.libraryEditorId = id; }}
+		/>
+	{/if}
 {/if}
 
 <style>

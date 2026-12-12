@@ -14,7 +14,8 @@
 		onClose: () => void;
 		onNewChat: (id: string) => void;
 		onEdit: (id: string) => void;
-		onDelete: (id: string) => void;
+		// Omitted where deleting makes no sense (e.g. opened from inside a chat).
+		onDelete?: (id: string) => void;
 	}
 
 	let { entry, onClose, onNewChat, onEdit, onDelete }: Props = $props();
@@ -84,10 +85,12 @@
 		</div>
 
 		<footer class="detail-foot">
-			<Button variant="danger" size="sm" onclick={() => onDelete(entry.id)}>
-				<Icon name="trash" class="w-4 h-4" />
-				Delete
-			</Button>
+			{#if onDelete}
+				<Button variant="danger" size="sm" onclick={() => onDelete(entry.id)}>
+					<Icon name="trash" class="w-4 h-4" />
+					Delete
+				</Button>
+			{/if}
 			<span class="detail-spacer"></span>
 			<Button variant="secondary" size="sm" onclick={() => onEdit(entry.id)}>
 				<Icon name="pencil" class="w-4 h-4" />
