@@ -224,19 +224,6 @@ export async function getInstallInfo(): Promise<InstallInfo> {
 	return (await apiGet('/api/about')) as InstallInfo;
 }
 
-/** The newest published release, as GitHub reports it. The comparison happens on the client,
- *  against the number baked into this bundle: the server answers 'dev' from source and could
- *  not weigh itself against anything. */
-export interface LatestRelease {
-	version: string;
-	url: string;
-}
-
-/** Leaves the machine. Only ever called from a press on the About page, which says so first. */
-export async function checkLatestRelease(): Promise<LatestRelease> {
-	return (await apiGet('/api/about/latest-release')) as LatestRelease;
-}
-
 // ===== REST helpers =====
 
 async function parseOrThrow(res: Response): Promise<unknown> {

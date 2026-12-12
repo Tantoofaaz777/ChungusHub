@@ -6,7 +6,7 @@
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import { LINKS } from '#lib/config/links.ts';
-	import { checkLatestRelease, getInstallInfo, type InstallInfo } from '#lib/services/transport.ts';
+	import { getInstallInfo, type InstallInfo } from '#lib/services/transport.ts';
 	import { advancedSettingsStore } from '#lib/stores/advanced-settings.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { bytes } from '#lib/utils/bytes.ts';
@@ -162,52 +162,6 @@
 			toastStore.failed('copy the details', error);
 		}
 	}
-
-	// ===== Updates =====
-	// Runtime state and nothing else: what a check found matters for as long as the page is
-	// open, and remembering it would mean storing which device asked and when, on a spine
-	// every device reads.
-	type UpdateState =
-		| { kind: 'idle' }
-		| { kind: 'checking' }
-		| { kind: 'current' }
-		| { kind: 'ahead'; version: string }
-		| { kind: 'behind'; version: string; url: string }
-		| { kind: 'failed'; message: string };
-
-	let update = $state<UpdateState>({ kind: 'idle' });
-
-	/** Strict on purpose: a tag this build cannot read is a failure the reader gets to see,
-	 *  never a number quietly rounded into a comparison that says "you are up to date". */
-	function parseVersion(v: string): [number, number, number] {
-		const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
-		if (!parts) throw new Error(`"${v}" is not a version this build can compare.`);
-		return [Number(parts[1]), Number(parts[2]), Number(parts[3])];
-	}
-
-	function compareVersions(a: string, b: string): number {
-		const left = parseVersion(a);
-		const right = parseVersion(b);
-		for (let i = 0; i < 3; i++) {
-			if (left[i] !== right[i]) return left[i] - right[i];
-		}
-		return 0;
-	}
-
-	async function checkForUpdates(): Promise<void> {
-		update = { kind: 'checking' };
-		try {
-			const latest = await checkLatestRelease();
-			// Weighed against the number baked into this bundle, never the server's: from
-			// source the server answers 'dev'.
-			const diff = compareVersions(latest.version, APP_VERSION);
-			if (diff > 0) update = { kind: 'behind', version: latest.version, url: latest.url };
-			else if (diff < 0) update = { kind: 'ahead', version: latest.version };
-			else update = { kind: 'current' };
-		} catch (error) {
-			update = { kind: 'failed', message: error instanceof Error ? error.message : String(error) };
-		}
-	}
 </script>
 
 <div class="about">
@@ -240,55 +194,6 @@
 			{/each}
 		</div>
 	</header>
-
-	<section class="card">
-		<div class="card-head">
-			<span class="card-title">Updates</span>
-		</div>
-		<div class="card-body">
-			<p class="note">
-				Nothing is checked in the background. The check asks GitHub for its latest release,
-				from the computer running ChungusHub, and sends nothing else.
-			</p>
-			<div class="update">
-				<Button
-					variant="secondary"
-					size="sm"
-					onclick={checkForUpdates}
-					disabled={update.kind === 'checking'}
-				>
-					{#if update.kind === 'checking'}
-						<Spinner size="sm" />
-					{:else}
-						<Icon name="refresh" class="w-3.5 h-3.5" strokeWidth={1.75} />
-					{/if}
-					Check for updates
-				</Button>
-
-				{#if update.kind === 'current'}
-					<p class="verdict">
-						<Icon name="checkCircle" class="w-3.5 h-3.5 verdict-icon" strokeWidth={1.75} />
-						You are on the latest release.
-					</p>
-				{:else if update.kind === 'ahead'}
-					<p class="verdict">
-						<Icon name="info" class="w-3.5 h-3.5 verdict-icon" strokeWidth={1.75} />
-						You are ahead of the latest release, which is {update.version}.
-					</p>
-				{:else if update.kind === 'behind'}
-					<p class="verdict verdict-new">
-						<Icon name="download" class="w-3.5 h-3.5 verdict-icon" strokeWidth={1.75} />
-						{update.version} is out. You are on {APP_VERSION}.
-					</p>
-					<a class="release" href={update.url} target="_blank" rel="noopener noreferrer">
-						See what changed
-						<Icon name="externalLink" class="w-3.5 h-3.5" strokeWidth={1.75} />
-					</a>
-				{/if}
-			</div>
-			<Alert message={update.kind === 'failed' ? update.message : null} />
-		</div>
-	</section>
 
 	<section class="card">
 		<div class="card-head">
@@ -499,55 +404,6 @@
 		.pop {
 			animation: none;
 		}
-	}
-
-	/* ===== Updates ===== */
-
-	.note {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: 0.73rem;
-		line-height: 1.55;
-		color: var(--color-text-muted);
-	}
-
-	.update {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.55rem;
-	}
-
-	.verdict {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: 0.78rem;
-		color: var(--color-text-secondary);
-	}
-
-	.verdict-new {
-		color: var(--color-text-primary);
-		font-weight: 600;
-	}
-
-	.verdict :global(.verdict-icon) {
-		flex-shrink: 0;
-		color: var(--color-accent);
-	}
-
-	.release {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-family: var(--font-ui);
-		font-size: 0.76rem;
-		font-weight: 600;
-		color: var(--color-accent);
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
 	}
 
 	/* ===== This install ===== */

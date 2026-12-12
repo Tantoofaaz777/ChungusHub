@@ -76,7 +76,7 @@
 		bind:this={textareaElement}
 		bind:value={content}
 		oninput={(event) => { autoResize(); onChange(event.currentTarget.value); }}
-		class="w-full font-body text-text-primary resize-none overflow-hidden border border-text-muted/30 outline-none placeholder:text-text-muted"
+		class="w-full font-body text-text-primary resize-none overflow-hidden border border-text-muted/30 rounded-[var(--radius-lg)] outline-none placeholder:text-text-muted"
 		style="font-size: inherit; line-height: 1.55; padding: 0.5rem; background: rgb(0 0 0 / 0.3);"
 		placeholder="Enter your message…"
 	></textarea>

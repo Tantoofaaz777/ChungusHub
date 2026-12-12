@@ -30,7 +30,7 @@ import {
 	watchAllowlistFile
 } from './access';
 import * as security from './security';
-import { installInfo, latestRelease } from './about';
+import { installInfo } from './about';
 import { LATEST_SCHEMA_VERSION, MUTATION_SCOPES, OPTIMIZE_INTERVAL_MS, callDbMethod, schemaVersionOnDisk, hasLegacyConversationsOnDisk, serverDb } from './db';
 import type { SyncScope } from '../shared/sync';
 import { isGenerationCommit, isContinuationCommit, type GenerationCommit, type ContinuationCommit, type ContinuationBase } from '../shared/generation';
@@ -806,16 +806,6 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 	// Asked once, when the About page opens: the data-dir walk reads every file's size and
 	// must never ride a render or a sync hint.
 	if (path === '/api/about' && req.method === 'GET') return json(installInfo());
-	// The update check, which is the one request the app makes that no story asked for. Its
-	// failures are answered here rather than through the catch-all, because this is the one
-	// call whose cause is worth a sentence on screen.
-	if (path === '/api/about/latest-release' && req.method === 'GET') {
-		try {
-			return json(await latestRelease());
-		} catch (e) {
-			return json({ error: e instanceof Error ? e.message : String(e) }, 502);
-		}
-	}
 
 	if (path === '/api/rpc/db' && req.method === 'POST') {
 		const { method, args, clientId, conversationProtocol } = (await req.json()) as {
