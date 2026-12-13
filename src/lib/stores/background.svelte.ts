@@ -35,7 +35,12 @@ class BackgroundStore {
 	/** Dim and blur are dragged, so the writes come in bursts. */
 	private writer = new BurstSettingWriter<BackgroundConfig>(SETTINGS_KEY);
 
-	config = $derived(chatSceneStore.active?.background ?? this.appConfig);
+	/** The avatar switch is app-wide and wins over everything: while it is on there is no
+	 *  chat scene in force, no chosen picture and no home-screen picture, only the open
+	 *  chat's character, wearing the app-wide dim and blur. */
+	avatarMode = $derived(this.appConfig.useAvatar);
+
+	config = $derived(this.avatarMode ? this.appConfig : (chatSceneStore.active?.background ?? this.appConfig));
 
 	/** The open chat's lead character's avatar, keyed on the chat ON SCREEN like the scene
 	 *  is, so the picture and the story arrive together. Null on the home screen: the
@@ -47,10 +52,10 @@ class BackgroundStore {
 		return chatCastStore.charactersForChat(chatId)[0]?.imageUrl || null;
 	});
 
-	/** Resolved image URL, or null when no background is set. With `useAvatar` on, the
-	 *  character's avatar wins and the chosen picture is only the fallback. */
+	/** Resolved image URL, or null when no background is set. In avatar mode that is the
+	 *  character's avatar or nothing at all. */
 	url = $derived.by((): string | null => {
-		const path = (this.config.useAvatar ? this.avatarPath : null) ?? this.config.path;
+		const path = this.avatarMode ? this.avatarPath : this.config.path;
 		return path ? fileUrl(path) : null;
 	});
 
@@ -70,7 +75,7 @@ class BackgroundStore {
 
 	/** Land a whole background on whichever scene is in force. */
 	private write(next: BackgroundConfig): void {
-		const chatScene = chatSceneStore.active;
+		const chatScene = this.avatarMode ? null : chatSceneStore.active;
 		if (chatScene) {
 			chatSceneStore.write({ ...chatScene, background: next });
 			return;
@@ -83,8 +88,12 @@ class BackgroundStore {
 		this.write({ ...this.config, path });
 	}
 
+	/** Always the app-wide config, whichever scope the sliders were editing: a chat's own
+	 *  scene never carries this switch. */
 	setUseAvatar(useAvatar: boolean): void {
-		this.write({ ...this.config, useAvatar });
+		const next = { ...this.appConfig, useAvatar };
+		this.appConfig = next;
+		this.writer.write(next);
 	}
 
 	setDim(dim: number): void {

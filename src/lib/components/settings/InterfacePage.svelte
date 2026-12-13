@@ -152,6 +152,7 @@
 	/* --- Background --- */
 
 	let background = $derived(backgroundStore.config);
+	let avatarMode = $derived(backgroundStore.avatarMode);
 	let backgroundUrl = $derived(imageService.thumbnailUrl(background.path ?? undefined));
 	let backgroundPickerOpen = $state(false);
 
@@ -383,81 +384,83 @@
 		<div class="card-head">
 			<span class="card-title">Background</span>
 			<InfoTip text="A picture behind the whole workspace, with every panel layered on top of it." />
-			{#if ownScene}<span class="scope-chip font-ui">This chat</span>{/if}
+			{#if ownScene && !avatarMode}<span class="scope-chip font-ui">This chat</span>{/if}
 		</div>
 
 		<div class="card-body">
 			<div class="toggle-row" use:toggleRow>
 				<div class="slider-label-wrap">
-					<span class="slider-label">Use the character's avatar</span>
+					<span class="slider-label">Use the character's avatar in chat</span>
 					<InfoTip
-						text="Every chat shows its character's picture as the background, with the dim and blur below. A chat without an avatar falls back to the picture chosen here. A strong blur suits tall portraits on a wide screen."
+						text="Every chat shows its character's picture as the background, with the dim and blur below. The home screen has no background, and the background choices are hidden while this is on. A strong blur suits tall portraits on a wide screen."
 					/>
 				</div>
 				<Toggle
-					checked={background.useAvatar}
-					label="Use the character's avatar"
+					checked={avatarMode}
+					label="Use the character's avatar in chat"
 					onchange={(on) => backgroundStore.setUseAvatar(on)}
 				/>
 			</div>
 
-			<div class="seg-pills" role="radiogroup" aria-label="Background scope">
-				<button
-					type="button"
-					role="radio"
-					aria-checked={!ownScene}
-					class="seg-pill"
-					class:active={!ownScene}
-					class:seg-lift={!ownScene}
-					onclick={() => chatSceneStore.release()}
-				>
-					Everywhere
-				</button>
-				<button
-					type="button"
-					role="radio"
-					aria-checked={ownScene}
-					class="seg-pill"
-					class:active={ownScene}
-					class:seg-lift={ownScene}
-					disabled={!canScope}
-					title={canScope ? undefined : 'Open a chat to give it a background of its own.'}
-					onclick={() => chatSceneStore.adopt(backgroundStore.config)}
-				>
-					This chat
-				</button>
-			</div>
-			<p class="scope-note font-ui">{scopeNote}</p>
-
-			<div class="bg-hero" class:bg-hero-unset={!backgroundUrl}>
-				{#if backgroundUrl}
-					<img class="bg-hero-img" src={backgroundUrl} alt="Current workspace background" decoding="async" />
-					<div class="bg-hero-scrim">
-						<span class="bg-hero-name">{backgroundName}</span>
-						<div class="bg-hero-actions">
-							<button type="button" class="bg-hero-btn" onclick={() => (backgroundPickerOpen = true)}>
-								Change
-							</button>
-							<button
-								type="button"
-								class="bg-hero-btn"
-								onclick={() => backgroundStore.setBackground(null)}
-							>
-								Remove
-							</button>
-						</div>
-					</div>
-				{:else}
-					<button type="button" class="bg-hero-empty" onclick={() => (backgroundPickerOpen = true)}>
-						<span class="bg-hero-empty-title font-ui">Choose a background</span>
-						<span class="bg-hero-empty-hint font-ui">
-							Pick one of the bundled scenes, or bring your own image.
-						</span>
+			{#if !avatarMode}
+				<div class="seg-pills" role="radiogroup" aria-label="Background scope">
+					<button
+						type="button"
+						role="radio"
+						aria-checked={!ownScene}
+						class="seg-pill"
+						class:active={!ownScene}
+						class:seg-lift={!ownScene}
+						onclick={() => chatSceneStore.release()}
+					>
+						Everywhere
 					</button>
-				{/if}
-			</div>
+					<button
+						type="button"
+						role="radio"
+						aria-checked={ownScene}
+						class="seg-pill"
+						class:active={ownScene}
+						class:seg-lift={ownScene}
+						disabled={!canScope}
+						title={canScope ? undefined : 'Open a chat to give it a background of its own.'}
+						onclick={() => chatSceneStore.adopt(backgroundStore.config)}
+					>
+						This chat
+					</button>
+				</div>
+				<p class="scope-note font-ui">{scopeNote}</p>
 
-			{#if backgroundUrl || background.useAvatar}
+				<div class="bg-hero" class:bg-hero-unset={!backgroundUrl}>
+					{#if backgroundUrl}
+						<img class="bg-hero-img" src={backgroundUrl} alt="Current workspace background" decoding="async" />
+						<div class="bg-hero-scrim">
+							<span class="bg-hero-name">{backgroundName}</span>
+							<div class="bg-hero-actions">
+								<button type="button" class="bg-hero-btn" onclick={() => (backgroundPickerOpen = true)}>
+									Change
+								</button>
+								<button
+									type="button"
+									class="bg-hero-btn"
+									onclick={() => backgroundStore.setBackground(null)}
+								>
+									Remove
+								</button>
+							</div>
+						</div>
+					{:else}
+						<button type="button" class="bg-hero-empty" onclick={() => (backgroundPickerOpen = true)}>
+							<span class="bg-hero-empty-title font-ui">Choose a background</span>
+							<span class="bg-hero-empty-hint font-ui">
+								Pick one of the bundled scenes, or bring your own image.
+							</span>
+						</button>
+					{/if}
+				</div>
+			{/if}
+
+			{#if backgroundUrl || avatarMode}
 				<div class="slider-block">
 					<div class="slider-top">
 						<div class="slider-label-wrap">
