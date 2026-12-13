@@ -19,6 +19,7 @@ import { DEFAULT_BACKGROUND, normalizeBackgroundConfig } from '#lib/types/backgr
 import { chatSceneStore } from '#lib/stores/chatScene.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
+import { uiStore } from '#lib/stores/ui.svelte.ts';
 
 const SETTINGS_KEY = 'backgroundConfig';
 
@@ -37,8 +38,10 @@ class BackgroundStore {
 	config = $derived(chatSceneStore.active?.background ?? this.appConfig);
 
 	/** The open chat's lead character's avatar, keyed on the chat ON SCREEN like the scene
-	 *  is, so the picture and the story arrive together. */
+	 *  is, so the picture and the story arrive together. Null on the home screen: the
+	 *  story stays loaded under it, but nobody is looking at that character there. */
 	private avatarPath = $derived.by((): string | null => {
+		if (uiStore.welcomeOpen) return null;
 		const chatId = chatStore.currentChatState?.chat?.id;
 		if (!chatId) return null;
 		return chatCastStore.charactersForChat(chatId)[0]?.imageUrl || null;

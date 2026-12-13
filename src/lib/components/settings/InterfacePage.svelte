@@ -387,6 +387,20 @@
 		</div>
 
 		<div class="card-body">
+			<div class="toggle-row" use:toggleRow>
+				<div class="slider-label-wrap">
+					<span class="slider-label">Use the character's avatar</span>
+					<InfoTip
+						text="Every chat shows its character's picture as the background, with the dim and blur below. A chat without an avatar falls back to the picture chosen here. A strong blur suits tall portraits on a wide screen."
+					/>
+				</div>
+				<Toggle
+					checked={background.useAvatar}
+					label="Use the character's avatar"
+					onchange={(on) => backgroundStore.setUseAvatar(on)}
+				/>
+			</div>
+
 			<div class="seg-pills" role="radiogroup" aria-label="Background scope">
 				<button
 					type="button"
@@ -414,18 +428,6 @@
 				</button>
 			</div>
 			<p class="scope-note font-ui">{scopeNote}</p>
-
-			<div class="toggle-row" use:toggleRow>
-				<span class="slider-label">Use the character's avatar</span>
-				<InfoTip
-					text="Every chat shows its character's picture as the background, with the dim and blur below. A chat without an avatar falls back to the picture chosen here. A strong blur suits tall portraits on a wide screen."
-				/>
-				<Toggle
-					checked={background.useAvatar}
-					label="Use the character's avatar"
-					onchange={(on) => backgroundStore.setUseAvatar(on)}
-				/>
-			</div>
 
 			<div class="bg-hero" class:bg-hero-unset={!backgroundUrl}>
 				{#if backgroundUrl}
