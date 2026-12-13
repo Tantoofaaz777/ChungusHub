@@ -654,6 +654,15 @@ class ThemeStore {
 		// it never becomes rounder than the other corners.
 		const bubbleRadiusRem = (RADIUS_BASE.xl * SURFACE_RADIUS_SCALE + 0.14) * a.bubbleRadius;
 		const notchRem = Math.min(0.58 * a.bubbleRadius, bubbleRadiusRem);
+		// The full-width card styles (Portrait, Byline) use a much tighter base radius than
+		// bubbles, so scaling it straight by the slider topped out near 8px, too little to
+		// see. Up to the default the scale is unchanged; past it the radius climbs toward
+		// 1rem at the slider's end.
+		const cardBaseRem = RADIUS_BASE.lg * SURFACE_RADIUS_SCALE;
+		const cardRadiusRem =
+			a.bubbleRadius <= 1
+				? cardBaseRem * a.bubbleRadius
+				: cardBaseRem + ((a.bubbleRadius - 1) / 0.6) * (1 - cardBaseRem);
 
 		const vars: Record<string, string> = {
 			'--theme-bg-primary': c.bgPrimary,
@@ -772,7 +781,7 @@ class ThemeStore {
 			// into those components are the same numbers, for first paint. ---
 			'--msg-radius': `${bubbleRadiusRem.toFixed(3)}rem`,
 			'--msg-radius-notch': `${notchRem.toFixed(3)}rem`,
-			'--msg-radius-card': `${(RADIUS_BASE.lg * SURFACE_RADIUS_SCALE * a.bubbleRadius).toFixed(3)}rem`,
+			'--msg-radius-card': `${cardRadiusRem.toFixed(3)}rem`,
 			'--msg-pad-x': pad.x,
 			'--msg-pad-top': pad.top,
 			'--msg-pad-bottom': pad.bottom,
