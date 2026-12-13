@@ -17,6 +17,8 @@ import { fileUrl } from '#lib/services/transport.ts';
 import type { BackgroundConfig } from '#lib/types/background.ts';
 import { DEFAULT_BACKGROUND, normalizeBackgroundConfig } from '#lib/types/background.ts';
 import { chatSceneStore } from '#lib/stores/chatScene.svelte.ts';
+import { chatStore } from '#lib/stores/chat.svelte.ts';
+import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 
 const SETTINGS_KEY = 'backgroundConfig';
 
@@ -34,8 +36,20 @@ class BackgroundStore {
 
 	config = $derived(chatSceneStore.active?.background ?? this.appConfig);
 
-	/** Resolved image URL, or null when no background is set. */
-	url = $derived(this.config.path ? fileUrl(this.config.path) : null);
+	/** The open chat's lead character's avatar, keyed on the chat ON SCREEN like the scene
+	 *  is, so the picture and the story arrive together. */
+	private avatarPath = $derived.by((): string | null => {
+		const chatId = chatStore.currentChatState?.chat?.id;
+		if (!chatId) return null;
+		return chatCastStore.charactersForChat(chatId)[0]?.imageUrl || null;
+	});
+
+	/** Resolved image URL, or null when no background is set. With `useAvatar` on, the
+	 *  character's avatar wins and the chosen picture is only the fallback. */
+	url = $derived.by((): string | null => {
+		const path = (this.config.useAvatar ? this.avatarPath : null) ?? this.config.path;
+		return path ? fileUrl(path) : null;
+	});
 
 	async initialize(): Promise<void> {
 		this.appConfig = normalizeBackgroundConfig(await readSetting<unknown>(SETTINGS_KEY, null));
@@ -64,6 +78,10 @@ class BackgroundStore {
 
 	setBackground(path: string | null): void {
 		this.write({ ...this.config, path });
+	}
+
+	setUseAvatar(useAvatar: boolean): void {
+		this.write({ ...this.config, useAvatar });
 	}
 
 	setDim(dim: number): void {

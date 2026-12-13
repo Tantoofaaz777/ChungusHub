@@ -149,7 +149,7 @@ describe('normalizeChatFeatureState: scene', () => {
 		}).scene;
 		expect(scene?.enabled).toBe(true);
 		// Clamped, not trusted: the blob is the same data any device may have written.
-		expect(scene?.background).toEqual({ path: 'backgrounds/snow.jpg', dim: 0.9, blur: 0 });
+		expect(scene?.background).toEqual({ path: 'backgrounds/snow.jpg', dim: 0.9, blur: 0, useAvatar: false });
 	});
 
 	test('a scene survives the trip through the column it is stored in', () => {

@@ -415,6 +415,18 @@
 			</div>
 			<p class="scope-note font-ui">{scopeNote}</p>
 
+			<div class="toggle-row" use:toggleRow>
+				<span class="slider-label">Use the character's avatar</span>
+				<InfoTip
+					text="Every chat shows its character's picture as the background, with the dim and blur below. A chat without an avatar falls back to the picture chosen here. A strong blur suits tall portraits on a wide screen."
+				/>
+				<Toggle
+					checked={background.useAvatar}
+					label="Use the character's avatar"
+					onchange={(on) => backgroundStore.setUseAvatar(on)}
+				/>
+			</div>
+
 			<div class="bg-hero" class:bg-hero-unset={!backgroundUrl}>
 				{#if backgroundUrl}
 					<img class="bg-hero-img" src={backgroundUrl} alt="Current workspace background" decoding="async" />
@@ -443,7 +455,7 @@
 				{/if}
 			</div>
 
-			{#if backgroundUrl}
+			{#if backgroundUrl || background.useAvatar}
 				<div class="slider-block">
 					<div class="slider-top">
 						<div class="slider-label-wrap">

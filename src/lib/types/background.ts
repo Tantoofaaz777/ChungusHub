@@ -15,12 +15,16 @@ export interface BackgroundConfig {
 	dim: number;
 	/** Gaussian blur over the image, 0..24 px. */
 	blur: number;
+	/** Show the open chat's character avatar instead of `path`. A chat with no character
+	 *  avatar (none open, or a character without a picture) falls back to `path`. */
+	useAvatar: boolean;
 }
 
 export const DEFAULT_BACKGROUND: BackgroundConfig = {
 	path: null,
 	dim: 0.35,
-	blur: 0
+	blur: 0,
+	useAvatar: false
 };
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
@@ -34,6 +38,7 @@ export function normalizeBackgroundConfig(parsed: unknown): BackgroundConfig {
 	return {
 		path: typeof stored.path === 'string' && stored.path ? stored.path : null,
 		dim: clampNumber(stored.dim, 0, 0.9, DEFAULT_BACKGROUND.dim),
-		blur: clampNumber(stored.blur, 0, 24, DEFAULT_BACKGROUND.blur)
+		blur: clampNumber(stored.blur, 0, 24, DEFAULT_BACKGROUND.blur),
+		useAvatar: stored.useAvatar === true
 	};
 }
