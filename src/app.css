@@ -1136,9 +1136,10 @@
 		padding-inline-end: calc(var(--disclosure-inset) + 1.4em) !important;
 		border-inline-start: 3px solid currentColor;
 		border-radius: calc(var(--radius-lg) - 1px);
-		/* Only the accent tint: the panel behind already carries the shared translucent
-		   surface, and a second opaque layer here would make the header denser than it. */
-		background: color-mix(in srgb, currentColor 6%, transparent);
+		/* No fill of its own: the panel behind already carries the shared translucent
+		   surface, and a tint of the title colour (often light) only made the header
+		   read lighter than the other message bars. */
+		background: transparent;
 		font-family: var(--font-ui);
 		font-size: 0.82em;
 		font-weight: 650;
