@@ -230,7 +230,7 @@
 		padding: 0.16rem;
 		border-radius: var(--radius-lg);
 		border: 1px solid color-mix(in srgb, var(--color-border-subtle) 92%, transparent);
-		background: color-mix(in srgb, var(--color-bg-secondary) 76%, transparent);
+		background: color-mix(in srgb, var(--color-bg-secondary) 54%, transparent);
 	}
 
 	.message-actions::-webkit-scrollbar {

@@ -1110,9 +1110,11 @@
 		--disclosure-gap: 0.7rem;
 		margin: 0.85em 0;
 		padding: 0 var(--disclosure-inset);
-		border: 1px solid var(--color-border-subtle);
+		border: 1px solid color-mix(in srgb, var(--color-border-subtle) 92%, transparent);
 		border-radius: var(--radius-lg);
-		background: var(--color-bg-primary);
+		/* The same translucent surface as the message action bar, the swipe pager and the
+		   reasoning box, so the four read as one family. */
+		background: color-mix(in srgb, var(--color-bg-secondary) 54%, transparent);
 	}
 
 	/* A closed panel is its header and nothing else. The body's breathing room arrives
@@ -1134,7 +1136,9 @@
 		padding-inline-end: calc(var(--disclosure-inset) + 1.4em) !important;
 		border-inline-start: 3px solid currentColor;
 		border-radius: calc(var(--radius-lg) - 1px);
-		background: color-mix(in srgb, var(--color-bg-primary) 94%, currentColor 6%);
+		/* Only the accent tint: the panel behind already carries the shared translucent
+		   surface, and a second opaque layer here would make the header denser than it. */
+		background: color-mix(in srgb, currentColor 6%, transparent);
 		font-family: var(--font-ui);
 		font-size: 0.82em;
 		font-weight: 650;
@@ -1190,7 +1194,7 @@
 	}
 
 	.prose details > summary:hover {
-		background: color-mix(in srgb, var(--color-bg-primary) 90%, currentColor 10%);
+		background: color-mix(in srgb, currentColor 10%, transparent);
 	}
 
 	/* A panel inside a panel is a sub-heading, not a second card: quieter, and it

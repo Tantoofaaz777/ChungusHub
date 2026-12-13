@@ -26,7 +26,6 @@
 	const durationLabel = $derived(durationMs != null ? formatDuration(durationMs) : null);
 
 	let portraitUrl = $derived(imageService.thumbnailUrl(imagePath ?? undefined));
-	const isUser = $derived(role === 'user');
 
 	function handleClick() {
 		if (clickable && imagePath) portraitViewerStore.toggle(imagePath, name);
@@ -36,7 +35,7 @@
 <div class="avatar-column">
 	<button
 		type="button"
-		class="avatar-frame {isUser ? 'avatar-frame-user' : ''}"
+		class="avatar-frame"
 		class:clickable
 		onclick={handleClick}
 		disabled={!clickable}
@@ -82,10 +81,6 @@
 		box-shadow: var(--shadow-sm);
 		padding: 0;
 		display: block;
-	}
-
-	.avatar-frame-user {
-		border-color: color-mix(in srgb, var(--color-accent) 32%, var(--color-border) 68%);
 	}
 
 	.avatar-frame.clickable {

@@ -73,9 +73,9 @@
 
 <style>
 	.reasoning-wrap {
-		border: 1px solid var(--color-border-subtle);
+		border: 1px solid color-mix(in srgb, var(--color-border-subtle) 92%, transparent);
 		border-radius: var(--radius-lg);
-		background: color-mix(in srgb, var(--color-bg-tertiary) 54%, transparent);
+		background: color-mix(in srgb, var(--color-bg-secondary) 54%, transparent);
 		overflow: hidden;
 	}
 
