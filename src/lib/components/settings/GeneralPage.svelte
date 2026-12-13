@@ -10,6 +10,7 @@
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import PillRow from '#lib/components/ui/PillRow.svelte';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
+	import { REASONING_DEPTH_MAX } from '#shared/reasoning-retention.ts';
 
 	const SCOPE_OPTIONS: { value: InputHistoryScope; label: string }[] = [
 		{ value: 'global', label: 'All chats' },
@@ -64,6 +65,23 @@
 </script>
 
 <div class="general">
+	<section class="card" data-setting="message-interactions">
+		<div class="card-head">
+			<span class="card-title">Interactions</span>
+		</div>
+		<div class="toggle-row" use:toggleRow>
+			<div class="slider-label-wrap">
+				<span class="slider-label">Double-click to edit messages</span>
+				<InfoTip text="Double-click a message's text, or double-tap on mobile, to open its editor." />
+			</div>
+			<Toggle
+				checked={generalSettingsStore.doubleClickToEdit}
+				label="Double-click to edit messages"
+				onchange={(on) => generalSettingsStore.setDoubleClickToEdit(on)}
+			/>
+		</div>
+	</section>
+
 	<section class="card" data-setting="message-sending">
 		<div class="card-head">
 			<span class="card-title">Message Sending</span>
@@ -168,6 +186,24 @@
 				label="Auto-expand the reasoning box"
 			/>
 		</div>
+
+		<div class="toggle-row" use:toggleRow>
+			<span class="slider-label">Automatically clear old reasoning</span>
+			<Toggle label="Automatically clear old reasoning"
+				checked={generalSettingsStore.autoClearReasoning}
+				onchange={(on) => generalSettingsStore.setAutoClearReasoning(on)} />
+		</div>
+		<div class="slider-block">
+			<label class="slider-label" for="reasoning-depth">Reasoning depth</label>
+			<input id="reasoning-depth" type="number" class="input-base w-full px-3 py-2 text-sm"
+				min="0" max={REASONING_DEPTH_MAX} step="1" value={generalSettingsStore.reasoningDepth}
+				onchange={(event) => {
+					const input = event.currentTarget;
+					if (input.value !== '' && Number.isFinite(input.valueAsNumber)) generalSettingsStore.setReasoningDepth(input.valueAsNumber);
+					input.value = String(generalSettingsStore.reasoningDepth);
+				}} />
+			<p class="field-hint">Keep reasoning in the latest {generalSettingsStore.reasoningDepth} messages, counting both user and AI turns. Swipes share the same position. Use 0 to keep none after generation.</p>
+		</div>
 	</section>
 
 	<section class="card" data-setting="long-chats">
@@ -254,6 +290,14 @@
 		margin-top: 0.9rem;
 		padding-top: 0.8rem;
 		border-top: 1px solid color-mix(in srgb, var(--color-border-subtle) 45%, transparent);
+	}
+
+	.field-hint {
+		margin: 0.3rem 0 0;
+		font-family: var(--font-ui);
+		font-size: 0.68rem;
+		line-height: 1.4;
+		color: var(--color-text-muted);
 	}
 
 	.row-block {

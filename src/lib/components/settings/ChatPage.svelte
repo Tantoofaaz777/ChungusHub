@@ -24,7 +24,6 @@
 	 * Restore defaults is the one way back to the shipped look for this half of it, at the
 	 * foot of the page and only there while something has actually moved.
 	 */
-	import { REASONING_DEPTH_MAX } from '#shared/reasoning-retention.ts';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import FontPicker from './FontPicker.svelte';
@@ -33,7 +32,6 @@
 	import ColorSwatchPicker from '#lib/components/ui/ColorSwatchPicker.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
-	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { DEFAULT_APPEARANCE, proseQuoteDefault } from '#lib/themes/presets.ts';
 	import { rangeReset } from '#lib/actions/rangeReset.ts';
@@ -205,47 +203,6 @@
 {/snippet}
 
 <div class="chat-page">
-	<section class="card" data-setting="message-interactions">
-		<div class="card-head">
-			<span class="card-title">Interactions</span>
-		</div>
-		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
-				<span class="slider-label">Double-click to edit messages</span>
-				<Toggle
-					checked={generalSettingsStore.doubleClickToEdit}
-					label="Double-click to edit messages"
-					onchange={(on) => generalSettingsStore.setDoubleClickToEdit(on)}
-				/>
-			</div>
-			<p class="field-hint">Double-click a message's text, or double-tap on mobile, to open its editor.</p>
-		</div>
-	</section>
-
-	<section class="card" data-setting="reasoning-retention">
-		<div class="card-head"><span class="card-title">Reasoning</span></div>
-		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
-				<span class="slider-label">Automatically clear old reasoning</span>
-				<Toggle label="Automatically clear old reasoning"
-					checked={generalSettingsStore.autoClearReasoning}
-					onchange={(on) => generalSettingsStore.setAutoClearReasoning(on)} />
-			</div>
-			<p class="field-hint">Applies to all chats, including existing messages. Older reasoning is permanently removed; message text and generation stats are kept.</p>
-			<div class="slider-block">
-				<label class="slider-label" for="reasoning-depth">Reasoning depth</label>
-				<input id="reasoning-depth" type="number" class="input-base w-full px-3 py-2 text-sm"
-					min="0" max={REASONING_DEPTH_MAX} step="1" value={generalSettingsStore.reasoningDepth}
-					onchange={(event) => {
-						const input = event.currentTarget;
-						if (input.value !== '' && Number.isFinite(input.valueAsNumber)) generalSettingsStore.setReasoningDepth(input.valueAsNumber);
-						input.value = String(generalSettingsStore.reasoningDepth);
-					}} />
-				<p class="field-hint">Keep reasoning in the latest {generalSettingsStore.reasoningDepth} messages, counting both user and AI turns. Swipes share the same position. Use 0 to keep none after generation.</p>
-			</div>
-		</div>
-	</section>
-
 	<section class="card" data-setting="reading-column">
 		<div class="card-head">
 			<span class="card-title">Reading Column</span>
