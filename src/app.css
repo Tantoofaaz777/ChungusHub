@@ -148,9 +148,6 @@
 	--msg-row-gap: clamp(0.45rem, 0.36rem + 0.42vw, 0.75rem);
 	--msg-hidden-brightness: 0.6;
 
-	--avatar-ratio: 2 / 3;
-	--avatar-radius: calc(var(--radius-xl) - 0.12rem);
-	--avatar-radius-sm: var(--radius-lg);
 	--avatar-scale: 1;
 
 	/* Story prose accents. Only the colours and the halo are vars; each accent's

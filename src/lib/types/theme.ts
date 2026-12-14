@@ -78,8 +78,6 @@ export type BubbleBorder = 'none' | 'hairline' | 'bold';
 export type BubbleShadow = 'none' | 'soft' | 'lifted';
 /** Vertical air between turns in the transcript. */
 export type MessageSpacing = 'compact' | 'cozy' | 'roomy';
-/** Portrait frame silhouette. Circle forces a square ratio. */
-export type AvatarShape = 'portrait' | 'square' | 'circle';
 /** Where a prose accent color comes from. `off` leaves the run the color of the
  *  prose around it (the markup still renders, it just stops being tinted), `default`
  *  keeps the shipped derivation, `accent` follows the theme accent live, `custom` is
@@ -174,10 +172,9 @@ export interface AppearanceState {
 	 *  Legacy key retained for saved themes; the UI exposes its inverse as Hidden message dim. */
 	archivedOpacity: number;
 
-	/* --- Portraits. Shape is Bubbles-only: the Portraits chat style owns its
-	   in-card 2:3 frame, while Byline uses a compact portrait in its header. --- */
+	/* --- Portraits. Always circular, except the Portraits chat style, which owns
+	   its in-card 2:3 frame. --- */
 	showAvatars: boolean;
-	avatarShape: AvatarShape;
 	/** Multiplier over the portrait frame's width (1 = default). */
 	avatarSize: number;
 

@@ -37,7 +37,6 @@
 	import { rangeReset } from '#lib/actions/rangeReset.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import type {
-		AvatarShape,
 		BubbleBorder,
 		BubblePadding,
 		BubbleShadow,
@@ -55,7 +54,6 @@
 	let bubbleLike = $derived(
 		appearance.chatStyle === 'bubbles' || appearance.chatStyle === 'flat'
 	);
-	let isByline = $derived(appearance.chatStyle === 'byline');
 
 	let confirmRestore = $state(false);
 
@@ -113,14 +111,6 @@
 		{ value: 'roomy', label: 'Roomy' }
 	];
 
-	const AVATAR_SHAPES = [
-		{ value: 'portrait', label: 'Portrait', title: 'Tall 2:3 frame' },
-		{ value: 'square', label: 'Square' },
-		{ value: 'circle', label: 'Circle' }
-	];
-	// Byline's header portrait is always 1:1, so a saved 'portrait' already draws
-	// as a square there; offering it would be a pill that changes nothing.
-	const BYLINE_AVATAR_SHAPES = AVATAR_SHAPES.filter((s) => s.value !== 'portrait');
 
 	const TIMESTAMP_FORMATS = [
 		{ value: 'relative', label: 'Relative', title: 'Ticks on its own, like "5 minutes ago"' },
@@ -412,6 +402,47 @@
 		</div>
 	</section>
 
+	<section class="card" data-setting="message-avatars">
+		<div class="card-head">
+			<span class="card-title">Portraits</span>
+			<InfoTip text="The speaker portrait beside each turn. With it off, the message number and generation timer move into the meta row instead of vanishing." />
+		</div>
+
+		<div class="card-body">
+			<div class="toggle-row" use:toggleRow>
+				<span class="slider-label">Show portraits</span>
+				<Toggle
+					checked={appearance.showAvatars}
+					label="Show portraits"
+					onchange={(on) => themeStore.update({ showAvatars: on })}
+				/>
+			</div>
+
+			{#if appearance.showAvatars}
+				<div class="slider-block">
+					<div class="slider-top">
+						<label for="avatar-size" class="slider-label">Size</label>
+						<span class="slider-value">{pct(appearance.avatarSize)}</span>
+					</div>
+					<input
+						id="avatar-size"
+						type="range"
+						class="slider"
+						min="0.7"
+						max="1.6"
+						step="0.05"
+						value={appearance.avatarSize}
+						oninput={(e) => themeStore.update({ avatarSize: parseFloat(e.currentTarget.value) })}
+						use:rangeReset={{
+							defaultValue: DEFAULT_APPEARANCE.avatarSize,
+							apply: (v) => themeStore.update({ avatarSize: v })
+						}}
+					/>
+				</div>
+			{/if}
+		</div>
+	</section>
+
 	<section class="card" data-setting="message-shape">
 		<div class="card-head">
 			<span class="card-title">Message Shape</span>
@@ -593,62 +624,6 @@
 				/>
 			</div>
 
-		</div>
-	</section>
-
-	<section class="card" data-setting="message-avatars">
-		<div class="card-head">
-			<span class="card-title">Portraits</span>
-			<InfoTip text="The speaker portrait beside each turn. With it off, the message number and generation timer move into the meta row instead of vanishing." />
-		</div>
-
-		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
-				<span class="slider-label">Show portraits</span>
-				<Toggle
-					checked={appearance.showAvatars}
-					label="Show portraits"
-					onchange={(on) => themeStore.update({ showAvatars: on })}
-				/>
-			</div>
-
-			{#if appearance.showAvatars}
-				<!-- The Portraits chat style owns its in-card 2:3 frame; only size applies there. -->
-				{#if bubbleLike || isByline}
-					<div class="sub-block">
-						<span class="section-label">Shape</span>
-						<PillRow
-							options={isByline ? BYLINE_AVATAR_SHAPES : AVATAR_SHAPES}
-							current={isByline && appearance.avatarShape === 'portrait'
-								? 'square'
-								: appearance.avatarShape}
-							onpick={(v) => themeStore.update({ avatarShape: v as AvatarShape })}
-							label="Portrait shape"
-						/>
-					</div>
-				{/if}
-
-				<div class="slider-block">
-					<div class="slider-top">
-						<label for="avatar-size" class="slider-label">Size</label>
-						<span class="slider-value">{pct(appearance.avatarSize)}</span>
-					</div>
-					<input
-						id="avatar-size"
-						type="range"
-						class="slider"
-						min="0.7"
-						max="1.6"
-						step="0.05"
-						value={appearance.avatarSize}
-						oninput={(e) => themeStore.update({ avatarSize: parseFloat(e.currentTarget.value) })}
-						use:rangeReset={{
-							defaultValue: DEFAULT_APPEARANCE.avatarSize,
-							apply: (v) => themeStore.update({ avatarSize: v })
-						}}
-					/>
-				</div>
-			{/if}
 		</div>
 	</section>
 

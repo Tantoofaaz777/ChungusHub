@@ -89,7 +89,7 @@
 	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
 	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
 >
-	<div class="relative size-[48px] shrink-0 rounded-[var(--radius-md)] bg-bg-tertiary overflow-hidden" class:self-start={reservesNotes}>
+	<div class="relative size-[48px] shrink-0 rounded-full bg-bg-tertiary overflow-hidden" class:self-start={reservesNotes}>
 		{#if resolvedImageUrl}
 			<img
 				src={resolvedImageUrl}

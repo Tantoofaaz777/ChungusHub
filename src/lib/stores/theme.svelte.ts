@@ -17,7 +17,6 @@ import type {
 	AppearanceScope,
 	AppearanceState,
 	AccentDef,
-	AvatarShape,
 	BubbleBorder,
 	BubblePadding,
 	BubbleShadow,
@@ -150,22 +149,6 @@ const MESSAGE_SPACING: Record<MessageSpacing, string> = {
 	roomy: 'clamp(0.85rem, 0.68rem + 0.8vw, 1.4rem)'
 };
 
-/* Desktop silhouette per shape, plus the phone variant: below 900px every avatar
-   squares up for row height (shipped behavior), so only the radius follows. */
-const AVATAR_SHAPE: Record<AvatarShape, { ratio: string; radius: string; radiusSm: string }> = {
-	portrait: {
-		ratio: '2 / 3',
-		radius: 'calc(var(--radius-xl) - 0.12rem)',
-		radiusSm: 'var(--radius-lg)'
-	},
-	square: {
-		ratio: '1 / 1',
-		radius: 'calc(var(--radius-xl) - 0.12rem)',
-		radiusSm: 'var(--radius-lg)'
-	},
-	circle: { ratio: '1 / 1', radius: 'var(--radius-full)', radiusSm: 'var(--radius-full)' }
-};
-
 /* The one vocabulary every story-text accent answers to. Whitelisted here so a row
    can never quietly grow a fifth source or lose one the other rows still offer. */
 const PROSE_SOURCES = ['off', 'default', 'accent', 'custom'] as const;
@@ -280,11 +263,6 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		),
 		archivedOpacity: clamp(raw?.archivedOpacity, 0, 1, d.archivedOpacity),
 		showAvatars: bool(raw?.showAvatars, d.showAvatars),
-		avatarShape: oneOf<AvatarShape>(
-			raw?.avatarShape,
-			['portrait', 'square', 'circle'],
-			d.avatarShape
-		),
 		avatarSize: clamp(raw?.avatarSize, 0.7, 1.6, d.avatarSize),
 		showMessageNumbers: bool(raw?.showMessageNumbers, d.showMessageNumbers),
 		showTimestamps: bool(raw?.showTimestamps, d.showTimestamps),
@@ -630,7 +608,6 @@ class ThemeStore {
 				: `0 1px 2px rgb(${shadowInk} / ${(a.proseShadow * 62).toFixed(1)}%), 0 0 0.55em rgb(${shadowInk} / ${(a.proseShadow * 42).toFixed(1)}%)`;
 
 		const pad = BUBBLE_PAD[a.bubblePadding];
-		const avatar = AVATAR_SHAPE[a.avatarShape];
 		// The outline and the drop shadow are parts of the card, so they fade WITH it:
 		// every alpha on this card rides `bubbleOpacity`, which is what makes a drag of
 		// that slider read as one surface dissolving instead of a fill sliding out from
@@ -795,9 +772,6 @@ class ThemeStore {
 			'--msg-row-gap': MESSAGE_SPACING[a.messageSpacing],
 			'--msg-hidden-brightness': String(a.archivedOpacity),
 
-			'--avatar-ratio': avatar.ratio,
-			'--avatar-radius': avatar.radius,
-			'--avatar-radius-sm': avatar.radiusSm,
 			'--avatar-scale': String(a.avatarSize),
 
 			// --- Story prose accents. Only the COLORS ride vars; each accent's face is

@@ -1,6 +1,6 @@
 /**
  * Single global portrait viewer. Clicking a message avatar opens the original
- * (full-size) image in a bottom-left panel; clicking the same portrait again
+ * (full-size) image in a bottom-right panel; clicking the same portrait again
  * (or the close button) dismisses it.
  */
 class PortraitViewerStore {

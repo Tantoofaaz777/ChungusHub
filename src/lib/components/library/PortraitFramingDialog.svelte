@@ -36,14 +36,12 @@
 
 	/**
 	 * The lenses. Every box the app draws a portrait in sits between these two ratios: 2:3
-	 * is the narrowest (chat portraits), 1:1 the widest (chat squares, and every silhouette
-	 * on a phone), with the 3:4 browse cards in between. A framing that reads in both reads
-	 * everywhere, which is why there is one framing and not one per shape. The circle
-	 * repeats 1:1 on purpose, because what it takes away is the corners, not the crop.
+	 * is the narrowest (the Portraits chat style), 1:1 the widest (every other chat avatar,
+	 * always a circle), with the 3:4 browse cards in between. A framing that reads in both
+	 * reads everywhere, which is why there is one framing and not one per shape.
 	 */
 	const LENSES = [
 		{ id: 'tall', label: 'Tall', ratio: 2 / 3, radius: 'var(--radius-lg)' },
-		{ id: 'square', label: 'Square', ratio: 1, radius: 'var(--radius-lg)' },
 		{ id: 'circle', label: 'Circle', ratio: 1, radius: 'var(--radius-full)' }
 	] as const;
 

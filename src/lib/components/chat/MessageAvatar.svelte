@@ -63,9 +63,8 @@
 </div>
 
 <style>
-	/* Width, silhouette and radius all ride Settings → Chat → Portraits.
-	   The fallbacks are the shipped defaults, for the frame before the theme store
-	   has stamped its vars. */
+	/* Width rides Settings → Chat → Portraits; the silhouette is always a circle
+	   (the Portraits chat style overrides it below with its own in-card 2:3 frame). */
 	.avatar-column {
 		width: calc(clamp(3.2rem, 2.8rem + 1.4vw, 4.8rem) * var(--avatar-scale, 1));
 		flex: 0 0 calc(clamp(3.2rem, 2.8rem + 1.4vw, 4.8rem) * var(--avatar-scale, 1));
@@ -73,8 +72,8 @@
 
 	.avatar-frame {
 		width: 100%;
-		aspect-ratio: var(--avatar-ratio, 2 / 3);
-		border-radius: var(--avatar-radius, calc(var(--radius-xl) - 0.12rem));
+		aspect-ratio: 1 / 1;
+		border-radius: var(--radius-full);
 		overflow: hidden;
 		border: 1px solid color-mix(in srgb, var(--color-border) 92%, transparent);
 		background: color-mix(in srgb, var(--color-bg-tertiary) 75%, transparent);
@@ -142,17 +141,11 @@
 		margin-top: 0.14rem;
 	}
 
-	/* Phones square every silhouette up to keep rows short, and only the radius follows
-	   the shape setting, so a circle stays a circle. */
+	/* Phones shrink the column to keep rows short; the circle is unchanged. */
 	@media (max-width: 900px) {
 		.avatar-column {
 			width: calc(2.5rem * var(--avatar-scale, 1));
 			flex-basis: calc(2.5rem * var(--avatar-scale, 1));
-		}
-
-		.avatar-frame {
-			aspect-ratio: 1 / 1;
-			border-radius: var(--avatar-radius-sm, var(--radius-lg));
 		}
 	}
 
@@ -193,6 +186,6 @@
 
 	:global([data-chat-style='byline']) .avatar-frame {
 		aspect-ratio: 1;
-		border-radius: var(--avatar-radius-sm, var(--radius-lg));
+		border-radius: var(--radius-full);
 	}
 </style>

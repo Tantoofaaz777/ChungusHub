@@ -4,6 +4,7 @@
 	import { focusTrap } from '#lib/actions/focusTrap.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
+	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
 
 	/** The shape a portrait usually is, held for the frame before the file reports its own. */
 	const FALLBACK_ASPECT = 3 / 4;
@@ -48,7 +49,11 @@
 	<!-- The bay passes events through its empty margin; only the portrait is clickable.
 	     On a phone there is no margin beside the chat to hold it, so it takes the middle of
 	     the screen over a dim backdrop, and a tap on the backdrop puts it away. -->
-	<div class="portrait-bay" class:is-centered={!viewport.desktopLayout}>
+	<div
+		class="portrait-bay"
+		class:from-left={desktopLayoutStore.side === 'right'}
+		class:is-centered={!viewport.desktopLayout}
+	>
 		{#if !viewport.desktopLayout}
 			<button
 				type="button"
@@ -86,7 +91,9 @@
 <style>
 	.portrait-bay {
 		position: fixed;
-		left: 0;
+		/* The margin on the side OPPOSITE the nav rail (Settings → Interface → Sidebar
+		   position): a portrait opened beside the rail would sit on top of it. */
+		right: 0;
 		bottom: 0;
 		/* Below the docked side panels and the chat-area
 		   overlays, but above the chat column: panels always
@@ -108,8 +115,13 @@
 		pointer-events: none;
 	}
 
+	.portrait-bay.from-left {
+		right: auto;
+		left: 0;
+	}
+
 	.portrait-bay.is-centered {
-		right: 0;
+		left: 0;
 		top: 0;
 		width: auto;
 		/* Above the chat header and the composer: the portrait is the thing being looked at. */
