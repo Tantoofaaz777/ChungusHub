@@ -34,6 +34,7 @@ import {
 	delayValue,
 	LOREBOOK_POSITION_BLOCK,
 	LOREBOOK_SCAN_FIELDS,
+	CHUNGUS_SCAN_FIELDS,
 	RECURSION_FIELDS,
 	resolveEntryRecursion,
 	withoutStoredRecursion
@@ -168,7 +169,10 @@ function recursionFlags(entry: LorebookEntry, shape: 'native' | 'card'): Record<
 function scanFieldFlags(entry: LorebookEntry, shape: 'native' | 'card'): Record<string, boolean> {
 	const out: Record<string, boolean> = {};
 	for (const field of LOREBOOK_SCAN_FIELDS) {
-		out[shape === 'native' ? field.native : field.card] = !!entry.scanFields?.includes(field.id);
+		const on = !!entry.scanFields?.includes(field.id);
+		// Our own flags are written only when set: SillyTavern has no such name to clear.
+		if (!on && CHUNGUS_SCAN_FIELDS.has(field.id)) continue;
+		out[shape === 'native' ? field.native : field.card] = on;
 	}
 	return out;
 }

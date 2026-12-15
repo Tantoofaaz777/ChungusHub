@@ -249,6 +249,27 @@ describe('preset item history depth', () => {
 		expect(result.breakdown.context).toBe(countTokens('Lore.', MODEL) + countTokens('Steering.', MODEL));
 	});
 
+	test('an entry that opted into steering fires on the notes the request sends, and on nothing else', () => {
+		const book = createEmptyLorebook('Steered');
+		book.entries = [
+			{ ...createEmptyLorebookEntry(), key: ['harbor'], content: 'Quay lore.', scanFields: ['steering'] },
+			{ ...createEmptyLorebookEntry(), key: ['harbor'], content: 'Plain quay lore.' }
+		];
+		const p = preset([item('{{lorebook}}'), item('{{chatHistory}}')]);
+		const sent = (steering?: AssembleInput['steering']) =>
+			assemblePrompt(input(p, { ...plain, lorebooks: [book], steering })).messages.map(m => m.content).join('\n');
+		const note = (text: string) => ({ notes: [{ text, role: 'system' as const, depth: 0 }], wrapper: '{{steering}}' });
+
+		// The opted-in entry reads the note; the entry that did not opt in does not.
+		const fired = sent(note('Send them to the harbor.'));
+		expect(fired).toContain('Quay lore.');
+		expect(fired).not.toContain('Plain quay lore.');
+		// No steering, an unrelated note, or a blank one: nothing to read.
+		expect(sent()).not.toContain('Quay lore.');
+		expect(sent(note('Send them to the market.'))).not.toContain('Quay lore.');
+		expect(sent(note('   '))).not.toContain('Quay lore.');
+	});
+
 	test('continuation remains after depth prompts and post-history instructions', () => {
 		const continuation = msg('continue', 'assistant', 'An unfinished reply');
 		const p = preset([item('{{chatHistory}}'), item('Post.'), item('Depth.', { depth: 0 })], { continuePrompt: 'Continue.' });

@@ -403,6 +403,15 @@ describe('scan sources beyond the chat', () => {
 		expect(out.trace.records[0].matches[0].source).toEqual({ kind: 'message', depth: 0 });
 	});
 
+	test('steering text is read only by the entries that opted into it, and is named as the source', () => {
+		const fields = { steering: 'the heroes reach the citadel' };
+		expect(resolveLorebooks({ books: [scenarioBook()], messages: ['hello'], fields }).text).toBe('');
+		expect(resolveLorebooks({ books: [scenarioBook(['scenario'])], messages: ['hello'], fields }).text).toBe('');
+		const out = resolveLorebooks({ books: [scenarioBook(['steering'])], messages: ['hello'], fields });
+		expect(out.text).toBe('c');
+		expect(out.trace.records[0].matches[0].source).toEqual({ kind: 'field', field: 'steering' });
+	});
+
 	test('field text is macro-expanded before it is scanned', () => {
 		const out = resolveLorebooks({
 			books: [scenarioBook(['characterDescription'])],

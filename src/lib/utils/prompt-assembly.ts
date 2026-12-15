@@ -229,7 +229,10 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 		placeAtDepth: base.injectsHistory,
 		messages: chatMessages.map((m) => m.content),
 		expandMessage: text => expandPromptSelfRefs(text, base, 'scan'),
-		fields: lorebookScanFields(input.resolvedCharacters, input.resolvedPersona),
+		// The steering notes this request will send, so an entry that opted into 'Steering' reads
+		// what the model is being told. Blank notes are skipped, as the sent block skips them.
+		fields: lorebookScanFields(input.resolvedCharacters, input.resolvedPersona,
+			(input.steering?.notes ?? []).map((note) => note.text).filter((text) => text.trim()).join('\n\n')),
 		trigger: input.lorebookTrigger,
 		// Sticky and cooldown read the traces the path's own turns stored, so a swipe measures
 		// them against the branch it lives on rather than against the attempt it replaced.

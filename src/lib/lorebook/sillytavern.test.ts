@@ -250,6 +250,25 @@ describe('matching fields cross the boundary', () => {
 		expect(e.chungus_key_rules).toEqual({ citadel: { mode: 'start', caseSensitive: true } });
 	});
 
+	test('the steering source rides under our own names, only when it is on, and survives a round trip', () => {
+		const on = parseLorebook({ entries: { '0': { key: ['x'], content: 'y', chungusScanSteering: true } } }, 'x');
+		expect(on.entries[0].scanFields).toEqual(['steering']);
+		expect('chungusScanSteering' in on.entries[0].rest).toBe(false);
+		const native = (toNativeWorldInfo(on) as { entries: Record<string, any> }).entries['0'];
+		expect(native.chungusScanSteering).toBe(true);
+		expect(parseLorebook({ entries: { '0': native } }, 'x').entries[0].scanFields).toEqual(['steering']);
+		const ext = (toCharacterBook(on) as { entries: any[] }).entries[0].extensions;
+		expect(ext.chungus_scan_steering).toBe(true);
+		const back = parseLorebook({ name: 'c', entries: (toCharacterBook(on) as { entries: any[] }).entries }, 'x').entries[0];
+		expect(back.scanFields).toEqual(['steering']);
+		expect('chungus_scan_steering' in back.rest).toBe(false);
+
+		// Off: no flag SillyTavern could not read is written to a file that never asked for it.
+		const off = parseLorebook({ entries: { '0': { key: ['x'], content: 'y' } } }, 'x');
+		expect('chungusScanSteering' in (toNativeWorldInfo(off) as { entries: Record<string, any> }).entries['0']).toBe(false);
+		expect('chungus_scan_steering' in (toCharacterBook(off) as { entries: any[] }).entries[0].extensions).toBe(false);
+	});
+
 	test('an entry that overrides nothing exports without our own key', () => {
 		const book = parseLorebook({ entries: { '0': { key: ['x'], content: 'y' } } }, 'x');
 		const e = (toNativeWorldInfo(book) as { entries: Record<string, any> }).entries['0'];

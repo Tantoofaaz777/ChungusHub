@@ -143,18 +143,27 @@ export function resolveKeyMatch(
  * carries it in both interchange shapes (flat native World Info, snake_case card extensions).
  * This ONE table drives the engine's sources, the editor's toggles and both import/export
  * mappings, so a new source is a single row.
+ *
+ * `steering` is the one row SillyTavern has no flag for: its names are our own (like
+ * `chungus_key_rules`), and it is exported only when on, so a file leaving here never carries
+ * a flag nobody else reads on every entry. It is the text of the steering notes active for
+ * this request, not card text.
  */
 export const LOREBOOK_SCAN_FIELDS = [
 	{ id: 'characterDescription', label: 'Description', native: 'matchCharacterDescription', card: 'match_character_description' },
 	{ id: 'characterPersonality', label: 'Personality', native: 'matchCharacterPersonality', card: 'match_character_personality' },
 	{ id: 'scenario', label: 'Scenario', native: 'matchScenario', card: 'match_scenario' },
 	{ id: 'personaDescription', label: 'Persona', native: 'matchPersonaDescription', card: 'match_persona_description' },
-	{ id: 'creatorNotes', label: 'Creator’s notes', native: 'matchCreatorNotes', card: 'match_creator_notes' }
+	{ id: 'creatorNotes', label: 'Creator’s notes', native: 'matchCreatorNotes', card: 'match_creator_notes' },
+	{ id: 'steering', label: 'Steering', native: 'chungusScanSteering', card: 'chungus_scan_steering' }
 ] as const;
+
+/** Rows with no SillyTavern spelling, written to an interchange file only when switched on. */
+export const CHUNGUS_SCAN_FIELDS: ReadonlySet<LorebookScanField> = new Set<LorebookScanField>(['steering']);
 
 export type LorebookScanField = (typeof LOREBOOK_SCAN_FIELDS)[number]['id'];
 
-/** The scannable text of the cards in play, gathered for {@link LOREBOOK_SCAN_FIELDS}. */
+/** The scannable text of the cards in play (and the request's steering), gathered for {@link LOREBOOK_SCAN_FIELDS}. */
 export type LorebookScanFieldText = Partial<Record<LorebookScanField, string>>;
 
 /** Join what several characters carry in one field; a group chat scans all of them. */
@@ -172,14 +181,18 @@ function joinTrait(characters: { traits: CharacterTraits }[], key: keyof Charact
  */
 export function lorebookScanFields(
 	characters: { traits: CharacterTraits }[],
-	persona: { traits: CharacterTraits } | null | undefined
+	persona: { traits: CharacterTraits } | null | undefined,
+	/** Text of the steering notes this request carries. Only the prompt that sends steering
+	 *  passes it: a surface whose prompt has no steering block has nothing of it to scan. */
+	steering = ''
 ): LorebookScanFieldText {
 	return {
 		characterDescription: joinTrait(characters, 'description'),
 		characterPersonality: joinTrait(characters, 'personality'),
 		scenario: joinTrait(characters, 'scenario'),
 		creatorNotes: joinTrait(characters, 'creatorNotes'),
-		personaDescription: persona ? persona.traits.description : ''
+		personaDescription: persona ? persona.traits.description : '',
+		steering
 	};
 }
 
