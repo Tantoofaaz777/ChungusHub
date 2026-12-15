@@ -1114,6 +1114,13 @@
 		background: color-mix(in srgb, var(--color-bg-secondary) 54%, transparent);
 	}
 
+	/* A panel that opens the message sits where the first paragraph would: the content box
+	   already pads its top, and the thinking bar above it already pads its bottom, so the
+	   panel's own margin only stacked a third gap between the two bars. */
+	.prose > details:first-child {
+		margin-top: 0;
+	}
+
 	/* A closed panel is its header and nothing else. The body's breathing room arrives
 	   with the body, or the fold leaves a strip of dead space under every title. */
 	.prose details[open] {
