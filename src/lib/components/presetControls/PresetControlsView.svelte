@@ -755,6 +755,12 @@
 		color: var(--color-text-muted);
 	}
 
+	/* Two notices back to back read as one group, so they sit closer than the sheet's own
+	   section gap (1.6rem): this takes it down to 0.6rem. */
+	.pcv-carried + .pcv-status {
+		margin-top: -1rem;
+	}
+
 	.pcv-carried-text {
 		flex: 1;
 		min-width: 0;
