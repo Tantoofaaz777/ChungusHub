@@ -4,6 +4,8 @@
   room and stack in a tight dock, so nothing ever cramps at 360px.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
@@ -25,6 +27,23 @@
 	}
 
 	let { control, macroError, sections = [], onChange }: Props = $props();
+
+	// Local list the option drag zone reorders: `consider` fires on every frame of a drag and
+	// must not write the preset draft each time, so only `finalize` commits.
+	const flipDurationMs = 160;
+	let optionList = $state<PromptControlOption[]>(untrack(() => [...(control.options ?? [])]));
+	$effect(() => {
+		optionList = [...(control.options ?? [])];
+	});
+
+	function considerOptions(e: CustomEvent<DndEvent<PromptControlOption>>): void {
+		optionList = e.detail.items;
+	}
+
+	function finalizeOptions(e: CustomEvent<DndEvent<PromptControlOption>>): void {
+		optionList = e.detail.items;
+		setOptions([...e.detail.items]);
+	}
 
 	const typeOptions: { id: PromptControlType; label: string }[] = [
 		{ id: 'text', label: 'Text (single line)' },
@@ -411,9 +430,18 @@
 			{#if (control.options ?? []).length === 0}
 				<p class="ce-note ce-note--italic">No options yet.</p>
 			{:else}
-				<div class="ce-options">
-					{#each control.options ?? [] as option (option.id)}
+				<div
+					class="ce-options"
+					use:dragHandleZone={{ items: optionList, type: 'pb-control-options', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180 }}
+					onconsider={considerOptions}
+					onfinalize={finalizeOptions}
+				>
+					{#each optionList as option (option.id)}
 						<div class="ce-option">
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<span class="ce-option-grip" use:dragHandle aria-label="Drag to reorder" title="Drag to reorder">
+								<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
+							</span>
 							<!-- Default marker -->
 							{#if control.type === 'select' || control.type === 'radio'}
 								<button
@@ -614,6 +642,23 @@
 		.ce-option-why {
 			grid-column: 1 / -1;
 		}
+	}
+
+	.ce-option-grip {
+		margin-top: 0.5rem;
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--color-text-muted);
+		cursor: grab;
+		opacity: 0.6;
+		transition: opacity 120ms ease, color 120ms ease;
+	}
+
+	.ce-option-grip:hover {
+		opacity: 1;
+		color: var(--color-text-secondary);
 	}
 
 	.ce-default-radio {
