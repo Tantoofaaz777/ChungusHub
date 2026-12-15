@@ -129,6 +129,9 @@ interface LiveGeneration {
 	 *  one the timings use, because this number is answered to a client rather than measured:
 	 *  the elapsed time is computed here and sent, so the two clocks never have to agree. */
 	startedAt: number;
+	/** The retry wait the provider is in right now, so a page that re-attaches mid-wait still
+	 *  sees it. `until` is wall clock; the frame sends what is left of it. Null otherwise. */
+	retry: { service: string; status: number; attempt: number; max: number; until: number } | null;
 }
 type LlmCompletionResult = Awaited<ReturnType<typeof complete>>;
 const generations = new Map<string, LiveGeneration>();
@@ -1202,7 +1205,8 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		dropTimer: null,
 		source: msg.source ?? 'completion',
 		commitChatId: committingChatId,
-		startedAt: Date.now()
+		startedAt: Date.now(),
+		retry: null
 	};
 	generations.set(msg.id, gen);
 
@@ -1259,6 +1263,10 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 			tuning: msg.tuning,
 			routing: msg.routing,
 			signal: controller.signal,
+			onRetry: (notice) => {
+				gen.retry = notice && { service: notice.service, status: notice.status, attempt: notice.attempt, max: notice.max, until: Date.now() + notice.delayMs };
+				emitGeneration(gen, { t: 'llm-retry', id: msg.id, retry: notice });
+			},
 			onServiceTier: capture ? (source, tier) => { (serviceTier ??= {})[source] = tier; } : undefined,
 			// Only wire token callbacks when streaming: their presence is what makes the
 			// provider issue a streaming request, so stream:false genuinely asks the API for
@@ -1384,7 +1392,10 @@ function handleLlmAttach(
 			t: 'llm-attached',
 			id,
 			content: gen.content.slice(haveContent),
-			thinking: gen.thinking.slice(haveThinking)
+			thinking: gen.thinking.slice(haveThinking),
+			retry: gen.retry && !gen.settled
+				? { service: gen.retry.service, status: gen.retry.status, attempt: gen.retry.attempt, max: gen.retry.max, delayMs: Math.max(0, gen.retry.until - Date.now()) }
+				: null
 		})
 	);
 	if (gen.settled) {

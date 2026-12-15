@@ -74,3 +74,112 @@ test('Google AI Studio honors Flex for both response modes and fails without ret
 		expect(requests[4]).not.toHaveProperty('service_tier');
 	} finally { network.mockRestore(); }
 });
+
+test('Google AI Studio retries a 503 only when the connection asks, with the same request and tier', async () => {
+	const provider = new OpenAICompatibleProvider(googleaistudio);
+	provider.configure({ apiKey: 'retry-test-key' });
+	const bodies: string[] = [];
+	let refusals = 0;
+	let status = 503;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+		bodies.push(String(init?.body));
+		if (refusals > 0) {
+			refusals--;
+			// Retry-After: 0 keeps the test instant and proves the header wins over the backoff.
+			return Response.json({ error: { message: 'The model is overloaded.' } }, { status, headers: { 'Retry-After': '0' } });
+		}
+		return Response.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] });
+	});
+	try {
+		const base: LLMCompletionOptions = { model: 'gemini-3.8-flash', messages: [{ role: 'user', content: 'Hi' }], params: { service_tier: 'flex' } };
+
+		// Off (absent or 0): the first 503 fails, exactly as before.
+		refusals = 1;
+		await expect(provider.complete(base)).rejects.toThrow('The model is overloaded.');
+		refusals = 1;
+		await expect(provider.complete({ ...base, tuning: { retryAttempts: 0 } })).rejects.toThrow('The model is overloaded.');
+		expect(bodies).toHaveLength(2);
+
+		// On: two refusals then success, and every attempt sent the identical body (same Flex tier).
+		bodies.length = 0;
+		refusals = 2;
+		expect((await provider.complete({ ...base, tuning: { retryAttempts: 2 } })).content).toBe('OK');
+		expect(bodies).toHaveLength(3);
+		expect(new Set(bodies).size).toBe(1);
+		expect(JSON.parse(bodies[0])).toMatchObject({ service_tier: 'flex' });
+
+		// Exhausted: the last refusal is reported along with how many retries were spent.
+		bodies.length = 0;
+		refusals = 5;
+		await expect(provider.complete({ ...base, tuning: { retryAttempts: 2 } })).rejects.toThrow('The model is overloaded. (still failing after 2 retries)');
+		expect(bodies).toHaveLength(3);
+
+		// Only the declared status is retried, and a hand-sent count is clamped to the cap.
+		bodies.length = 0;
+		status = 500;
+		refusals = 1;
+		await expect(provider.complete({ ...base, tuning: { retryAttempts: 3 } })).rejects.toThrow('The model is overloaded.');
+		expect(bodies).toHaveLength(1);
+		status = 503;
+		bodies.length = 0;
+		refusals = 100;
+		await expect(provider.complete({ ...base, tuning: { retryAttempts: 9999 } })).rejects.toThrow('still failing after 5 retries');
+		expect(bodies).toHaveLength(6);
+	} finally { network.mockRestore(); }
+});
+
+test('Stop ends a Google AI Studio retry wait at once', async () => {
+	const provider = new OpenAICompatibleProvider(googleaistudio);
+	provider.configure({ apiKey: 'retry-stop-key' });
+	let calls = 0;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async () => {
+		calls++;
+		return Response.json({ error: { message: 'Overloaded' } }, { status: 503, headers: { 'Retry-After': '30' } });
+	});
+	try {
+		const controller = new AbortController();
+		setTimeout(() => controller.abort(), 100);
+		const startedAt = performance.now();
+		const failure = await provider.complete({
+			model: 'gemini-3.8-flash', messages: [{ role: 'user', content: 'Hi' }],
+			tuning: { retryAttempts: 3 }, signal: controller.signal
+		}).catch((e: Error) => e);
+		expect((failure as Error).name).toBe('AbortError');
+		expect(calls).toBe(1);
+		expect(performance.now() - startedAt).toBeLessThan(3_000);
+	} finally { network.mockRestore(); }
+});
+
+test('Google AI Studio reports each retry wait to the caller and ends the notice once a request gets through', async () => {
+	const provider = new OpenAICompatibleProvider(googleaistudio);
+	provider.configure({ apiKey: 'retry-notice-key' });
+	let refusals = 0;
+	const network = spyOn(globalThis, 'fetch').mockImplementation(async () => {
+		if (refusals > 0) {
+			refusals--;
+			return Response.json({ error: { message: 'Overloaded' } }, { status: 503, headers: { 'Retry-After': '0' } });
+		}
+		return Response.json({ choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }] });
+	});
+	try {
+		const notices: unknown[] = [];
+		const options: LLMCompletionOptions = {
+			model: 'gemini-3.8-flash', messages: [{ role: 'user', content: 'Hi' }],
+			tuning: { retryAttempts: 3 }, onRetry: notice => { notices.push(notice); }
+		};
+		refusals = 2;
+		await provider.complete(options);
+		const base = { service: 'Google AI Studio', status: 503, max: 3, delayMs: 0 };
+		expect(notices).toEqual([{ ...base, attempt: 1 }, { ...base, attempt: 2 }, null]);
+
+		// A request that never needed a retry says nothing, and one that runs out of retries
+		// ends with the error rather than a trailing "over".
+		notices.length = 0;
+		await provider.complete(options);
+		expect(notices).toEqual([]);
+		refusals = 9;
+		await expect(provider.complete({ ...options, tuning: { retryAttempts: 1 } })).rejects.toThrow('still failing after 1 retry');
+		expect(notices).toHaveLength(1);
+		expect(notices[0]).toMatchObject({ attempt: 1, max: 1 });
+	} finally { network.mockRestore(); }
+});

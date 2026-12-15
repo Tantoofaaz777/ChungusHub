@@ -425,6 +425,9 @@ export interface ChatStream {
 	 *  bubble ALONE: an opening is a new beginning beside the ones already there, not a
 	 *  turn after them, so leaving the path on screen would read as a reply to it. */
 	openingScene: boolean;
+	/** Set while the provider refused the start of this generation and the same request is
+	 *  being retried (503 on Google AI Studio). `until` is when the current wait ends. */
+	retry?: { service: string; status: number; attempt: number; max: number; until: number } | null;
 }
 
 /** Action to take after editing a message */

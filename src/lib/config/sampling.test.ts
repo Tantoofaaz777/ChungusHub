@@ -115,3 +115,15 @@ test('NanoGPT uses the advertised effort levels in settings and when building a 
 	expect(tune('medium', glmModel)?.reasoningEffort).toBeUndefined();
 	expect(tune('max')?.reasoningEffort).toBeUndefined();
 });
+
+test('retry attempts ride the tuning only for a provider that declares retry, and only when on', () => {
+	const tune = (retryAttempts: number, retry: boolean) =>
+		buildGenerationTuning({ ...DEFAULT_GENERATION_SETTINGS, retryAttempts }, null, 'none', null, false, null, undefined, retry);
+
+	expect(googleaistudio.retry).toEqual({ statuses: [503] });
+	expect(tune(3, true)).toEqual({ retryAttempts: 3 });
+	expect(tune(0, true)).toBeUndefined();
+	expect(tune(3, false)).toBeUndefined();
+	expect(tune(99, true)).toEqual({ retryAttempts: 5 });
+	expect(DEFAULT_GENERATION_SETTINGS.retryAttempts).toBe(0);
+});

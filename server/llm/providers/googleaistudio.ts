@@ -61,5 +61,8 @@ export const googleaistudio: ProviderProfile = {
 	// Implicit automatic caching on Gemini 2.5+ (explicit cached-content objects need a
 	// separate API we don't drive); no cache_control on the compat layer, no opt-out.
 	// Reads report under usage.total_cached_tokens.
-	caching: { mode: 'auto' }
+	caching: { mode: 'auto' },
+	// 503 = the model or Flex capacity is overloaded; it is answered before any output, so the
+	// same request can be repeated without duplicating text. Off until a connection opts in.
+	retry: { statuses: [503] }
 };

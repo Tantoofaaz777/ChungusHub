@@ -183,6 +183,8 @@ export interface ProviderMetadata {
 	verbosity: boolean | 'reported';
 	/** Prompt-caching nature (null = no caching we can drive or report). */
 	caching: CachingPolicy | null;
+	/** Start-of-call refusals (503) can be retried automatically on request. */
+	retry: boolean;
 }
 
 /**
@@ -209,7 +211,8 @@ export function providerMetadata(): Record<ProviderName, ProviderMetadata> {
 			reasoning: profile.reasoning ?? null,
 			media: profile.media ?? null,
 			verbosity: profile.verbosity ?? false,
-			caching: profile.caching ?? null
+			caching: profile.caching ?? null,
+			retry: !!profile.retry
 		};
 	}
 	return out;

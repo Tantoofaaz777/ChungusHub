@@ -78,6 +78,8 @@ export interface ProviderMeta {
 	verbosity: boolean | 'reported';
 	/** Prompt-caching nature (null = no caching we can drive or report). */
 	caching: CachingPolicy | null;
+	/** Start-of-call refusals (503) can be retried automatically on request. */
+	retry: boolean;
 }
 
 class LLMService {
@@ -300,7 +302,8 @@ class LLMService {
 			meta?.media ?? null,
 			meta?.verbosity ?? false,
 			meta?.caching ?? null,
-			info
+			info,
+			meta?.retry ?? false
 		);
 		// Attachments only reach providers/models that take image content parts.
 		const sendImages = this.sendsImages(target, model);
@@ -333,6 +336,7 @@ class LLMService {
 			source: options.source,
 			onToken: stream ? options.onToken : undefined,
 			onThinkingToken: stream ? options.onThinkingToken : undefined,
+			onRetry: options.onRetry,
 			signal: options.signal,
 			commit: options.commit,
 			continuation: options.continuation

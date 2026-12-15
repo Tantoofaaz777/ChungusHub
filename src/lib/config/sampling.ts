@@ -23,6 +23,7 @@ import type {
 	ParamPolicy,
 	ResolvedParamPolicy
 } from '#lib/types/llm.ts';
+import { normalizeRetryAttempts } from '#shared/retry.ts';
 
 /** A numeric sampling knob rendered as a slider. */
 export interface SamplingSlider {
@@ -380,7 +381,8 @@ export function buildGenerationTuning(
 	media: MediaPolicy | null,
 	verbosity: boolean | 'reported',
 	caching: CachingPolicy | null,
-	model: ModelInfo | undefined
+	model: ModelInfo | undefined,
+	retry = false
 ): GenerationTuning | undefined {
 	const out: GenerationTuning = {};
 	const policy = resolveReasoningPolicy(reasoning, dialect);
@@ -396,6 +398,9 @@ export function buildGenerationTuning(
 	// Inline-marker parsing is our own post-processing, not a wire param, so no capability
 	// gate applies: only the non-default (off) state is carried.
 	if (!g.parseReasoning) out.parseInlineReasoning = false;
+	// Retrying a 503 is a transport behaviour, not a wire field: only a provider that declares
+	// it shows the control, so only then is the choice carried (and only when it is on).
+	if (retry && normalizeRetryAttempts(g.retryAttempts) > 0) out.retryAttempts = normalizeRetryAttempts(g.retryAttempts);
 	if (g.verbosity !== 'auto' && verbosityVisible(verbosity, model)) out.verbosity = g.verbosity;
 	if (g.imageDetail !== 'auto' && imageDetailVisible(media, model)) out.imageDetail = g.imageDetail;
 	// Explicit-caching providers only: carry the on/off + TTL choice. Auto/none providers cache

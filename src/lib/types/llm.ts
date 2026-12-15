@@ -108,6 +108,9 @@ export interface GenerationTuning {
 	promptCaching?: boolean;
 	/** Cache lifetime for those breakpoints, where the provider honours 1h (else 5m). */
 	cacheTtl?: '5m' | '1h';
+	/** Extra attempts after a start-of-call refusal (503), honoured only by a provider whose
+	 *  profile declares `retry`. Clamped server-side; absent/0 = fail on the first refusal. */
+	retryAttempts?: number;
 }
 
 /**
@@ -356,6 +359,9 @@ export interface GenerationSettings {
 	/** Cache lifetime for explicit caching, where the provider honours 1h (Anthropic).
 	 *  1h costs more to write but pays off across long chats. */
 	cacheTtl: '5m' | '1h';
+	/** Extra attempts after a 503 at the start of a call, for providers that declare `retry`
+	 *  (Google AI Studio). 0 = off: the first refusal fails the generation. */
+	retryAttempts: number;
 }
 
 export const DEFAULT_GENERATION_SETTINGS: GenerationSettings = {
@@ -379,7 +385,8 @@ export const DEFAULT_GENERATION_SETTINGS: GenerationSettings = {
 	sendImages: true,
 	imageDetail: 'auto',
 	promptCaching: false,
-	cacheTtl: '5m'
+	cacheTtl: '5m',
+	retryAttempts: 0
 };
 
 /**
@@ -435,6 +442,18 @@ export interface Connection {
 	customBody?: import('#shared/custom-body.ts').CustomBody;
 }
 
+/** A generation is waiting out a refused start (e.g. a 503) before repeating the same request. */
+export interface LLMRetryNotice {
+	/** Display name of the service that refused. */
+	service: string;
+	status: number;
+	/** 1-based number of the retry about to be made, out of `max`. */
+	attempt: number;
+	max: number;
+	/** How long the wait lasts from the moment it was reported. */
+	delayMs: number;
+}
+
 export interface LLMCompletionOptions {
 	model: string;
 	messages: LLMMessage[];
@@ -448,6 +467,9 @@ export interface LLMCompletionOptions {
 	tuning?: GenerationTuning;
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
+	/** A refused start is being waited out before a retry; null = it is over. Optional: only
+	 *  the chat's own generations show it. */
+	onRetry?: (notice: LLMRetryNotice | null) => void;
 	signal?: AbortSignal;
 	/** Where this reply belongs in the story, for the two calls whose turn the SERVER writes
 	 *  (a reply, an opening scene). Absent everywhere else, which is what keeps every other

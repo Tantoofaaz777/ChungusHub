@@ -140,6 +140,10 @@ export interface ProviderProfile {
 	verbosity?: boolean | 'reported';
 	/** Prompt-caching nature (absent = the API has no caching we can drive or report). */
 	caching?: CachingPolicy;
+	/** HTTP statuses at the start of a completion that are worth repeating, same request, with
+	 *  backoff, when the connection asks for it (`tuning.retryAttempts`). Absent = never retried,
+	 *  and the client hides the control. Only statuses that arrive before any output belong here. */
+	retry?: { statuses: number[] };
 
 	/**
 	 * Provider-specific /models field mapping, merged over the generic

@@ -57,6 +57,7 @@
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { parseCustomBody } from '#shared/custom-body.ts';
 	import { googleAiModelId, supportsGoogleAiServiceTiers } from '#shared/google-ai.ts';
+	import { RETRY_ATTEMPT_CHOICES, normalizeRetryAttempts } from '#shared/retry.ts';
 
 	type Status = 'idle' | 'binding' | 'valid' | 'invalid';
 
@@ -190,6 +191,11 @@
 		value: t.value,
 		label: t.label,
 		title: t.hint
+	}));
+	const RETRY_OPTIONS = RETRY_ATTEMPT_CHOICES.map((n) => ({
+		value: String(n),
+		label: n === 0 ? 'Off' : `${n}×`,
+		title: n === 0 ? 'Fail on the first 503' : `Up to ${n} extra ${n === 1 ? 'attempt' : 'attempts'} after a 503`
 	}));
 	const googleAiTierSupported = $derived(googleAi && supportsGoogleAiServiceTiers(pickerModel));
 	const tierOptions = $derived(googleAi ? TIER_OPTIONS.map(option => option.value === 'default'
@@ -660,6 +666,22 @@
 							{/if}
 						{/if}
 					</div>
+					{#if meta?.retry}
+						<div class="row-block">
+							<div class="slider-label-wrap">
+								<span class="slider-label">Retry on 503</span>
+								<InfoTip
+									text="When Google reports the service as unavailable (503) before answering, send the same request again after a short, growing pause. Stop cancels the wait. Nothing is retried once a reply has started."
+								/>
+							</div>
+							<PillRow
+								options={RETRY_OPTIONS}
+								current={String(gen.retryAttempts)}
+								onpick={(v) => updateGen('retryAttempts', normalizeRetryAttempts(Number(v)))}
+								label="Retry on 503"
+							/>
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</section>

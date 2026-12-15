@@ -9,6 +9,7 @@
 	import MemoryReminder from '#lib/components/memory/MemoryReminder.svelte';
 	import InputArea from './InputArea.svelte';
 	import ChatHeader from './ChatHeader.svelte';
+	import RetryNotice from './RetryNotice.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import PortraitViewer from './PortraitViewer.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -189,6 +190,7 @@
 					{#if recoveredGenerations.entries.length}
 						<div class="recovery-notice" role="status"><span>{recoveredGenerations.entries.length} saved response{recoveredGenerations.entries.length === 1 ? '' : 's'} ready for recovery</span><Button variant="ghost" size="sm" onclick={() => recoveredGenerations.open = true}>Review saved text</Button></div>
 					{/if}
+					<RetryNotice />
 					<InputArea
 						onSend={handleSendMessage}
 						onCancel={handleCancelGeneration}

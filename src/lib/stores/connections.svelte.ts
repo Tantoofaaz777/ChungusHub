@@ -16,6 +16,7 @@
 import { readSetting, writeSetting, registerSettingsReload, reloadSettings } from '#lib/services/syncedSetting.ts';
 import { db } from '#lib/services/database.ts';
 import { customBodyError } from '#shared/custom-body.ts';
+import { normalizeRetryAttempts } from '#shared/retry.ts';
 import { ENGINES } from '#lib/engines/registry.ts';
 import { DECLARABLE_PARAMS, REASONING_DIALECTS, supportsSamplingOmissions } from '#lib/config/sampling.ts';
 import {
@@ -113,7 +114,8 @@ function normalizeConnection(raw: Partial<Connection> | null): Connection | null
 		reasoningDialect: dialect,
 		generation: {
 			...DEFAULT_GENERATION_SETTINGS, ...(raw.generation ?? {}),
-			sendTemperature: raw.generation?.sendTemperature !== false
+			sendTemperature: raw.generation?.sendTemperature !== false,
+			retryAttempts: normalizeRetryAttempts(raw.generation?.retryAttempts)
 		},
 		customBody: raw.customBody && !customBodyError(raw.customBody) ? raw.customBody : undefined
 	};

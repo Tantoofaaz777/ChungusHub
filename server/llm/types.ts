@@ -87,6 +87,9 @@ export interface GenerationTuning {
 	promptCaching?: boolean;
 	/** Cache lifetime for those breakpoints, where the provider honours 1h (else 5m). */
 	cacheTtl?: '5m' | '1h';
+	/** Extra attempts after a start-of-call refusal (503), honoured only by a provider whose
+	 *  profile declares `retry`. Clamped server-side; absent/0 = fail on the first refusal. */
+	retryAttempts?: number;
 }
 
 /** Rich model metadata normalized from a provider's /models endpoint. */
@@ -137,6 +140,18 @@ export interface ProviderAccount {
 	balance: number | null;
 }
 
+/** A completion is waiting out a refused start (e.g. 503) before repeating the same request. */
+export interface LLMRetryNotice {
+	/** Display name of the service that refused, for the notice shown to the reader. */
+	service: string;
+	status: number;
+	/** 1-based number of the retry about to be made, out of `max`. */
+	attempt: number;
+	max: number;
+	/** How long the wait before it lasts, from the moment this is reported. */
+	delayMs: number;
+}
+
 export interface LLMCompletionOptions {
 	model: string;
 	messages: LLMMessage[];
@@ -152,6 +167,9 @@ export interface LLMCompletionOptions {
 	onThinkingToken?: (token: string) => void;
 	/** Debug capture at the provider boundary, including requests that fail. */
 	onServiceTier?: (source: keyof import('../../shared/prompt-log').PromptLogServiceTier, tier: string) => void;
+	/** A refused start is being waited out before a retry; null = the wait is over and the
+	 *  request was accepted. Only providers that declare `retry` ever call it. */
+	onRetry?: (notice: LLMRetryNotice | null) => void;
 	signal?: AbortSignal;
 	/** OpenRouter `provider` routing object (already snake_cased); ignored by others. */
 	providerRouting?: Record<string, unknown>;

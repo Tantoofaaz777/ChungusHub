@@ -18,8 +18,11 @@ import {
 	type InlineReasoningParser
 } from './inline-reasoning';
 import type { ChatProvider, ProviderProfile, ProviderRuntime } from './providers/types';
+import { normalizeRetryAttempts } from '../../shared/retry';
 import {
 	timedFetch,
+	retryDelayMs,
+	abortableSleep,
 	readBodyCapped,
 	readJsonCapped,
 	sseData,
@@ -337,16 +340,38 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		);
 		this.profile.prepareCompletion?.(body, options);
 
-		const response = await timedFetch(
-			`${await this.resolveBase(typed, headers)}/chat/completions`,
-			{ method: 'POST', headers, body: JSON.stringify(body), signal: options.signal },
-			COMPLETION_START_BACKSTOP_MS,
-			`${this.displayName} completion`
-		);
-
-		if (!response.ok) {
-			throw new Error(await this.extractErrorMessage(response));
+		const url = `${await this.resolveBase(typed, headers)}/chat/completions`;
+		const serialized = JSON.stringify(body);
+		// Only a provider that declares `retry` ever repeats a request, and only when the
+		// connection asked (tuning.retryAttempts, clamped here because it arrives off the wire).
+		const retryStatuses = this.profile.retry?.statuses ?? [];
+		const maxRetries = retryStatuses.length ? normalizeRetryAttempts(options.tuning?.retryAttempts) : 0;
+		let retries = 0;
+		let response: Response;
+		for (;;) {
+			response = await timedFetch(
+				url,
+				{ method: 'POST', headers, body: serialized, signal: options.signal },
+				COMPLETION_START_BACKSTOP_MS,
+				`${this.displayName} completion`
+			);
+			if (response.ok) break;
+			// A refusal at the start of the call produced nothing, so repeating the identical
+			// request cannot duplicate text, and the tier/model asked for never changes.
+			if (retries < maxRetries && retryStatuses.includes(response.status)) {
+				const wait = retryDelayMs(retries, response.headers.get('retry-after'));
+				await response.body?.cancel().catch(() => {});
+				retries++;
+				console.warn(`[${this.displayName}] HTTP ${response.status}: retry ${retries}/${maxRetries} in ${(wait / 1000).toFixed(1)}s`);
+				options.onRetry?.({ service: this.displayName, status: response.status, attempt: retries, max: maxRetries, delayMs: wait });
+				await abortableSleep(wait, options.signal);
+				continue;
+			}
+			const message = await this.extractErrorMessage(response);
+			throw new Error(retries ? `${message} (still failing after ${retries} ${retries === 1 ? 'retry' : 'retries'})` : message);
 		}
+		// The last refusal was waited out and this attempt got through: the notice is over.
+		if (retries) options.onRetry?.(null);
 		const headerError = this.profile.completionHeaderError?.(response.headers, body, options.onServiceTier);
 		if (headerError) {
 			await response.body?.cancel().catch(() => {});

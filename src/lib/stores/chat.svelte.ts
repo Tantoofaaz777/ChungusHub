@@ -1,4 +1,5 @@
 import type { Chat, Message, ChatState, ChatStream, MessagesDelta } from '#lib/types/chat.ts';
+import type { LLMRetryNotice } from '#lib/types/llm.ts';
 import {
 	DEFAULT_CHAT_FEATURE_STATE,
 	normalizeChatFeatureState,
@@ -987,7 +988,19 @@ class ChatStore {
 			reasoningTiming: null,
 			continuingMessageId: opts.continuingMessageId ?? null,
 			replacingMessageId: opts.replacingMessageId ?? null,
-			openingScene: opts.openingScene ?? false
+			openingScene: opts.openingScene ?? false,
+			retry: null
+		};
+		this.streamPreview = { ...this.stream };
+	}
+
+	/** The provider refused the start and the same request is being retried (null = over).
+	 *  Rare and slow-moving, so it paints at once instead of riding the token pacing. */
+	setStreamRetry(notice: LLMRetryNotice | null): void {
+		if (!this.stream) return;
+		this.stream.retry = notice && {
+			service: notice.service, status: notice.status, attempt: notice.attempt, max: notice.max,
+			until: Date.now() + notice.delayMs
 		};
 		this.streamPreview = { ...this.stream };
 	}

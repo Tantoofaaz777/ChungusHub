@@ -350,6 +350,7 @@ interface PendingLlm {
 	reject: (err: Error) => void;
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
+	onRetry?: (notice: import('#lib/types/llm.ts').LLMRetryNotice | null) => void;
 	/** Zero point for both clocks: the moment the request left this page. */
 	startedAt: number;
 	/** First token of either kind. Stays unset on a non-streamed call, where none arrives. */
@@ -401,6 +402,15 @@ export interface LlmResult {
 
 
 const pendingLlm = new Map<string, PendingLlm>();
+
+/** A retry frame's payload, trusted no further than its shape: null (or anything else) ends the notice. */
+function retryNotice(raw: unknown): import('#lib/types/llm.ts').LLMRetryNotice | null {
+	if (!raw || typeof raw !== 'object') return null;
+	const r = raw as Record<string, unknown>;
+	if (typeof r.service !== 'string' || typeof r.status !== 'number' || typeof r.attempt !== 'number'
+		|| typeof r.max !== 'number' || typeof r.delayMs !== 'number') return null;
+	return { service: r.service, status: r.status, attempt: r.attempt, max: r.max, delayMs: r.delayMs };
+}
 
 // ===== Prompt debug log bus =====
 //
@@ -946,6 +956,12 @@ function handleWsMessage(raw: unknown): void {
 			pending.onThinkingToken?.(token);
 			break;
 		}
+		case 'llm-retry': {
+			const pending = pendingLlm.get(String(msg.id));
+			if (!pending) break;
+			pending.onRetry?.(retryNotice(msg.retry));
+			break;
+		}
 		case 'llm-attached': {
 			// Everything that streamed while this page was not listening, in one piece.
 			// Thinking first, because that is the order it arrived in on the server.
@@ -961,6 +977,8 @@ function handleWsMessage(raw: unknown): void {
 				pending.receivedContent += content.length;
 				pending.onToken?.(content);
 			}
+			// Still waiting out a refused start when the page came back.
+			if (msg.retry) pending.onRetry?.(retryNotice(msg.retry));
 			// A Stop pressed while there was no socket to send it on. It travels now, and the
 			// generation answers it with the partial exactly as an unbroken one would have.
 			if (pending.cancelPending) sendLlmCancel(String(msg.id), pending);
@@ -1077,6 +1095,7 @@ export interface LlmRequest {
 	deliverTokens: boolean;
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
+	onRetry?: (notice: import('#lib/types/llm.ts').LLMRetryNotice | null) => void;
 	signal?: AbortSignal;
 	/** Present only for the two calls whose reply the SERVER writes into the story. The shape
 	 *  is shared, since the server reads it off the wire (shared/generation.ts). */
@@ -1103,6 +1122,7 @@ export async function llmComplete(req: LlmRequest): Promise<LlmResult> {
 			reject,
 			onToken: req.onToken,
 			onThinkingToken: req.onThinkingToken,
+			onRetry: req.onRetry,
 			startedAt: performance.now(),
 			receivedContent: 0,
 			receivedThinking: 0
