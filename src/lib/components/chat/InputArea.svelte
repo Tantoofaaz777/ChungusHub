@@ -6,6 +6,7 @@
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import AuthorsNotesDialog from './AuthorsNotesDialog.svelte';
+	import PresetControlsSheet from '#lib/components/presetControls/PresetControlsSheet.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
 	import { resolveAuthorsNote } from '../../../../shared/character-authors-note';
@@ -199,6 +200,7 @@
 
 	let activePath = $derived(chatStore.currentChatState?.activePath ?? []);
 	let authorsNotesOpen = $state(false);
+	let presetControlsOpen = $state(false);
 	let authorsNotesActive = $derived(!!resolveAuthorsNote(
 		chatAuthorsNote(chatStore.activeChat),
 		characterLibraryStore.authorsNoteForVersion(activeCharacterEntry, chatStore.activeChat?.characterVersionId)
@@ -239,6 +241,7 @@
 		// them: its gates were resolved against the chat that just left the screen.
 		steeringOpen = false;
 		authorsNotesOpen = false;
+		presetControlsOpen = false;
 		bookmarksOpen = false;
 		moreOpen = false;
 		transformKind = null;
@@ -860,6 +863,22 @@
 
 </script>
 
+{#snippet presetControlsButton()}
+	{#if chatStore.activeChatId}
+		<button
+			type="button"
+			onclick={() => (presetControlsOpen = true)}
+			class="composer-icon-btn"
+			aria-label="Preset Controls"
+			aria-haspopup="dialog"
+			aria-expanded={presetControlsOpen}
+			title="Preset Controls"
+		>
+			<Icon name="slidersH" class="w-4 h-4" />
+		</button>
+	{/if}
+{/snippet}
+
 {#snippet notesButton()}
 	{#if chatStore.activeChatId}
 		<button
@@ -1065,6 +1084,7 @@
 
 				<div class="flex items-center gap-1 self-end">
 					{#if compact}
+						{@render presetControlsButton()}
 						{@render notesButton()}
 						{@render steeringButton()}
 					{/if}
@@ -1289,6 +1309,10 @@
 	{#key chatStore.activeChatId}
 		<ChatBookmarksDialog chatId={chatStore.activeChatId} open={bookmarksOpen} onClose={() => bookmarksOpen = false} />
 	{/key}
+{/if}
+
+{#if compact && chatStore.activeChatId}
+	<PresetControlsSheet open={presetControlsOpen} onClose={() => (presetControlsOpen = false)} />
 {/if}
 
 {#if authorsNotesOpen && chatStore.activeChatId}

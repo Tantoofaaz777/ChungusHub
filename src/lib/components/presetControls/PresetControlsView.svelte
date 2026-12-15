@@ -30,6 +30,10 @@
 	import { getControlValue } from '#lib/utils/prompt-controls.ts';
 	import type { PromptControl, PromptPresetBundle } from '#lib/types/database.ts';
 
+	/** Called just before this page sends the reader elsewhere (Settings), so a host that
+	 *  floats it over the chat, like the touch sheet, can put itself away first. */
+	let { onNavigate }: { onNavigate?: () => void } = $props();
+
 	// Make sure presets are loaded; the guard inside initialize() makes re-runs free.
 	$effect(() => {
 		presetService.initialize();
@@ -289,6 +293,7 @@
 	}
 
 	function openPromptBuilder(): void {
+		onNavigate?.();
 		uiStore.settingsPage = 'prompt-builder';
 		uiStore.openSettings();
 	}
@@ -323,6 +328,7 @@
 	});
 
 	function openRegexRules(): void {
+		onNavigate?.();
 		uiStore.gotoSettingsPage('regex');
 		uiStore.openSettings();
 	}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The chat-area tools as a sheet: Preset Controls, Memory, Threads and Prompt Debug. Opened
+	 * The chat-area tools as a sheet: Memory, Threads, Prompt Builder and Prompt Debug. Opened
 	 * from the chat header and from the navigation pill in the touch layout.
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -18,6 +18,13 @@
 	function openTool(overlay: OverlayType) {
 		onClose();
 		if (uiStore.activeOverlay !== overlay) uiStore.openOverlay(overlay, flushPanels);
+	}
+
+	// Settings → Prompt Builder, which opens on the preset in use.
+	function openBuilder() {
+		onClose();
+		uiStore.gotoSettingsPage('prompt-builder');
+		uiStore.openSettings(flushPanels);
 	}
 
 	function openDebug() {
@@ -57,6 +64,13 @@
 				<span class="tools-hint" class:is-status={reporting}>{hintFor(tool)}</span>
 			</button>
 		{/each}
+		<button type="button" class="tools-tile" onclick={openBuilder}>
+			<span class="tools-head">
+				<span class="tools-icon"><Icon name="sparkles" class="w-3.5 h-3.5" /></span>
+				<span class="tools-name">Prompt Builder</span>
+			</span>
+			<span class="tools-hint">Edit the preset in use</span>
+		</button>
 		<button type="button" class="tools-tile" class:is-active={uiStore.debugPanelOpen} onclick={openDebug}>
 			<span class="tools-head">
 				<span class="tools-icon" class:has-warning={!!promptTokensStore.warning}>

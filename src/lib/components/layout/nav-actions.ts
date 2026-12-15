@@ -51,9 +51,10 @@ export async function goHome(): Promise<void> {
 
 export type Tool = { overlay: OverlayType; icon: 'slidersH' | 'brain' | 'threads'; label: string; hint: string };
 
-/** The chat-area panels behind Tools in the touch layout (Prompt Debug follows them). */
+/** The chat-area panels behind Tools in the touch layout (Prompt Builder and Prompt Debug
+ *  follow them). Preset Controls is not here: on touch it is a sheet from the composer,
+ *  beside Author's notes. */
 export const TOOLS: Tool[] = [
-	{ overlay: 'presetControls', icon: 'slidersH', label: 'Preset Controls', hint: "The preset's own options" },
 	{ overlay: 'memory', icon: 'brain', label: 'Memory', hint: 'What the story keeps' },
 	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
 ];
