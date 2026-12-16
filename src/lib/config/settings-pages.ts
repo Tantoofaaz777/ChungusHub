@@ -45,12 +45,12 @@ export type SettingsRowIcon =
 	| 'settings'
 	| 'bolt'
 	| 'shield'
-	| 'wrench'
 	| 'filter'
 	| 'flask'
 	| 'archive'
 	| 'info'
 	| 'sliders'
+	| 'promptBuilder'
 	| 'volume';
 
 export interface SettingsRow {
@@ -118,7 +118,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 	{
 		label: 'Advanced',
 		rows: [
-			{ page: 'prompt-builder', label: 'Prompt Builder', icon: 'wrench' },
+			{ page: 'prompt-builder', label: 'Prompt Builder', icon: 'promptBuilder' },
 			{ page: 'regex', label: 'Regex', icon: 'filter' },
 			{ page: 'advanced', label: 'Advanced', icon: 'flask' }
 		]

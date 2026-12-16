@@ -284,7 +284,7 @@
 
 		{#if showEdit}
 			<button type="button" role="menuitem" class="brw-menu-item" onclick={() => closeAnd(() => onEdit?.())}>
-				<Icon name="wrench" class="w-4 h-4" strokeWidth={1.5} />
+				<Icon name="promptBuilder" class="w-4 h-4" strokeWidth={1.5} />
 				<span>Edit in Prompt Builder</span>
 			</button>
 			<div class="pm-menu-divider"></div>

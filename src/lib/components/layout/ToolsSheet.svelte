@@ -66,7 +66,7 @@
 		{/each}
 		<button type="button" class="tools-tile" onclick={openBuilder}>
 			<span class="tools-head">
-				<span class="tools-icon"><Icon name="sparkles" class="w-3.5 h-3.5" /></span>
+				<span class="tools-icon"><Icon name="promptBuilder" class="w-3.5 h-3.5" /></span>
 				<span class="tools-name">Prompt Builder</span>
 			</span>
 			<span class="tools-hint">Edit the preset in use</span>

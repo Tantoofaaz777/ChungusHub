@@ -100,6 +100,7 @@
 		| 'flag'
 		| 'filter'
 		| 'sliders' | 'slidersH'
+		| 'promptBuilder'
 		| 'externalLink'
 		| 'keyboard'
 		| 'arrowUpDown'
@@ -492,6 +493,14 @@
 				'M4 12h2m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h10',
 				'M4 6h8m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h4',
 				'M4 18h10m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h2'
+			]
+		},
+		// Prompt Builder: the braces of a {{macro}} around the slot they fill.
+		promptBuilder: {
+			paths: [
+				'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3',
+				'M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3',
+				'M12 12h.01'
 			]
 		},
 		externalLink: {
