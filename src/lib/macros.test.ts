@@ -123,6 +123,19 @@ describe('preset controls inside card fields', () => {
 		}
 	});
 
+	test('engine macros and side prompts written in a card field resolve too', () => {
+		const traits = { systemPrompt: 'Has {{side::inventory}}; {{lastMessage}}; {{chatHistory}} {{typo}}' };
+		expect(expandMacros('{{charPrompt}}', {
+			...context(traits),
+			sidePrompts: { inventory: 'a lamp' },
+			chatMessages: [{ id: 'm', role: 'user' as const, content: 'hello' } as never]
+		})).toBe('Has a lamp; hello; {{chatHistory}} {{typo}}');
+	});
+
+	test('a card field naming itself is filled once', () => {
+		expect(expandMacros('{{charPrompt}}', context({ systemPrompt: 'A {{charPrompt}}' }))).toBe('A A {{charPrompt}}');
+	});
+
 	test('a control and a card field that name each other stop after one layer', () => {
 		expect(expandMacros('{{charPrompt}}', context({ systemPrompt: 'A {{pov}}' }, 'B {{charPrompt}}')))
 			.toBe('A B A {{pov}}');

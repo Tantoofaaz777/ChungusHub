@@ -365,6 +365,8 @@ export function pruneEmptyTagBlocks(text: string, values: Record<string, string>
 // ============================================================================
 
 export interface MacroContext {
+	/** Set while filling macros found in a card field, which is not done a second layer down. */
+	insideCardField?: boolean;
 	/** Composed author's notes, returned in a single substitution pass. */
 	authorsNote?: string;
 	resolvedPersona?: PromptCharacter | null;
@@ -573,7 +575,7 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 	if (canonical && canonical !== name) return resolveMacro(canonical, context);
 	const { resolvedPersona, resolvedCharacters } = context;
 	if (name === 'authorsNote') return context.authorsNote ?? '';
-	const withControls = (text: string) => expandFieldControls(text, context);
+	const withMacros = (text: string) => expandFieldMacros(text, context);
 
 	// Structural macros belong to prompt-assembly, which preserves their native roles. Empty
 	// here is the fallback for one reached through nested expansion.
@@ -627,7 +629,7 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 		case 'persona':
 			return formatPersona(resolvedPersona ?? null, resolvedCharacters?.[0]?.name || 'Narrator');
 		case 'character':
-			return withControls(formatCharacters(
+			return withMacros(formatCharacters(
 				resolvedCharacters ?? [],
 				resolvedPersona?.name || 'User',
 				context.exampleSeparator ?? DEFAULT_EXAMPLE_SEPARATOR,
@@ -663,15 +665,15 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 	// markers split the raw field into blocks, each re-headered with the preset's separator,
 	// so the budget trim can drop the oldest blocks the same way it drops history turns.
 	// {{mesExamplesRaw}} is the same field with none of that: what the card wrote, with only
-	// self-refs and preset controls expanded. Deliberately outside the trim, because raw means raw.
+	// self-refs and macros expanded. Deliberately outside the trim, because raw means raw.
 	if (name === 'mesExamples' || name === 'mesExamplesRaw') {
 		const char = resolvedCharacters?.[0];
 		const raw = char?.traits.exampleDialogue;
 		if (!char || !raw) return '';
 		const personaName = resolvedPersona?.name || 'User';
 		const pronouns = resolvedPersona ? resolvedPersona.pronouns ?? {} : undefined;
-		if (name === 'mesExamplesRaw') return withControls(expandSelfRefs(raw, char.name, personaName, pronouns));
-		return withControls(formatExampleDialogue(raw, {
+		if (name === 'mesExamplesRaw') return withMacros(expandSelfRefs(raw, char.name, personaName, pronouns));
+		return withMacros(formatExampleDialogue(raw, {
 			separator: context.exampleSeparator ?? DEFAULT_EXAMPLE_SEPARATOR,
 			dropOldest: context.droppedExampleBlocks ?? 0,
 			charName: char.name,
@@ -680,8 +682,8 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 		}));
 	}
 
-	// Per-field character macros: the bound character's field value (self-refs and preset
-	// controls expanded), with no labels or framing, so the preset author supplies the wrapping. Engine-resolved,
+	// Per-field character macros: the bound character's field value (self-refs and macros
+	// expanded), with no labels or framing, so the preset author supplies the wrapping. Engine-resolved,
 	// so a stray control can't shadow them.
 	const fieldKey = Object.hasOwn(CHARACTER_FIELD_MACROS, name) ? CHARACTER_FIELD_MACROS[name] : undefined;
 	if (fieldKey) {
@@ -689,7 +691,7 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 		if (!char) return '';
 		const raw = char.traits[fieldKey];
 		if (!raw) return '';
-		return withControls(expandSelfRefs(
+		return withMacros(expandSelfRefs(
 			raw,
 			char.name,
 			resolvedPersona?.name || 'User',
@@ -723,14 +725,17 @@ function lastTurnText(context: MacroContext, role?: 'user' | 'assistant'): strin
 }
 
 /**
- * Fill the active preset's control macros written inside card text the preset places. Only
- * control names are touched: self-refs are already expanded, and anything else stays literal.
+ * Fill the macros written inside card text the preset places: engine values and the active
+ * preset's controls, one layer deep, so a field naming itself or another field cannot recurse.
+ * Structural macros and unknown names stay literal; self-refs are already expanded.
  */
-function expandFieldControls(text: string, context: MacroContext): string {
+function expandFieldMacros(text: string, context: MacroContext): string {
+	if (context.insideCardField) return text;
 	const values: Record<string, string> = Object.create(null);
 	for (const name of extractMacroNames(text)) {
-		if (isBuiltinMacro(name)) continue;
-		const value = resolveCustomControl(name, context);
+		const folded = name.toLowerCase();
+		if (STRUCTURAL_MACROS.some((structural) => structural.toLowerCase() === folded)) continue;
+		const value = resolveMacro(name, { ...context, insideCardField: true });
 		if (value !== undefined) values[name] = value;
 	}
 	return Object.keys(values).length ? substitute(text, values) : text;
