@@ -12,6 +12,7 @@
 	import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { activeSideResults, type SidePromptResult } from '#shared/side-prompts.ts';
 
@@ -64,7 +65,7 @@
 	}
 </script>
 
-<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign="left" placement="center">
+<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign="left" placement={viewport.desktopLayout ? 'center' : 'sheet'}>
 	<div class="side">
 		{#if draft}
 			<p><strong>{draftName}</strong> · messages {draft.from}-{draft.to}</p>
