@@ -102,16 +102,17 @@ export interface LibraryEntry {
 	 * after that, so moving one never touches a story already under way, and what a chat is
 	 * actually played with is its own state alone.
 	 *
-	 * Unset defaults follow the app's Primary connection and the device's TTS settings.
+	 * Unset defaults follow the app's Primary connection, its active preset and the device's
+	 * TTS settings.
 	 *
 	 * These are deliberately siblings of `data` rather than fields inside it, so they
 	 * never mirror into a version row and never reach a card export.
 	 */
 	/** Legacy settings kept for compatibility with older library data. */
 	defaultPersonaId?: string;
-	defaultPresetId?: string;
 	defaultVersionId?: string;
 	defaultConnectionId?: string;
+	defaultPresetId?: string;
 	defaultAndroidVoice?: AndroidVoiceChoice;
 	/** Private note for an unversioned character. */
 	characterAuthorsNote?: CharacterAuthorsNote;
@@ -125,6 +126,7 @@ export interface LibraryEntry {
 export type ChatDefaultKey =
 	| 'defaultPersonaId'
 	| 'defaultConnectionId'
+	| 'defaultPresetId'
 	| 'defaultAndroidVoice';
 
 /**

@@ -4,6 +4,7 @@
 	import ChatDefaultSelect from './ChatDefaultSelect.svelte';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { connectionStore } from '#lib/stores/connections.svelte.ts';
+	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { speechSettingsStore as speech } from '#lib/stores/speech-settings.svelte.ts';
 	import EntryFormFields from './EntryFormFields.svelte';
@@ -78,6 +79,7 @@
 	}
 
 	let connectionOptions = $derived(connectionStore.list().map(({ id, name }) => ({ id, name })));
+	let presetOptions = $derived(presetService.getAllPresets().map(({ id, name }) => ({ id, name })));
 
 	const typeLabel = 'Character';
 	const typeLabelLower = 'character';
@@ -271,6 +273,8 @@
 				{#if defaultsOpen}
 					{@const connectionId = entry.defaultConnectionId ?? null}
 					{@const connectionLost = !!connectionId && !connectionOptions.some((option) => option.id === connectionId)}
+					{@const presetId = entry.defaultPresetId ?? null}
+					{@const presetLost = !!presetId && !presetOptions.some((option) => option.id === presetId)}
 					<div class="mt-2 space-y-3">
 						<div>
 							<span id="defaultConnectionId-{entryId}-label" class="slider-label block mb-1">Connection</span>
@@ -286,6 +290,22 @@
 								options={connectionOptions}
 								lost={connectionLost}
 								onpick={(next) => handleChatDefaultChange('defaultConnectionId', next)}
+							/>
+						</div>
+						<div>
+							<span id="defaultPresetId-{entryId}-label" class="slider-label block mb-1">Preset</span>
+							{#if presetLost}
+								<p class="mb-1 text-xs font-ui text-warning">That preset is gone. New chats use the app's preset.</p>
+							{/if}
+							<ChatDefaultSelect
+								id="defaultPresetId-{entryId}"
+								value={presetId}
+								fallbackLabel="Global"
+								fallbackDetail={presetService.getActiveEffectivePreset()?.name ?? 'No preset'}
+								groupLabel="Presets"
+								options={presetOptions}
+								lost={presetLost}
+								onpick={(next) => handleChatDefaultChange('defaultPresetId', next)}
 							/>
 						</div>
 						{#if androidVoiceAvailable}

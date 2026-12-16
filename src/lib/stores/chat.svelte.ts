@@ -26,7 +26,6 @@ import { streamPaintBudget } from '#lib/utils/stream-paint-budget.ts';
 import { nextMemoryReminder, type ReminderCount } from '#lib/memory/reminders.ts';
 import type { SceneMessage } from '#shared/memory-scenes.ts';
 import { normalizeAndroidVoice } from '#shared/android-speech.ts';
-import { presetService } from '#lib/services/presets.svelte.ts';
 import type { NewChatChoices } from '#lib/utils/new-chat-setup.ts';
 import type { LibraryEntryData } from '#lib/types/library.ts';
 
@@ -179,10 +178,7 @@ class ChatStore {
 		}
 		const personaVersion = personaId ? this.personaVersionForSelection(personaId, options.personaVersionId) : undefined;
 		const connectionId = entry.defaultConnectionId ?? null;
-		const presetId = options.presetId ?? null;
-		if (presetId && !presetService.getCommitted(presetId)) {
-			throw new Error('Choose an available preset.');
-		}
+		const presetId = entry.defaultPresetId ?? null;
 		const androidVoice = normalizeAndroidVoice(entry.defaultAndroidVoice);
 		const characterData = characterLibraryStore.dataForVersion(entry, characterVersionId);
 		const backgroundPath = characterData.cardMetadata?.backgroundPath;

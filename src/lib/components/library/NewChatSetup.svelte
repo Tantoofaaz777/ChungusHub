@@ -18,7 +18,6 @@
 	let step = $derived(steps[index]);
 	let lastStep = $derived(index === steps.length - 1);
 	const icons: Record<NewChatStep['key'], IconName> = {
-		presetId: 'sliders',
 		characterVersionId: 'document',
 		personaVersionId: 'user'
 	};

@@ -361,7 +361,7 @@ test('changing pronouns in a persona fork updates Original and every other versi
 });
 
 describe('a chat born from the composer', () => {
-	test('old persona, preset and version defaults are ignored at birth', async () => {
+	test('old persona and version defaults are ignored while connection and preset seed the chat', async () => {
 		const versionId = crypto.randomUUID();
 		const originalId = crypto.randomUUID();
 		const entryId = await character({
@@ -380,13 +380,13 @@ describe('a chat born from the composer', () => {
 		expect(claims(chatId)).toMatchObject({
 			persona: null,
 			connection: OWN_CONNECTION,
-			preset: null
+			preset: OWN_PRESET
 		});
 		// The claims are not merely stored: every surface resolves the story to them.
 		expect(chatPersonaEntry(asChat(chatId))).toBeNull();
 		expect(chatStore.personaSelectionChatId).toBe(chatId);
 		expect(chatConnectionId(asChat(chatId))).toBe(OWN_CONNECTION);
-		expect(chatPreset(asChat(chatId))?.id).toBe(APP_PRESET);
+		expect(chatPreset(asChat(chatId))?.id).toBe(OWN_PRESET);
 		expect(resolvePromptTarget(asChat(chatId)).model).toBe('anthropic/own-model');
 	});
 
@@ -406,11 +406,11 @@ describe('a chat born from the composer', () => {
 		expect(resolvePromptTarget(asChat(chatId)).model).toBe('openai/app-model');
 	});
 
-	test('the New chat flow saves the selected preset and persona without asking twice', async () => {
-		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION });
+	test('the New chat flow saves the selected persona beside the card seeds without asking twice', async () => {
+		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION, defaultPresetId: OWN_PRESET });
 		const version = await characterLibraryStore.createVersion(appPersonaId, 'Explorer');
 		const chatId = await chatStore.createChat({
-			characterId: entryId, personaId: appPersonaId, personaVersionId: version!.id, presetId: OWN_PRESET
+			characterId: entryId, personaId: appPersonaId, personaVersionId: version!.id
 		});
 
 		expect(claims(chatId)).toMatchObject({
@@ -569,25 +569,26 @@ describe('the defaults are seeds and stop deciding at birth', () => {
 	});
 
 	test('moving a character default leaves a story already under way exactly where it was', async () => {
-		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION });
-		const first = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId, presetId: OWN_PRESET });
+		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION, defaultPresetId: OWN_PRESET });
+		const first = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId });
 		const bornWith = stored(first).featureState;
 
 		await characterLibraryStore.setChatDefault(entryId, 'defaultPersonaId', appPersonaId);
 		await characterLibraryStore.setChatDefault(entryId, 'defaultConnectionId', APP_CONNECTION);
+		await characterLibraryStore.setChatDefault(entryId, 'defaultPresetId', APP_PRESET);
 
 		expect(stored(first).featureState).toBe(bornWith);
 		expect(chatPersonaEntry(asChat(first))?.id).toBe(otherPersonaId);
 
 		const second = await chatStore.createChat({ characterId: entryId });
-		expect(claims(second)).toMatchObject({ persona: null, connection: APP_CONNECTION, preset: null });
+		expect(claims(second)).toMatchObject({ persona: null, connection: APP_CONNECTION, preset: APP_PRESET });
 	});
 
 	test('clearing every default stops stamping without disturbing the chats already born', async () => {
-		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION });
-		const first = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId, presetId: OWN_PRESET });
+		const entryId = await character({ defaultPersonaId: otherPersonaId, defaultConnectionId: OWN_CONNECTION, defaultPresetId: OWN_PRESET });
+		const first = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId });
 
-		for (const key of ['defaultPersonaId', 'defaultConnectionId'] as const) {
+		for (const key of ['defaultPersonaId', 'defaultConnectionId', 'defaultPresetId'] as const) {
 			await characterLibraryStore.setChatDefault(entryId, key, null);
 		}
 
@@ -636,13 +637,12 @@ describe('the version a new chat starts on', () => {
 		expect(chatStore.currentChatState?.activePath[0]?.content).toBe('Welcome aboard.');
 	});
 
-	test('a version or preset removed while setup was open cannot create a chat', async () => {
+	test('a version removed while setup was open cannot create a chat', async () => {
 		const entryId = await character();
 		const pirate = await fork(entryId, 'Pirate');
 		await characterLibraryStore.deleteVersion(pirate!.id);
 		const count = chatStore.chats.length;
 		await expect(chatStore.createChat({ characterId: entryId, characterVersionId: pirate!.id })).rejects.toThrow('available version');
-		await expect(chatStore.createChat({ characterId: entryId, presetId: 'unknown' })).rejects.toThrow('available preset');
 		expect(chatStore.chats).toHaveLength(count);
 	});
 
@@ -759,9 +759,10 @@ describe('a claim outlives the thing it names', () => {
 	async function claimedChat(): Promise<string> {
 		const entryId = await character({
 			defaultPersonaId: otherPersonaId,
-			defaultConnectionId: OWN_CONNECTION
+			defaultConnectionId: OWN_CONNECTION,
+			defaultPresetId: OWN_PRESET
 		});
-		return chatStore.createChat({ characterId: entryId, personaId: otherPersonaId, presetId: OWN_PRESET });
+		return chatStore.createChat({ characterId: entryId, personaId: otherPersonaId });
 	}
 
 	test('deleting the claimed connection sends on the app and keeps the id for its return', async () => {
@@ -815,10 +816,11 @@ describe('a claim outlives the thing it names', () => {
 		// Who plays it, where it sends and what it is built from are the reader's and survive.
 		const entryId = await character({
 			defaultPersonaId: otherPersonaId,
-			defaultConnectionId: OWN_CONNECTION
+			defaultConnectionId: OWN_CONNECTION,
+			defaultPresetId: OWN_PRESET
 		});
 		const pirate = await characterLibraryStore.createVersion(entryId, 'Pirate');
-		const chatId = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId, presetId: OWN_PRESET });
+		const chatId = await chatStore.createChat({ characterId: entryId, personaId: otherPersonaId });
 		expect(stored(chatId).characterVersionId).not.toBe(pirate!.id);
 
 		await characterLibraryStore.deleteEntry(entryId);
@@ -855,7 +857,7 @@ describe('one blob, every feature', () => {
 	});
 
 	test('the four claims and the composer state share it without disturbing each other', async () => {
-		const chatId = await chatStore.createChat({ characterId: await character(), presetId: OWN_PRESET });
+		const chatId = await chatStore.createChat({ characterId: await character({ defaultPresetId: OWN_PRESET }) });
 
 		await chatStore.updateChatFeatureState(chatId, { connection: OWN_CONNECTION });
 		await chatStore.pushSteeringHistory(chatId, ['Colder.', 'Slower.']);

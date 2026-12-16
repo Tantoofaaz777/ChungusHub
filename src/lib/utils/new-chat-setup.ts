@@ -4,7 +4,6 @@ interface Option {
 }
 
 export interface NewChatChoices {
-	presetId?: string;
 	characterVersionId?: string;
 	personaVersionId?: string;
 }
@@ -16,12 +15,10 @@ export interface NewChatStep {
 }
 
 export function planNewChatSetup(
-	presets: readonly Option[],
 	characterVersions: readonly Option[],
 	personaVersions: readonly Option[]
 ): { steps: NewChatStep[]; choices: NewChatChoices } {
 	const groups: NewChatStep[] = [
-		{ key: 'presetId', title: 'Choose a preset', options: presets },
 		{ key: 'characterVersionId', title: 'Choose a card version', options: characterVersions },
 		{ key: 'personaVersionId', title: 'Choose a persona version', options: personaVersions }
 	];

@@ -6,7 +6,6 @@
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
-	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { planNewChatSetup, type NewChatChoices } from '#lib/utils/new-chat-setup.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -189,7 +188,6 @@
 		const personaVersions = characterLibraryStore.versionsFor(id);
 		if (!targetChatId) {
 			const plan = planNewChatSetup(
-				presetService.getAllPresets(),
 				characterLibraryStore.versionsFor(characterId),
 				personaVersions
 			);
