@@ -124,6 +124,7 @@ test('retry attempts ride the tuning only for a provider that declares retry, an
 	expect(tune(3, true)).toEqual({ retryAttempts: 3 });
 	expect(tune(0, true)).toBeUndefined();
 	expect(tune(3, false)).toBeUndefined();
-	expect(tune(99, true)).toEqual({ retryAttempts: 5 });
-	expect(DEFAULT_GENERATION_SETTINGS.retryAttempts).toBe(0);
+	expect(tune(99, true)).toEqual({ retryAttempts: 99 });
+	expect(tune(-1, true)).toBeUndefined();
+	expect(DEFAULT_GENERATION_SETTINGS.retryAttempts).toBe(3);
 });

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { timedFetch, readWithIdleTimeout, retryDelayMs, abortableSleep, COMPLETION_START_BACKSTOP_MS } from './net';
+import { timedFetch, readWithIdleTimeout, abortableSleep, COMPLETION_START_BACKSTOP_MS } from './net';
 
 /**
  * What bounds a completion, against real sockets.
@@ -123,26 +123,7 @@ describe('the headers deadline is a backstop, and Stop is the real bound', () =>
 	});
 });
 
-describe('retry pacing', () => {
-	test('backs off 2s, 4s, 8s with ±25% jitter and caps at a minute', () => {
-		const at = (attempt: number, random: number) => retryDelayMs(attempt, null, 0, () => random);
-		expect([0, 1, 2].map((n) => at(n, 0.5))).toEqual([2_000, 4_000, 8_000]);
-		expect(at(0, 0)).toBe(1_500);
-		expect(at(0, 1)).toBe(2_500);
-		expect(at(20, 1)).toBe(60_000);
-	});
-
-	test('Retry-After wins, as seconds or a date, within the cap; junk falls back to backoff', () => {
-		const now = Date.parse('2026-01-01T00:00:00Z');
-		const half = () => 0.5;
-		expect(retryDelayMs(0, '7', now, half)).toBe(7_000);
-		expect(retryDelayMs(0, '0', now, half)).toBe(0);
-		expect(retryDelayMs(0, '600', now, half)).toBe(60_000);
-		expect(retryDelayMs(0, 'Thu, 01 Jan 2026 00:00:09 GMT', now, half)).toBe(9_000);
-		expect(retryDelayMs(1, 'soon', now, half)).toBe(4_000);
-		expect(retryDelayMs(1, 'Wed, 31 Dec 2025 00:00:00 GMT', now, half)).toBe(4_000);
-	});
-
+describe('retry wait', () => {
 	test('abortableSleep waits, and ends with the signal\'s reason when aborted', async () => {
 		await abortableSleep(10);
 		const controller = new AbortController();

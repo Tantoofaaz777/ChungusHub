@@ -169,7 +169,10 @@ export interface LLMCompletionOptions {
 	onServiceTier?: (source: keyof import('../../shared/prompt-log').PromptLogServiceTier, tier: string) => void;
 	/** A refused start is being waited out before a retry; null = the wait is over and the
 	 *  request was accepted. Only providers that declare `retry` ever call it. */
-	onRetry?: (notice: LLMRetryNotice | null) => void;
+	/** `reason` comes with a notice: the provider's own words for the attempt that just failed. */
+	onRetry?: (notice: LLMRetryNotice | null, reason?: string) => void;
+	/** The pause is over and the next attempt is about to be sent. */
+	onRetryAttempt?: () => void;
 	signal?: AbortSignal;
 	/** OpenRouter `provider` routing object (already snake_cased); ignored by others. */
 	providerRouting?: Record<string, unknown>;

@@ -337,6 +337,7 @@ class LLMService {
 			onToken: stream ? options.onToken : undefined,
 			onThinkingToken: stream ? options.onThinkingToken : undefined,
 			onRetry: options.onRetry,
+			onRetryAttempt: options.onRetryAttempt,
 			signal: options.signal,
 			commit: options.commit,
 			continuation: options.continuation

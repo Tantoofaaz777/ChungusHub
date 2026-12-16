@@ -21,7 +21,7 @@ import type { ChatProvider, ProviderProfile, ProviderRuntime } from './providers
 import { normalizeRetryAttempts } from '../../shared/retry';
 import {
 	timedFetch,
-	retryDelayMs,
+	RETRY_DELAY_MS,
 	abortableSleep,
 	readBodyCapped,
 	readJsonCapped,
@@ -343,7 +343,7 @@ export class OpenAICompatibleProvider implements ChatProvider {
 		const url = `${await this.resolveBase(typed, headers)}/chat/completions`;
 		const serialized = JSON.stringify(body);
 		// Only a provider that declares `retry` ever repeats a request, and only when the
-		// connection asked (tuning.retryAttempts, clamped here because it arrives off the wire).
+		// connection asked (tuning.retryAttempts, normalized here because it arrives off the wire).
 		const retryStatuses = this.profile.retry?.statuses ?? [];
 		const maxRetries = retryStatuses.length ? normalizeRetryAttempts(options.tuning?.retryAttempts) : 0;
 		let retries = 0;
@@ -359,12 +359,12 @@ export class OpenAICompatibleProvider implements ChatProvider {
 			// A refusal at the start of the call produced nothing, so repeating the identical
 			// request cannot duplicate text, and the tier/model asked for never changes.
 			if (retries < maxRetries && retryStatuses.includes(response.status)) {
-				const wait = retryDelayMs(retries, response.headers.get('retry-after'));
-				await response.body?.cancel().catch(() => {});
+				const reason = await this.extractErrorMessage(response);
 				retries++;
-				console.warn(`[${this.displayName}] HTTP ${response.status}: retry ${retries}/${maxRetries} in ${(wait / 1000).toFixed(1)}s`);
-				options.onRetry?.({ service: this.displayName, status: response.status, attempt: retries, max: maxRetries, delayMs: wait });
-				await abortableSleep(wait, options.signal);
+				console.warn(`[${this.displayName}] HTTP ${response.status}: retry ${retries}/${maxRetries} in ${RETRY_DELAY_MS / 1000}s`);
+				options.onRetry?.({ service: this.displayName, status: response.status, attempt: retries, max: maxRetries, delayMs: RETRY_DELAY_MS }, reason);
+				await abortableSleep(RETRY_DELAY_MS, options.signal);
+				options.onRetryAttempt?.();
 				continue;
 			}
 			const message = await this.extractErrorMessage(response);

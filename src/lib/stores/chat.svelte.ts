@@ -1001,6 +1001,13 @@ class ChatStore {
 		this.streamPreview = { ...this.stream };
 	}
 
+	/** A retry went out: the generation timer counts that attempt, not the refused ones. */
+	restartStreamTimer(runningMs: number): void {
+		if (!this.stream) return;
+		this.stream.startedAt = Date.now() - runningMs;
+		this.streamPreview = { ...this.stream };
+	}
+
 	/** Close the stream. Every caller does this in a `finally`, after its own message is
 	 *  committed, so a deferred sync reload reads a settled tree. */
 	endStream(): void {

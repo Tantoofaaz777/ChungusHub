@@ -115,7 +115,7 @@ function normalizeConnection(raw: Partial<Connection> | null): Connection | null
 		generation: {
 			...DEFAULT_GENERATION_SETTINGS, ...(raw.generation ?? {}),
 			sendTemperature: raw.generation?.sendTemperature !== false,
-			retryAttempts: normalizeRetryAttempts(raw.generation?.retryAttempts)
+			retryAttempts: normalizeRetryAttempts(raw.generation?.retryAttempts ?? DEFAULT_GENERATION_SETTINGS.retryAttempts)
 		},
 		customBody: raw.customBody && !customBodyError(raw.customBody) ? raw.customBody : undefined
 	};

@@ -223,6 +223,7 @@ class MessageStore {
 					chatStore.appendStreamingThinking(token);
 				},
 				onRetry: (notice) => chatStore.setStreamRetry(notice),
+				onRetryAttempt: (runningMs) => chatStore.restartStreamTimer(runningMs),
 				signal: this.abortController.signal,
 				commit: {
 					...(conversationPlacement ? { placement: conversationPlacement } : {}),
@@ -792,6 +793,7 @@ class MessageStore {
 					chatStore.appendStreamingThinking(token);
 				},
 				onRetry: (notice) => chatStore.setStreamRetry(notice),
+				onRetryAttempt: (runningMs) => chatStore.restartStreamTimer(runningMs),
 				signal: this.abortController.signal
 			});
 			// Teach the per-model token calibration from the provider's real prompt_tokens.
@@ -933,6 +935,7 @@ class MessageStore {
 					chatStore.appendStreamingThinking(token);
 				},
 				onRetry: (notice) => chatStore.setStreamRetry(notice),
+				onRetryAttempt: (runningMs) => chatStore.restartStreamTimer(runningMs),
 				signal: this.abortController.signal,
 				commit: {
 					...(conversationPlacement ? { placement: conversationPlacement } : {}),

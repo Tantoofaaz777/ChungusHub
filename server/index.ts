@@ -129,6 +129,9 @@ interface LiveGeneration {
 	 *  one the timings use, because this number is answered to a client rather than measured:
 	 *  the elapsed time is computed here and sent, so the two clocks never have to agree. */
 	startedAt: number;
+	/** True once a retry has gone out: `startedAt` then belongs to the latest attempt, and a
+	 *  re-attaching page is told to restart its timer from it. */
+	retried: boolean;
 	/** The retry wait the provider is in right now, so a page that re-attaches mid-wait still
 	 *  sees it. `until` is wall clock; the frame sends what is left of it. Null otherwise. */
 	retry: { service: string; status: number; attempt: number; max: number; until: number } | null;
@@ -1206,6 +1209,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		source: msg.source ?? 'completion',
 		commitChatId: committingChatId,
 		startedAt: Date.now(),
+		retried: false,
 		retry: null
 	};
 	generations.set(msg.id, gen);
@@ -1216,10 +1220,18 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 
 	// Capture the request for the shared debug log once, up front, so the request and
 	// its result stay paired even if debug is toggled off mid-flight.
+	// Every attempt of a retried request is its own entry, so `logId` follows the latest one
+	// and `logOpen` says whether that one is still waiting for its result.
 	const capture = anyDebug();
-	if (capture) {
+	let logId = msg.id;
+	let logOpen = false;
+	let attempt = 1;
+	const logRequest = () => {
+		if (!capture) return;
+		logId = attempt === 1 ? msg.id : `${msg.id}#${attempt}`;
+		logOpen = true;
 		const entry: promptLog.PromptLogEntry = {
-			id: msg.id,
+			id: logId,
 			source: msg.source ?? 'completion',
 			kind: 'completion',
 			provider: msg.provider,
@@ -1238,14 +1250,20 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		promptLog.recordRequest(entry);
 		broadcastPromptLog({ type: 'request', entry });
 		broadcastPromptRetention();
-	}
+	};
+	const logResult = (res: promptLog.PromptLogResult) => {
+		if (!logOpen) return;
+		logOpen = false;
+		if (promptLog.patchResult(logId, res)) broadcastPromptLog({ type: 'result', id: logId, result: res });
+	};
+	logRequest();
 
 	// A committing generation stamps its own clocks, because it also writes the row they land
 	// on and it is the one side that is present for every frame. The client keeps measuring
 	// its own for everything it still persists itself; the two never write the same column.
 	// Monotonic rather than the wall clock: these three are durations, and an NTP step or a
 	// hand-set clock mid-generation would be written into the row as a negative one.
-	const startedAt = performance.now();
+	let startedAt = performance.now();
 	let firstTokenAt: number | null = null;
 	let thinkingFirstAt: number | null = null;
 	let thinkingLastAt: number | null = null;
@@ -1263,9 +1281,19 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 			tuning: msg.tuning,
 			routing: msg.routing,
 			signal: controller.signal,
-			onRetry: (notice) => {
+			onRetry: (notice, reason) => {
+				if (notice) logResult({ status: 'error', endedAt: Date.now(), error: reason, serviceTier: serviceTier && { ...serviceTier } });
 				gen.retry = notice && { service: notice.service, status: notice.status, attempt: notice.attempt, max: notice.max, until: Date.now() + notice.delayMs };
 				emitGeneration(gen, { t: 'llm-retry', id: msg.id, retry: notice });
+			},
+			// A retry counts as a new attempt: the timings start over and it gets its own entry.
+			onRetryAttempt: () => {
+				attempt++;
+				startedAt = performance.now();
+				gen.startedAt = Date.now();
+				gen.retried = true;
+				logRequest();
+				emitGeneration(gen, { t: 'llm-retry-attempt', id: msg.id, runningMs: 0 });
 			},
 			onServiceTier: capture ? (source, tier) => { (serviceTier ??= {})[source] = tier; } : undefined,
 			// Only wire token callbacks when streaming: their presence is what makes the
@@ -1300,7 +1328,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		// the model answered and was paid whether or not the reply found a home, so a commit
 		// that throws (a parent deleted mid-write) must not turn this into an error row with
 		// no usage, no finish reason and none of the text it is the only place to read.
-		if (capture) {
+		if (logOpen) {
 			const res: promptLog.PromptLogResult = {
 				status: completionError ? 'error' : result.finishReason === 'cancelled' ? 'cancelled' : 'done',
 				endedAt: Date.now(),
@@ -1313,7 +1341,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 				responseContent: result.content || undefined,
 				responseThinking: result.thinking ?? undefined
 			};
-			if (promptLog.patchResult(msg.id, res)) broadcastPromptLog({ type: 'result', id: msg.id, result: res });
+			logResult(res);
 		}
 		if (completionError) {
 			emitGeneration(gen, { t: 'llm-error', id: msg.id, message: completionError });
@@ -1350,7 +1378,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		const message = e instanceof Error ? e.message : String(e);
 		emitGeneration(gen, { t: 'llm-error', id: msg.id, message });
 		settleGeneration(msg.id, gen, { error: message });
-		if (capture) {
+		if (logOpen) {
 			const res: promptLog.PromptLogResult = {
 				status: controller.signal.aborted ? 'cancelled' : 'error',
 				endedAt: Date.now(),
@@ -1359,7 +1387,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 				responseContent: result ? undefined : gen.content || undefined,
 				responseThinking: result ? undefined : gen.thinking || undefined
 			};
-			if (promptLog.patchResult(msg.id, res)) broadcastPromptLog({ type: 'result', id: msg.id, result: res });
+			logResult(res);
 		}
 	}
 }
@@ -1393,6 +1421,7 @@ function handleLlmAttach(
 			id,
 			content: gen.content.slice(haveContent),
 			thinking: gen.thinking.slice(haveThinking),
+			runningMs: gen.retried && !gen.settled ? Date.now() - gen.startedAt : null,
 			retry: gen.retry && !gen.settled
 				? { service: gen.retry.service, status: gen.retry.status, attempt: gen.retry.attempt, max: gen.retry.max, delayMs: Math.max(0, gen.retry.until - Date.now()) }
 				: null

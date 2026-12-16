@@ -1,4 +1,5 @@
 /** LLM provider types */
+import { DEFAULT_RETRY_ATTEMPTS } from '#shared/retry.ts';
 
 /** Every provider, in display order. This list IS the client's provider vocabulary:
  *  `ProviderName` is derived from it, so adding a provider here is the only client edit.
@@ -109,7 +110,7 @@ export interface GenerationTuning {
 	/** Cache lifetime for those breakpoints, where the provider honours 1h (else 5m). */
 	cacheTtl?: '5m' | '1h';
 	/** Extra attempts after a start-of-call refusal (503), honoured only by a provider whose
-	 *  profile declares `retry`. Clamped server-side; absent/0 = fail on the first refusal. */
+	 *  profile declares `retry`. Absent/0 = fail on the first refusal. */
 	retryAttempts?: number;
 }
 
@@ -360,7 +361,7 @@ export interface GenerationSettings {
 	 *  1h costs more to write but pays off across long chats. */
 	cacheTtl: '5m' | '1h';
 	/** Extra attempts after a 503 at the start of a call, for providers that declare `retry`
-	 *  (Google AI Studio). 0 = off: the first refusal fails the generation. */
+	 *  (Google AI Studio). Any whole number; 0 = off: the first refusal fails the generation. */
 	retryAttempts: number;
 }
 
@@ -386,7 +387,7 @@ export const DEFAULT_GENERATION_SETTINGS: GenerationSettings = {
 	imageDetail: 'auto',
 	promptCaching: false,
 	cacheTtl: '5m',
-	retryAttempts: 0
+	retryAttempts: DEFAULT_RETRY_ATTEMPTS
 };
 
 /**
@@ -470,6 +471,8 @@ export interface LLMCompletionOptions {
 	/** A refused start is being waited out before a retry; null = it is over. Optional: only
 	 *  the chat's own generations show it. */
 	onRetry?: (notice: LLMRetryNotice | null) => void;
+	/** A retry went out this long ago: the generation timer starts over from there. */
+	onRetryAttempt?: (runningMs: number) => void;
 	signal?: AbortSignal;
 	/** Where this reply belongs in the story, for the two calls whose turn the SERVER writes
 	 *  (a reply, an opening scene). Absent everywhere else, which is what keeps every other

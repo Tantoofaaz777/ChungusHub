@@ -57,8 +57,7 @@
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { parseCustomBody } from '#shared/custom-body.ts';
 	import { googleAiModelId, supportsGoogleAiServiceTiers } from '#shared/google-ai.ts';
-	import { RETRY_ATTEMPT_CHOICES, normalizeRetryAttempts } from '#shared/retry.ts';
-
+	
 	type Status = 'idle' | 'binding' | 'valid' | 'invalid';
 
 	interface Props {
@@ -191,11 +190,6 @@
 		value: t.value,
 		label: t.label,
 		title: t.hint
-	}));
-	const RETRY_OPTIONS = RETRY_ATTEMPT_CHOICES.map((n) => ({
-		value: String(n),
-		label: n === 0 ? 'Off' : `${n}×`,
-		title: n === 0 ? 'Fail on the first 503' : `Up to ${n} extra ${n === 1 ? 'attempt' : 'attempts'} after a 503`
 	}));
 	const googleAiTierSupported = $derived(googleAi && supportsGoogleAiServiceTiers(pickerModel));
 	const tierOptions = $derived(googleAi ? TIER_OPTIONS.map(option => option.value === 'default'
@@ -667,19 +661,22 @@
 						{/if}
 					</div>
 					{#if meta?.retry}
-						<div class="row-block">
-							<div class="slider-label-wrap">
-								<span class="slider-label">Retry on 503</span>
-								<InfoTip
-									text="When Google reports the service as unavailable (503) before answering, send the same request again after a short, growing pause. Stop cancels the wait. Nothing is retried once a reply has started."
-								/>
+						<div class="slider-block">
+							<div class="slider-top">
+								<div class="slider-label-wrap">
+									<label for="retry-attempts" class="slider-label">Retries on 503</label>
+									<InfoTip
+										text="When Google reports the service as unavailable (503) before answering, send the same request again after 3 seconds, up to this many times. 0 turns it off. Stop cancels the wait. Nothing is retried once a reply has started."
+									/>
+								</div>
+								{#if gen.retryAttempts !== DEFAULT_GENERATION_SETTINGS.retryAttempts}
+									<button type="button" class="field-action"
+										title="Reset to {DEFAULT_GENERATION_SETTINGS.retryAttempts} (default)"
+										onclick={() => updateGen('retryAttempts', DEFAULT_GENERATION_SETTINGS.retryAttempts)}>reset</button>
+								{/if}
 							</div>
-							<PillRow
-								options={RETRY_OPTIONS}
-								current={String(gen.retryAttempts)}
-								onpick={(v) => updateGen('retryAttempts', normalizeRetryAttempts(Number(v)))}
-								label="Retry on 503"
-							/>
+							<SliderValueInput id="retry-attempts" value={gen.retryAttempts} min={0} max={Number.MAX_SAFE_INTEGER}
+								label="Retries on 503" onchange={(value) => updateGen('retryAttempts', value)} />
 						</div>
 					{/if}
 				</div>

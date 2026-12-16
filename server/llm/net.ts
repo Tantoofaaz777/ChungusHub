@@ -88,25 +88,8 @@ export async function timedFetch(
 	}
 }
 
-/** First retry waits about this long; each next one doubles it. */
-const RETRY_BASE_DELAY_MS = 2_000;
-/** Ceiling for any single wait, whether computed or asked for by a Retry-After header. */
-const RETRY_MAX_DELAY_MS = 60_000;
-
-/**
- * How long to wait before retry number `attempt` (0 = the first retry). A `Retry-After`
- * header (seconds or an HTTP date) wins when the server sent one; otherwise 2s, 4s, 8s…
- * with ±25% jitter so simultaneous clients don't come back in lockstep. Always capped.
- */
-export function retryDelayMs(attempt: number, retryAfter?: string | null, now = Date.now(), random = Math.random): number {
-	const header = retryAfter?.trim();
-	if (header) {
-		const seconds = /^\d+(\.\d+)?$/.test(header) ? Number(header) * 1000 : Date.parse(header) - now;
-		if (Number.isFinite(seconds) && seconds >= 0) return Math.min(RETRY_MAX_DELAY_MS, Math.round(seconds));
-	}
-	const base = Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** attempt);
-	return Math.min(RETRY_MAX_DELAY_MS, Math.round(base * (0.75 + random() * 0.5)));
-}
+/** The pause before every automatic retry of a refused completion. */
+export const RETRY_DELAY_MS = 3_000;
 
 /**
  * Wait `ms`, ending at once, with the signal's own reason, if the caller aborts (the user's

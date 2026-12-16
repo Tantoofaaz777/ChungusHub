@@ -351,7 +351,9 @@ interface PendingLlm {
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
 	onRetry?: (notice: import('#lib/types/llm.ts').LLMRetryNotice | null) => void;
-	/** Zero point for both clocks: the moment the request left this page. */
+	onRetryAttempt?: (runningMs: number) => void;
+	/** Zero point for both clocks: the moment the request left this page, or its latest
+	 *  retry did. */
 	startedAt: number;
 	/** First token of either kind. Stays unset on a non-streamed call, where none arrives. */
 	firstTokenAt?: number;
@@ -402,6 +404,12 @@ export interface LlmResult {
 
 
 const pendingLlm = new Map<string, PendingLlm>();
+
+/** A retry is a new attempt, so the timings start over from the moment it went out. */
+function restartClocks(pending: PendingLlm, runningMs: number): void {
+	pending.startedAt = performance.now() - runningMs;
+	pending.onRetryAttempt?.(runningMs);
+}
 
 /** A retry frame's payload, trusted no further than its shape: null (or anything else) ends the notice. */
 function retryNotice(raw: unknown): import('#lib/types/llm.ts').LLMRetryNotice | null {
@@ -962,6 +970,11 @@ function handleWsMessage(raw: unknown): void {
 			pending.onRetry?.(retryNotice(msg.retry));
 			break;
 		}
+		case 'llm-retry-attempt': {
+			const pending = pendingLlm.get(String(msg.id));
+			if (pending) restartClocks(pending, Number(msg.runningMs) || 0);
+			break;
+		}
 		case 'llm-attached': {
 			// Everything that streamed while this page was not listening, in one piece.
 			// Thinking first, because that is the order it arrived in on the server.
@@ -977,6 +990,8 @@ function handleWsMessage(raw: unknown): void {
 				pending.receivedContent += content.length;
 				pending.onToken?.(content);
 			}
+			// A retry may have gone out while nobody was listening.
+			if (typeof msg.runningMs === 'number') restartClocks(pending, msg.runningMs);
 			// Still waiting out a refused start when the page came back.
 			if (msg.retry) pending.onRetry?.(retryNotice(msg.retry));
 			// A Stop pressed while there was no socket to send it on. It travels now, and the
@@ -1096,6 +1111,7 @@ export interface LlmRequest {
 	onToken?: (token: string) => void;
 	onThinkingToken?: (token: string) => void;
 	onRetry?: (notice: import('#lib/types/llm.ts').LLMRetryNotice | null) => void;
+	onRetryAttempt?: (runningMs: number) => void;
 	signal?: AbortSignal;
 	/** Present only for the two calls whose reply the SERVER writes into the story. The shape
 	 *  is shared, since the server reads it off the wire (shared/generation.ts). */
@@ -1123,6 +1139,7 @@ export async function llmComplete(req: LlmRequest): Promise<LlmResult> {
 			onToken: req.onToken,
 			onThinkingToken: req.onThinkingToken,
 			onRetry: req.onRetry,
+			onRetryAttempt: req.onRetryAttempt,
 			startedAt: performance.now(),
 			receivedContent: 0,
 			receivedThinking: 0
