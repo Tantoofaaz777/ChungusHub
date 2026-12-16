@@ -31,6 +31,10 @@
 	/** Unsaved rewrites of saved answers, by result id. */
 	let edits = $state<Record<string, string>>({});
 	let busyId = $state<string | null>(null);
+	let openIds = $state<string[]>([]);
+	function toggle(id: string) {
+		openIds = openIds.includes(id) ? openIds.filter((other) => other !== id) : [...openIds, id];
+	}
 
 	function openLibrary() {
 		sidePromptStore.close();
@@ -99,16 +103,22 @@
 						</div>
 						{#if result}
 							{@const text = edits[result.id] ?? result.content}
-							<details>
-								<summary>Saved answer</summary>
-								<ExpandableTextarea value={text} onValueChange={(value) => { edits[result.id] = value; }}
-									dialogTitle={prompt.name} macroScope="none" rows={8} disabled={busyId === result.id}
-									class="input-base px-3 py-2 text-text-primary side-content" />
-								<div class="actions">
-									<Button variant="ghost" size="sm" onclick={() => remove(result)} disabled={busyId === result.id}>Delete</Button>
-									<Button size="sm" onclick={() => saveEdit(result)} disabled={busyId === result.id || text === result.content || !text.trim()}>Save changes</Button>
+							{@const open = openIds.includes(result.id)}
+							<button type="button" class="saved-toggle" class:is-open={open} aria-expanded={open} onclick={() => toggle(result.id)}>
+								<span class="saved-chevron"><Icon name="chevronRight" class="w-4 h-4" /></span>
+								Saved answer
+							</button>
+							{#if open}
+								<div class="saved">
+									<ExpandableTextarea value={text} onValueChange={(value) => { edits[result.id] = value; }}
+										dialogTitle={prompt.name} macroScope="none" rows={8} disabled={busyId === result.id}
+										class="input-base px-3 py-2 text-text-primary side-content" />
+									<div class="actions">
+										<Button variant="ghost" size="sm" onclick={() => remove(result)} disabled={busyId === result.id}>Delete</Button>
+										<Button size="sm" onclick={() => saveEdit(result)} disabled={busyId === result.id || text === result.content || !text.trim()}>Save changes</Button>
+									</div>
 								</div>
-							</details>
+							{/if}
 						{/if}
 					</li>
 				{/each}
@@ -134,7 +144,15 @@
 	.name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 	.name strong { font-size: 0.85rem; color: var(--color-text-primary); }
 	.name span { font-size: 0.72rem; color: var(--color-text-muted); }
-	summary { cursor: pointer; font-size: 0.76rem; color: var(--color-text-secondary); }
-	details .actions { margin-top: 0.45rem; }
+	.saved-toggle {
+		display: flex; align-items: center; gap: 0.35rem; width: 100%; padding: 0.45rem 0 0; border: 0;
+		border-top: 1px solid var(--color-border-subtle); background: transparent; cursor: pointer;
+		font-family: var(--font-ui); font-size: 0.76rem; color: var(--color-text-secondary); text-align: left;
+	}
+	.saved-toggle:hover, .saved-toggle.is-open { color: var(--color-text-primary); }
+	.saved-chevron { display: inline-flex; color: var(--color-text-muted); transition: transform 160ms ease; }
+	.is-open .saved-chevron { transform: rotate(90deg); }
+	.saved { display: flex; flex-direction: column; gap: 0.45rem; }
+	@media (pointer: coarse) { .saved-toggle { min-height: 2.3rem; } }
 	.side :global(.side-content) { width: 100%; margin-top: 0.3rem; max-height: 45dvh; overflow-y: auto !important; line-height: 1.5; outline: none; }
 </style>
