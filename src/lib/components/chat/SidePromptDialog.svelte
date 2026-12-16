@@ -65,7 +65,8 @@
 	}
 </script>
 
-<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign="left" placement={viewport.desktopLayout ? 'center' : 'sheet'}>
+<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign={viewport.desktopLayout ? 'left' : 'center'} titleDivider={viewport.desktopLayout}
+	hideClose={!viewport.desktopLayout} placement={viewport.desktopLayout ? 'center' : 'sheet'}>
 	<div class="side">
 		{#if draft}
 			<p><strong>{draftName}</strong> · messages {draft.from}-{draft.to}</p>
