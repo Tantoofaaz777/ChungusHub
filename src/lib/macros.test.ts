@@ -95,3 +95,36 @@ describe('date and time macros', () => {
 		);
 	});
 });
+
+describe('preset controls inside card fields', () => {
+	const context = (traits: Record<string, string>, pov = 'second person') => ({
+		resolvedCharacters: [{ name: 'Lila', traits }],
+		resolvedPersona: { name: 'Tester' },
+		controls: [{ id: '1', macro: 'pov', label: 'POV', type: 'text' as const, defaultValue: '' }],
+		customFields: { pov }
+	});
+
+	test.each([
+		['{{charPrompt}}', 'systemPrompt'],
+		['{{charInstruction}}', 'postHistoryInstructions'],
+		['{{description}}', 'description'],
+		['{{mesExamplesRaw}}', 'exampleDialogue']
+	])('%s fills the control the card wrote', (macro, key) => {
+		expect(expandMacros(macro, context({ [key]: '{{char}} writes in {{pov}}; {{typo}}.' })))
+			.toBe('Lila writes in second person; {{typo}}.');
+	});
+
+	test('the whole sheet and the block-formatted examples fill it too', () => {
+		const traits = { description: 'Uses {{pov}}.', exampleDialogue: '<START>\n{{char}}: in {{pov}}' };
+		for (const macro of ['{{character}}', '{{mesExamples}}']) {
+			const expanded = expandMacros(macro, context(traits));
+			expect(expanded).toContain('in second person');
+			expect(expanded).not.toContain('{{pov}}');
+		}
+	});
+
+	test('a control and a card field that name each other stop after one layer', () => {
+		expect(expandMacros('{{charPrompt}}', context({ systemPrompt: 'A {{pov}}' }, 'B {{charPrompt}}')))
+			.toBe('A B A {{pov}}');
+	});
+});
