@@ -14,6 +14,7 @@ beforeAll(async () => {
 		'#lib/stores/chat.svelte.ts': `export const chatStore={get activeChat(){return fixture.chat},get currentChatState(){return {activePath:fixture.messages}}};`,
 		'#lib/stores/characterLibrary.svelte.ts': `export const characterLibraryStore={get entries(){return [fixture.character,fixture.persona]},dataForVersion:()=>fixture.character.data,authorsNoteForVersion:entry=>entry?.characterAuthorsNote};`,
 		'#lib/memory/scene-store.svelte.ts': `export const memoryStore={scenes:[]};`,
+		'#lib/stores/sidePromptResults.svelte.ts': `export const sidePromptResultsStore={valuesFor:()=>({})};`,
 		'#lib/lorebook/store.svelte.ts': `export const lorebookStore={booksForChat:()=>{fixture.access.push('lorebooks');return []}};`,
 		'#lib/lorebook/settings.svelte.ts': `export const lorebookSettingsStore={get settings(){fixture.access.push('lorebook-settings');return {budgetPercent:0}}};`,
 		'#lib/stores/presetControls.svelte.ts': `export const presetControlsStore={valuesFor:()=>{fixture.access.push('controls');return {roleplayOnly:'PRIVATE PRESET CONTROL'}}};`,

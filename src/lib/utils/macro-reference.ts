@@ -6,6 +6,7 @@ export const TEMPLATE_MACROS = [
 	{ name: 'idea', description: 'Your scene direction. Opening scene template only.' },
 	{ name: 'steering', description: 'The joined steering notes. Steering wrapper template only.' },
 	{ name: 'draft', description: 'The message being rewritten. Spellcheck and Impersonate templates only.' },
+	{ name: 'previous', description: 'The answer this side prompt saved before. Side prompt text only.' },
 	{ name: 'value', description: 'The entered text or slider number. Text and slider control output templates only.' },
 	{ name: 'min', description: 'The lower selected number. Range control output templates only.' },
 	{ name: 'max', description: 'The upper selected number. Range control output templates only.' }

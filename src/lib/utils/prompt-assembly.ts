@@ -66,6 +66,8 @@ export interface PromptRecall {
 export interface AssembleInput {
 	/** Nonblank chat notes; only included where {{authorsNote}} is referenced. */
 	authorsNote?: string;
+	/** {{side::name}} values already resolved for this path (`sideMacroValues`). */
+	sidePrompts?: Record<string, string>;
 	/** Shared private state of the chat's bound character, independent of its version. */
 	characterAuthorsNote?: CharacterAuthorsNote;
 	preset: PromptPreset | null;
@@ -204,6 +206,7 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 			: undefined;
 	const base: MacroContext = {
 		cardLorePositions: cardLorePositions(input.preset?.items ?? []),
+		sidePrompts: input.sidePrompts,
 		resolvedPersona: input.resolvedPersona,
 		resolvedCharacters: input.resolvedCharacters,
 		chatMessages,

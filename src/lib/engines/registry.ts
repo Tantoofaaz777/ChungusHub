@@ -1,6 +1,6 @@
 /**
  * Engines are the app's built-in AI machinery: Chat Memory, Threads, Opening Scene,
- * Steering, Spellcheck, Impersonate and OOC. Each engine is its own deep
+ * Steering, Spellcheck, Impersonate, OOC and Side Prompts. Each engine is its own deep
  * system; this registry is their shared identity for the Engines settings
  * page: what the engine does, whether it makes model calls (every
  * calling engine has a routing point on the Connections page), which editable
@@ -27,7 +27,8 @@ export type EngineId =
 	| 'steering'
 	| 'spellcheck'
 	| 'impersonate'
-	| 'ooc';
+	| 'ooc'
+	| 'side-prompts';
 
 export interface EnginePromptField {
 	key: FeaturePromptKey;
@@ -48,7 +49,7 @@ export interface EngineDef {
 	/** Also the engine's `source` label on LLM calls in the prompt debug panel. */
 	id: EngineId;
 	name: string;
-	icon: 'threads' | 'brain' | 'sparkles' | 'compass' | 'checkCircle' | 'mask' | 'robot' | 'image';
+	icon: 'threads' | 'brain' | 'sparkles' | 'compass' | 'checkCircle' | 'mask' | 'robot' | 'image' | 'scroll';
 	/** One line for the engine's row: what it does, nothing about cost or trigger. */
 	summary: string;
 	/** The tooltip beside the engine's name in the detail view: what it does and when it fires. */
@@ -187,6 +188,20 @@ export const ENGINES: EngineDef[] = [
 		enabled: {
 			get: () => featurePromptsStore.oocEnabled,
 			set: (value) => featurePromptsStore.setOocEnabled(value)
+		}
+	},
+	{
+		id: 'side-prompts',
+		name: 'Side Prompts',
+		icon: 'scroll',
+		summary: 'Runs your own prompts over a range of messages',
+		description:
+			'Run one of your prompts with /sideprompt name 1-60, review the answer and save it to the chat. Put {{side::name}} in your preset to print it. Runs only when you ask; saved answers stay in the prompt while this is off.',
+		makesCalls: true,
+		prompts: [],
+		enabled: {
+			get: () => featurePromptsStore.sidePromptsEnabled,
+			set: (value) => featurePromptsStore.setSidePromptsEnabled(value)
 		}
 	}
 ];

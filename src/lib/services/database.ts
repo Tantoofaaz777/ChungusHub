@@ -15,6 +15,7 @@ import type { Lorebook } from '#lib/lorebook/types.ts';
 import type { SteeringNote } from '#lib/types/steering.ts';
 import type { ThreadsData, ThreadsRound, ThreadsFeed, SaveThreadsRound, ThreadsNotesPatch } from '#shared/threads/types.ts';
 import type { MemoryScene, SaveMemoryScene } from '../../../shared/memory-scenes';
+import type { SidePromptResult, SaveSidePromptResult } from '#shared/side-prompts.ts';
 import type { ConversationPlacement, VariantSelection, VariantBookmark, VariantContent } from '../../../shared/conversation';
 import type { RecoveredGeneration } from '../../../shared/recovered-generation';
 import type { VertexConnectionStatus, VertexLocation, VertexServiceTier } from '../../../shared/vertex';
@@ -288,6 +289,9 @@ class DatabaseService {
 	getMemoryScenes(chatId: string): Promise<MemoryScene[]> { return this.call('getMemoryScenes', chatId); }
 	saveMemoryScene(input: SaveMemoryScene): Promise<MemoryScene> { return this.call('saveMemoryScene', input); }
 	deleteMemoryScene(chatId: string, id: string, expectedRevision: number): Promise<void> { return this.call('deleteMemoryScene', chatId, id, expectedRevision); }
+	getSidePromptResults(chatId: string): Promise<SidePromptResult[]> { return this.call('getSidePromptResults', chatId); }
+	saveSidePromptResult(input: SaveSidePromptResult): Promise<void> { return this.call('saveSidePromptResult', input); }
+	deleteSidePromptResult(chatId: string, id: string): Promise<void> { return this.call('deleteSidePromptResult', chatId, id); }
 }
 
 export const db = new DatabaseService();

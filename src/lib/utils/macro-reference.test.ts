@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { MACROS, cappedHistoryTurns, outletMacroName } from '#lib/macros.ts';
+import { MACROS, cappedHistoryTurns, outletMacroName, sidePromptMacroName } from '#lib/macros.ts';
 import { resolveCardCbs } from '#lib/card-cbs.ts';
 import { macrosForScope, macroToken, matchesMacro, TEMPLATE_MACROS } from './macro-reference';
 
@@ -28,6 +28,8 @@ describe('macro reference', () => {
 				expect(cappedHistoryTurns(name)).toBe(20);
 			} else if (macro.name === 'outlet::name') {
 				expect(outletMacroName(name)).toBe('name');
+			} else if (macro.name === 'side::name') {
+				expect(sidePromptMacroName(name)).toBe('inventory');
 			} else {
 				expect(resolveCardCbs(name, { rng: () => 0 })).toBeDefined();
 			}

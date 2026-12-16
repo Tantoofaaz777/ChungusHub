@@ -7,6 +7,7 @@
   secondary section below.
 -->
 <script lang="ts">
+	import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
 	import Select from '#lib/components/ui/Select.svelte';
@@ -131,6 +132,7 @@
 	let chatPersona = $derived(chatPersonaEntry(chatStore.activeChat));
 	let assembleInput = $derived<AssembleInput>({
 		authorsNote: chatAuthorsNote(chatStore.activeChat),
+		sidePrompts: sidePromptResultsStore.valuesFor(chatStore.activeChatId, chatStore.currentChatState?.activePath ?? []),
 		characterAuthorsNote: characterLibraryStore.authorsNoteForVersion(activeCharacterEntry, chatStore.activeChat?.characterVersionId),
 		preset: currentPreset,
 		resolvedPersona: toPromptCharacter(chatPersona),

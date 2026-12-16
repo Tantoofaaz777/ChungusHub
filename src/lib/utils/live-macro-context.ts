@@ -1,5 +1,6 @@
 import { sceneHistory } from '../../../shared/memory-scenes';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
 /**
  * Live MacroContext from the current stores: how the substitute-level surfaces
  * (the opening scene, Continue, the composer transforms) resolve the global engine
@@ -62,6 +63,9 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 	const chatMessages = sceneHistory(opts.chatMessages ?? chatStore.currentChatState?.activePath ?? [], memoryStore.scenes);
 	const persona = chatPersonaEntry(chatStore.activeChat);
 	const historyContext: MacroContext = {
+		// Resolved against the raw turns: memory summaries stand in for turns that a saved
+		// answer may be anchored on.
+		sidePrompts: sidePromptResultsStore.valuesFor(chatStore.activeChatId, opts.chatMessages ?? chatStore.currentChatState?.activePath ?? []),
 		resolvedPersona: toPromptCharacter(persona),
 		resolvedCharacters: character ? [character] : [],
 		chatMessages

@@ -6,6 +6,7 @@ import { featurePromptsStore } from './featurePrompts.svelte';
 import { presetControlsStore } from './presetControls.svelte';
 import { regexRulesStore } from './regex-rules.svelte';
 import { steeringStore } from './steering.svelte';
+import { sidePromptResultsStore } from './sidePromptResults.svelte.ts';
 import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 import { lorebookSettingsStore } from '#lib/lorebook/settings.svelte.ts';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
@@ -58,6 +59,7 @@ class PromptTokensStore {
 	});
 	private assembly = $derived(this.chat && this.currentPreset ? tokenEstimate(() => assemblePrompt({
 		authorsNote: chatAuthorsNote(this.chat),
+		sidePrompts: sidePromptResultsStore.valuesFor(this.chat?.id ?? null, this.activePath),
 		characterAuthorsNote: characterLibraryStore.authorsNoteForVersion(this.character, this.chat?.characterVersionId),
 		preset: this.currentPreset,
 		resolvedPersona: toPromptCharacter(this.persona),

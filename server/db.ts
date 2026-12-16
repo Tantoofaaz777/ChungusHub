@@ -36,6 +36,7 @@ import { openVertexServiceAccount, parseVertexServiceAccount, sealVertexServiceA
 import { normalizeCharacterAuthorsNote, type CharacterAuthorsNote } from '../shared/character-authors-note';
 import { librarySteeringNotes, type SteeringNote } from '../src/lib/types/steering';
 import { captureScene, resolveScenes, scenePath, sceneLevel, MEMORY_LEVELS, type MemoryScene, type SaveMemoryScene, type SceneMessage } from '../shared/memory-scenes';
+import { SIDE_PROMPT_CONTENT_MAX, type SidePromptResult, type SaveSidePromptResult } from '../shared/side-prompts';
 
 /** Short stable digest, the chat-tree fingerprint's building block. Truncated SHA-1:
  *  64 bits is far past what "are these two chats the same" needs, and it only ever
@@ -633,7 +634,14 @@ CREATE TRIGGER messages_fts_update AFTER UPDATE OF content ON messages BEGIN
 	INSERT INTO messages_fts(messages_fts, rowid, body) VALUES ('delete', OLD.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(OLD.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
 	INSERT INTO messages_fts(rowid, body) VALUES (NEW.rowid, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LOWER(NEW.content), 'İ', 'i'), 'I', 'i'), 'ı', 'i'), 'Ç', 'ç'), 'Ğ', 'ğ'), 'Ö', 'ö'), 'Ş', 'ş'), 'Ü', 'ü'));
 END;
-INSERT INTO messages_fts(messages_fts) VALUES ('rebuild');` }
+INSERT INTO messages_fts(messages_fts) VALUES ('rebuild');` },
+	{ version: 60, name: 'side_prompt_results', sql: `CREATE TABLE side_prompt_results (
+		id TEXT PRIMARY KEY, chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+		prompt_id TEXT NOT NULL, content TEXT NOT NULL, anchor_id TEXT NOT NULL, anchor_variant_id TEXT,
+		from_turn INTEGER NOT NULL, to_turn INTEGER NOT NULL,
+		created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+	);
+	CREATE INDEX idx_side_prompt_results_chat ON side_prompt_results(chat_id);` }
 ];
 
 /** The fold migration 59 froze into the search index's view and triggers. Changing
@@ -1174,8 +1182,69 @@ class ServerDatabase {
 			// reader just rewrote. Memory retains its fingerprint-based review instead.
 			if (branch && rows.at(-1)?.content !== branch.content) threadMessageIds.delete(branch.messageId);
 			this.copyChatThreads(chatId, newChatId, threadMessageIds, variantIds);
+			this.copySidePromptResults(chatId, newChatId, idMap, variantIds);
 			return newChatId;
 		});
+	}
+
+	/** Side prompt answers travel with the turns they read; one whose anchor turn or response
+	 *  version was not copied stays behind. */
+	private copySidePromptResults(fromChatId: string, toChatId: string, messageIds: Map<string, string>, variantIds: Map<string, string>): void {
+		for (const result of this.getSidePromptResults(fromChatId)) {
+			const anchorId = messageIds.get(result.anchorId);
+			const variantId = result.anchorVariantId ? variantIds.get(result.anchorVariantId) : null;
+			if (!anchorId || variantId === undefined) continue;
+			this.insertSidePromptResult({ ...result, id: randomUUID(), chatId: toChatId, anchorId, anchorVariantId: variantId });
+		}
+	}
+
+	// ===== SIDE PROMPTS: saved answers, per chat =====
+	getSidePromptResults(chatId: string): SidePromptResult[] {
+		return this.select<Record<string, any>[]>('SELECT * FROM side_prompt_results WHERE chat_id = ? ORDER BY created_at, rowid', [chatId]).map((row) => ({
+			id: row.id, chatId: row.chat_id, promptId: row.prompt_id, content: row.content,
+			anchorId: row.anchor_id, anchorVariantId: row.anchor_variant_id ?? null,
+			fromTurn: row.from_turn, toTurn: row.to_turn, createdAt: row.created_at, updatedAt: row.updated_at
+		}));
+	}
+
+	private insertSidePromptResult(result: SidePromptResult): void {
+		this.execute(`INSERT INTO side_prompt_results (id, chat_id, prompt_id, content, anchor_id, anchor_variant_id, from_turn, to_turn, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			[result.id, result.chatId, result.promptId, result.content, result.anchorId, result.anchorVariantId,
+				result.fromTurn, result.toTurn, result.createdAt, result.updatedAt]);
+	}
+
+	/** With an id, rewrites that answer's text. Without one, saves a new answer, replacing
+	 *  an earlier one that read up to the same response. */
+	saveSidePromptResult(input: SaveSidePromptResult): void {
+		if (!input || typeof input.chatId !== 'string' || typeof input.content !== 'string' ||
+			!input.content.trim() || input.content.length > SIDE_PROMPT_CONTENT_MAX) throw new Error('Invalid side prompt result.');
+		const now = Date.now();
+		this.inTransaction(() => {
+			if ('id' in input) {
+				if (!this.getSidePromptResults(input.chatId).some((result) => result.id === input.id)) throw new Error('This result no longer exists.');
+				this.execute('UPDATE side_prompt_results SET content = ?, updated_at = ? WHERE id = ?', [input.content, now, input.id]);
+				return;
+			}
+			if (typeof input.promptId !== 'string' || !input.promptId || typeof input.anchorId !== 'string' ||
+				!Number.isInteger(input.fromTurn) || !Number.isInteger(input.toTurn) || input.fromTurn < 1 || input.toTurn < input.fromTurn) {
+				throw new Error('Invalid side prompt result.');
+			}
+			const anchor = this.select<{ id: string }[]>('SELECT id FROM messages WHERE id = ? AND chat_id = ?', [input.anchorId, input.chatId]);
+			if (!anchor.length) throw new Error('The last message of this range no longer exists. Run the side prompt again.');
+			const anchorVariantId = input.anchorVariantId ?? null;
+			this.execute('DELETE FROM side_prompt_results WHERE chat_id = ? AND prompt_id = ? AND anchor_id = ? AND anchor_variant_id IS ?',
+				[input.chatId, input.promptId, input.anchorId, anchorVariantId]);
+			this.insertSidePromptResult({
+				id: randomUUID(), chatId: input.chatId, promptId: input.promptId, content: input.content,
+				anchorId: input.anchorId, anchorVariantId, fromTurn: input.fromTurn, toTurn: input.toTurn,
+				createdAt: now, updatedAt: now
+			});
+		});
+	}
+
+	deleteSidePromptResult(chatId: string, id: string): void {
+		this.execute('DELETE FROM side_prompt_results WHERE id = ? AND chat_id = ?', [id, chatId]);
 	}
 
 	/** Threads are copied independently of the optional Chat Memory payload. */
@@ -3908,6 +3977,8 @@ export const MUTATION_SCOPES: Record<string, SyncScope> = {
 	reorderSteeringNotes: 'steering',
 	saveMemoryScene: 'memory',
 	deleteMemoryScene: 'memory',
+	saveSidePromptResult: 'sidePrompts',
+	deleteSidePromptResult: 'sidePrompts',
 	saveThreadsRound: 'threads',
 	saveThreadsSummary: 'threads',
 	updateThreadsSummary: 'threads',
@@ -3928,7 +3999,7 @@ const READ_METHODS = [
 	'getAllLibraryEntries', 'getLibraryEntry',
 	'getAllCharacterVersions', 'getCharacterVersion', 'getCharacterVersionsByEntry',
 	'getAllLorebooks', 'getLorebook',
-	'getAllSteeringNotes', 'getMemoryScenes', 'getThreadsData'
+	'getAllSteeringNotes', 'getMemoryScenes', 'getThreadsData', 'getSidePromptResults'
 ];
 
 export const ALLOWED_DB_METHODS = new Set([...READ_METHODS, ...Object.keys(MUTATION_SCOPES)]);

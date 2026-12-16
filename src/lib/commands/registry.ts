@@ -31,6 +31,7 @@ import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 import { messageStore } from '#lib/stores/messages.svelte.ts';
 import { steeringStore } from '#lib/stores/steering.svelte.ts';
+import { sidePromptStore } from '#lib/stores/sidePrompts.svelte.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
 import { uiStore } from '#lib/stores/ui.svelte.ts';
 
@@ -199,6 +200,20 @@ export const COMMANDS: CommandDef[] = [
 			});
 			toastStore.success('Steering the next reply');
 		}
+	},
+
+	{
+		name: 'sideprompt',
+		aliases: ['side'],
+		group: 'story',
+		icon: 'scroll',
+		describe: 'Run a side prompt over some messages, or see its saved answers',
+		arg: { label: 'name 1-60', required: false },
+		unavailable: (ctx) => {
+			if (!ctx.chatId) return NO_CHAT;
+			return featurePromptsStore.sidePromptsEnabled ? null : 'Side Prompts is switched off in Settings → Engines';
+		},
+		run: (arg) => sidePromptStore.command(arg)
 	},
 
 	// ===== Chat =====

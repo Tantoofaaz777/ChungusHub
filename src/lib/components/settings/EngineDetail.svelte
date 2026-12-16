@@ -23,6 +23,7 @@
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import ThreadsPromptEditor from '#lib/components/threads/ThreadsPromptEditor.svelte';
 	import SteeringLibrary from './SteeringLibrary.svelte';
+	import SidePromptLibrary from './SidePromptLibrary.svelte';
 	import { STEERING_ROLES, type SteeringRole } from '#lib/types/steering.ts';
 	import { engineById, type EngineId } from '#lib/engines/registry.ts';
 	import {
@@ -303,6 +304,9 @@
 
 
 
+	{#if engine.id === 'side-prompts'}<SidePromptLibrary />{/if}
+
+	{#if engine.prompts.length}
 	<section class="card">
 		<div class="card-head">
 			<span class="card-title">Prompts</span>
@@ -385,6 +389,7 @@
 			{/each}
 		</div>
 	</section>
+	{/if}
 	{#if engine.id === 'steering'}<SteeringLibrary />{/if}
 </div>
 

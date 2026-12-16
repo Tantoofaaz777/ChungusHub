@@ -7,6 +7,7 @@
  * the generation path and the (reactive, store-sourced) meters share one assembly.
  */
 
+import { sideMacroValues } from '#shared/side-prompts.ts';
 import type { CallTarget, LLMMessage } from '#lib/types/llm.ts';
 import type { Chat, Message } from '#lib/types/chat.ts';
 import { chatAuthorsNote } from '#lib/types/chat.ts';
@@ -111,14 +112,15 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 			const entry = entries.find(row => row.id === chat?.characterId && row.type === 'character');
 			return entry?.activeVersionId ? db.getCharacterVersion(entry.activeVersionId) : null;
 		});
-	const [libraryEntries, allLorebooks, recall, steeringNotes, customFields, version, personaVersions] = await Promise.all([
+	const [libraryEntries, allLorebooks, recall, steeringNotes, customFields, version, personaVersions, sideResults] = await Promise.all([
 		libraryRead,
 		db.getAllLorebooks(),
 		recallRead,
 		featurePromptsStore.steeringEnabled ? db.getAllSteeringNotes() : Promise.resolve([]),
 		readPresetControlValues(preset?.id ?? null),
 		characterVersionRead,
-		personaVersionsRead
+		personaVersionsRead,
+		chatId ? db.getSidePromptResults(chatId) : Promise.resolve([])
 	]);
 	let character = chat?.characterId
 		? libraryEntries.find((entry) => entry.id === chat.characterId && entry.type === 'character') ?? null
@@ -189,6 +191,10 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 
 	const { messages, lorebook, continuationSent } = await withTokenizers(() => assemblePrompt({
 		authorsNote: chatAuthorsNote(chat),
+		// Read against the turns this request carries, so a regenerated reply never sees an
+		// answer built from the response it replaces. A continued turn still counts.
+		sidePrompts: sideMacroValues(featurePromptsStore.sidePrompts, sideResults,
+			context.continuation ? [...chatMessages, context.continuation] : chatMessages),
 		characterAuthorsNote: characterNoteVersionId(character, chat?.characterVersionId)
 			? (version?.entryId === character?.id ? version?.characterAuthorsNote : undefined)
 			: character?.characterAuthorsNote,

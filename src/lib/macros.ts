@@ -104,6 +104,7 @@ export const MACROS: readonly MacroDef[] = [
 	{ name: 'character', description: "The active character's full profile (the whole-sheet blob).", engine: true, group: 'context' },
 	{ name: 'lorebook', description: 'Lorebook entries, keyword-matched against recent messages.', engine: true, group: 'context' },
 	{ name: 'outlet::name', description: 'Activated lorebook entries assigned to this outlet. Empty when none are active.', engine: true, parameterized: true, group: 'context' },
+	{ name: 'side::name', example: 'side::inventory', description: "The saved answer of the side prompt with that name, for this chat. Empty until it has run here.", engine: true, parameterized: true, group: 'context' },
 	{ name: 'memory', description: 'Legacy placeholder. Manual memories replace their source messages directly; no recall block is generated.', group: 'context' },
 	{ name: 'authorsNote', description: "This chat's author's notes combined with its character's enabled private note. Place in a preset or lorebook entry.", engine: true, group: 'context' },
 	{ name: 'chatHistory', description: 'Every turn, as native-role messages. Prompt items only: anywhere else it resolves to nothing.', engine: true, structural: true, group: 'context' },
@@ -193,7 +194,7 @@ export function substitute(template: string, values: Record<string, string>, mod
 
 export function isBuiltinMacro(name: string): boolean {
 	return SYSTEM_MACROS.some((key) => key.toLowerCase() === name.toLowerCase()) ||
-		outletMacroName(name) !== undefined ||
+		outletMacroName(name) !== undefined || sidePromptMacroName(name) !== undefined ||
 		cappedHistoryTurns(name) !== undefined || resolveCardCbs(name, { rng: () => 0 }) !== undefined;
 }
 
@@ -201,6 +202,12 @@ export function isBuiltinMacro(name: string): boolean {
 export function outletMacroName(macro: string): string | undefined {
 	const match = /^outlet::([\s\S]*)$/i.exec(macro);
 	return match ? normalizeLorebookOutletName(match[1]) : undefined;
+}
+
+/** The side prompt a `{{side::name}}` macro names, folded for lookup; undefined for other macros. */
+export function sidePromptMacroName(macro: string): string | undefined {
+	const match = /^side::([\s\S]*)$/i.exec(macro);
+	return match ? match[1].trim().toLowerCase() : undefined;
 }
 
 /** Only explicit references in the request's templates enable an outlet destination. */
@@ -365,6 +372,8 @@ export interface MacroContext {
 	/** The lorebook block injected at {{lorebook}}, already scanned and rendered by the context
 	 *  builder (`resolveLorebooks`, lorebook/engine.ts). Empty when nothing fired. */
 	lorebook?: string;
+	/** Side prompt answers in force on this path, keyed by folded prompt name. */
+	sidePrompts?: Readonly<Record<string, string>>;
 	/** Named, activated lore. Only explicit outlet macros insert these strings. */
 	lorebookOutlets?: Readonly<Record<string, string>>;
 	/** Why that block holds what it holds. A resolution OUTPUT carried here so assembly can hand
@@ -556,6 +565,8 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 	const outlet = outletMacroName(name);
 	if (outlet !== undefined) return Object.hasOwn(context.lorebookOutlets ?? {}, outlet)
 		? context.lorebookOutlets![outlet] : '';
+	const side = sidePromptMacroName(name);
+	if (side !== undefined) return Object.hasOwn(context.sidePrompts ?? {}, side) ? context.sidePrompts![side] : '';
 	const cbs = resolveCardCbs(name, { seed: context.chatMessages?.map((message) => message.id).join('|') ?? '' });
 	if (cbs !== undefined) return cbs;
 	const canonical = MACROS.find((macro) => macro.engine && macro.name.toLowerCase() === name.toLowerCase())?.name;

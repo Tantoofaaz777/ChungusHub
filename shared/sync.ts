@@ -21,6 +21,7 @@ export const SYNC_SCOPES = [
 	'inputHistory',
 	'presets',
 	'memory',
+	'sidePrompts',
 	'threads',
 	'backups'
 ] as const;

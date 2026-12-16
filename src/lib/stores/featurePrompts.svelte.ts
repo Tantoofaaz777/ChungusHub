@@ -16,6 +16,7 @@ import { DEFAULT_PREVIOUS_SUMMARIES, normalizePreviousSummaries } from '#lib/mem
 import { DEFAULT_MEMORY_REMINDER_INTERVAL, normalizeReminderInterval } from '#lib/memory/reminders.ts';
 import { clampSteeringDepth, STEERING_ROLES, type SteeringDefaults, type SteeringRole } from '#lib/types/steering.ts';
 import { normalizeChatFeatureState, type Chat } from '#lib/types/chat.ts';
+import { normalizeSidePrompts, sidePromptKey, sidePromptNameError, type SidePrompt } from '#shared/side-prompts.ts';
 
 const SETTINGS_KEY = 'featurePrompts';
 
@@ -113,6 +114,9 @@ interface FeaturePromptsState {
 	spellcheckEnabled: boolean;
 	impersonateEnabled: boolean;
 	oocEnabled: boolean;
+	sidePromptsEnabled: boolean;
+	/** The side prompt library. Answers are per chat and live in their own table. */
+	sidePrompts: SidePrompt[];
 	/** The placement every steering note inherits until it overrides one (a note's own
 	 *  `depth`/`role` are tri-state, `null` = inherit; see types/steering.ts). */
 	steeringDefaultDepth: number;
@@ -134,6 +138,8 @@ export function normalizeFeaturePrompts(raw: Partial<FeaturePromptsState> | null
 		spellcheckEnabled: raw?.spellcheckEnabled ?? true,
 		impersonateEnabled: raw?.impersonateEnabled ?? true,
 		oocEnabled: raw?.oocEnabled ?? true,
+		sidePromptsEnabled: raw?.sidePromptsEnabled ?? true,
+		sidePrompts: normalizeSidePrompts(raw?.sidePrompts),
 		steeringDefaultDepth: clampSteeringDepth(raw?.steeringDefaultDepth ?? 0),
 		steeringDefaultRole: STEERING_ROLES.includes(raw?.steeringDefaultRole as SteeringRole)
 			? (raw?.steeringDefaultRole as SteeringRole)
@@ -156,6 +162,8 @@ class FeaturePromptsStore {
 		spellcheckEnabled: true,
 		impersonateEnabled: true,
 		oocEnabled: true,
+		sidePromptsEnabled: true,
+		sidePrompts: [],
 		steeringDefaultDepth: 0,
 		steeringDefaultRole: 'system',
 	});
@@ -258,6 +266,39 @@ class FeaturePromptsStore {
 
 	get oocEnabled(): boolean {
 		return this.state.oocEnabled;
+	}
+
+	get sidePromptsEnabled(): boolean { return this.state.sidePromptsEnabled; }
+	setSidePromptsEnabled(value: boolean): void { this.state = { ...this.state, sidePromptsEnabled: value }; this.persist(); }
+
+	get sidePrompts(): SidePrompt[] { return this.state.sidePrompts; }
+	sidePromptByName(name: string): SidePrompt | null {
+		return this.state.sidePrompts.find((entry) => sidePromptKey(entry.name) === sidePromptKey(name)) ?? null;
+	}
+	/** Add or rewrite one library entry. Answers why it was refused, or null. */
+	saveSidePrompt(entry: SidePrompt): string | null {
+		const refused = sidePromptNameError(entry.name, this.state.sidePrompts.filter((other) => other.id !== entry.id));
+		if (refused) return refused;
+		const next = { id: entry.id, name: entry.name.trim(), prompt: entry.prompt };
+		const exists = this.state.sidePrompts.some((other) => other.id === next.id);
+		this.state = { ...this.state, sidePrompts: exists
+			? this.state.sidePrompts.map((other) => (other.id === next.id ? next : other))
+			: [...this.state.sidePrompts, next] };
+		this.persist();
+		return null;
+	}
+	/** Puts the library in this order. An entry the list does not name (added from another
+	 *  screen mid-drag) keeps its place after the named ones. */
+	reorderSidePrompts(ids: string[]): void {
+		const rank = new Map(ids.map((id, index) => [id, index]));
+		const at = (entry: SidePrompt) => rank.get(entry.id) ?? ids.length;
+		this.state = { ...this.state, sidePrompts: [...this.state.sidePrompts].sort((a, b) => at(a) - at(b)) };
+		this.persist();
+	}
+
+	deleteSidePrompt(id: string): void {
+		this.state = { ...this.state, sidePrompts: this.state.sidePrompts.filter((entry) => entry.id !== id) };
+		this.persist();
 	}
 
 	oocPromptFor(chat: Pick<Chat, 'featureState'> | null): string | undefined {

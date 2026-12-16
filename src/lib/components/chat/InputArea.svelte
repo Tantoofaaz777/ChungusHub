@@ -6,6 +6,10 @@
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import AuthorsNotesDialog from './AuthorsNotesDialog.svelte';
+	import SidePromptDialog from './SidePromptDialog.svelte';
+	import SidePromptPanel from './SidePromptPanel.svelte';
+	import { sidePromptStore } from '#lib/stores/sidePrompts.svelte.ts';
+	import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
 	import PresetControlsSheet from '#lib/components/presetControls/PresetControlsSheet.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
@@ -418,6 +422,14 @@
 	}
 
 	// ===== Persona quick switch =====
+
+	// The composer is up whenever a chat is, so it is what names that chat to the saved side
+	// prompt answers the macros and the token meter read.
+	$effect(() => {
+		const chatId = chatStore.activeChatId;
+		untrack(() => void sidePromptResultsStore.load(chatId)
+			.catch((error) => toastStore.failed('load side prompt results', error)));
+	});
 
 	// ===== Composer transforms (Spellcheck / Impersonate) =====
 
@@ -935,6 +947,10 @@
 			/>
 		{/if}
 
+		{#if sidePromptStore.draft && sidePromptStore.draft.phase !== 'ready' && sidePromptStore.draft.chatId === chatStore.activeChatId}
+			<SidePromptPanel />
+		{/if}
+
 		<!-- A reply nobody on this screen started. In flow above the box, because it explains a
 		     Stop button standing where Send usually is, and because there is no streaming
 		     bubble to carry it: this page is not watching those tokens, only naming them. -->
@@ -1047,6 +1063,17 @@
 									>
 										<Icon name="checkCircle" class="w-4 h-4" />
 										Spellcheck draft
+									</button>
+								{/if}
+								{#if chatStore.activeChatId}
+									<button
+										type="button"
+										role="menuitem"
+										class="composer-menu-item"
+										onclick={() => runMore(() => sidePromptStore.show())}
+									>
+										<Icon name="scroll" class="w-4 h-4" />
+										Side prompts
 									</button>
 								{/if}
 								{#if featurePromptsStore.oocEnabled}
@@ -1232,6 +1259,17 @@
 								<button
 									type="button"
 									class="composer-menu-item"
+									title="Run your own prompts over a range of messages"
+									disabled={!chatStore.activeChatId}
+									onclick={() => { menuOpen = false; sidePromptStore.show(); }}
+								>
+									<Icon name="scroll" class="w-4 h-4" />
+									Side prompts…
+								</button>
+								<div class="composer-menu-sep"></div>
+								<button
+									type="button"
+									class="composer-menu-item"
 									title="Show every message you have sent in this chat as a different persona"
 									onclick={openPersonaDialog}
 								>
@@ -1313,6 +1351,10 @@
 
 {#if compact && chatStore.activeChatId}
 	<PresetControlsSheet open={presetControlsOpen} onClose={() => (presetControlsOpen = false)} />
+{/if}
+
+{#if chatStore.activeChatId}
+	<SidePromptDialog />
 {/if}
 
 {#if authorsNotesOpen && chatStore.activeChatId}

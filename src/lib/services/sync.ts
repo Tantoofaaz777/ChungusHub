@@ -18,6 +18,7 @@ import { presetService } from '#lib/services/presets.svelte.ts';
 import { reloadAllSyncedSettings } from '#lib/services/syncedSetting.ts';
 import { threadsStore } from '#lib/threads/store.svelte.ts';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
 import { backupStore } from '#lib/stores/backups.svelte.ts';
 import type { SyncScope } from '#shared/sync.ts';
 import { SyncBatch } from './sync-batch';
@@ -74,6 +75,7 @@ const HANDLERS: Record<SyncScope, () => Promise<void>> = {
 	inputHistory: () => inputHistoryStore.reload(),
 	// Refresh manual summaries and their coverage on the open path.
 	memory: () => memoryStore.syncReload(),
+	sidePrompts: () => sidePromptResultsStore.refresh(),
 	threads: () => threadsStore.syncReload(),
 	// A snapshot finished, was pinned or was deleted. A no-op unless the Backups page
 	// has been opened on this device.
