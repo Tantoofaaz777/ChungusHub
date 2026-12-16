@@ -20,7 +20,7 @@ Side Prompts is an engine ([engines.md](engines.md)): the user keeps a library o
 
 ## The request
 
-The prompt is the `system` message; the range, minus turns hidden from the prompt, is the `user` message as `[Name]` blocks. Turns covered by a saved memory are sent as originals. The roleplay preset, lorebooks and author's notes are not consulted: engine macros written in the prompt are the only other input. `{{previous}}` is a call-site key holding the answer in force, or `(none yet)`. The call routes to the `side-prompts` connection with that connection's sampling.
+The prompt is the `system` message; the range, minus turns hidden from the prompt, is the `user` message, the texts alone with a blank line between them and no speaker or range headers. Turns covered by a saved memory are sent as originals. The roleplay preset, lorebooks and author's notes are not consulted: engine macros written in the prompt are the only other input. `{{previous}}` is a call-site key holding the answer in force, or `(none yet)`. The call routes to the `side-prompts` connection with that connection's sampling.
 
 A run shows in a strip above the composer ([`SidePromptPanel.svelte`](../src/lib/components/chat/SidePromptPanel.svelte)), where it can be stopped or retried; the dialog opens by itself once the answer is ready to review.
 

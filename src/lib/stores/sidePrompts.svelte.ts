@@ -138,7 +138,7 @@ class SidePromptStore {
 				sidePrompts: sidePromptResultsStore.valuesFor(chatId, path)
 			};
 			const messages = buildSidePromptMessages({
-				template: prompt.prompt, turns, from: range.from, to: range.to, context,
+				template: prompt.prompt, turns, context,
 				previous: activeSideResults(sidePromptResultsStore.results, path).get(promptId)?.content ?? ''
 			});
 			const result = await llmService.complete(target, {
