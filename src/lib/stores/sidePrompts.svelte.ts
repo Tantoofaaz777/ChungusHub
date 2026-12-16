@@ -170,11 +170,12 @@ class SidePromptStore {
 		await this.run(draft.promptId, draft.from, draft.to);
 	}
 
-	/** Stop the call, or drop the answer under review. */
+	/** Stop the call, or drop the answer under review, and leave the dialog. */
 	discard(): void {
 		this.abort?.abort();
 		this.abort = null;
 		this.draft = null;
+		this.open = false;
 	}
 
 	async save(): Promise<void> {
