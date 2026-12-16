@@ -207,7 +207,7 @@ export const COMMANDS: CommandDef[] = [
 		aliases: ['side'],
 		group: 'story',
 		icon: 'scroll',
-		describe: 'Run a side prompt over some messages, or see its saved answers',
+		describe: 'Run a side prompt over some messages, or open the side prompt library',
 		arg: { label: 'name 1-60', required: false },
 		unavailable: (ctx) => {
 			if (!ctx.chatId) return NO_CHAT;

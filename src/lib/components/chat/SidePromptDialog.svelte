@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * The open chat's side prompts: run one over a range, review the answer before it is
-	 * saved, and read or rewrite what is saved. Reached by `/sideprompt` and the chat menu.
+	 * saved, and read or rewrite what is saved. Reached by the chat menu, and by `/sideprompt` while an answer waits.
 	 */
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Button from '#lib/components/ui/Button.svelte';

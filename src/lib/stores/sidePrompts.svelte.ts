@@ -6,6 +6,7 @@
  * so a stray click never throws a generation away.
  */
 import { chatStore } from '#lib/stores/chat.svelte.ts';
+import { uiStore } from '#lib/stores/ui.svelte.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
@@ -50,7 +51,8 @@ class SidePromptStore {
 		catch (error) { toastStore.failed('load side prompt results', error); }
 	}
 
-	/** `/sideprompt`: bare opens the list, a name (with an optional range) runs it. */
+	/** `/sideprompt`: bare opens the library page (or the answer still waiting for review here),
+	 *  a name (with an optional range) runs it. */
 	async command(arg: string): Promise<void> {
 		const call = parseSidePromptArg(arg);
 		if (!call) {
@@ -58,7 +60,13 @@ class SidePromptStore {
 			return;
 		}
 		if (!call.name) {
-			this.show();
+			// An unsaved answer is only reachable from here and the chat menu, so it comes first.
+			if (this.draft?.phase === 'ready' && this.draft.chatId === chatStore.activeChatId) this.show();
+			else {
+				uiStore.gotoSettingsPage('engines');
+				uiStore.settingsEngineId = 'side-prompts';
+				uiStore.openSettings();
+			}
 			return;
 		}
 		const prompt = featurePromptsStore.sidePromptByName(call.name);

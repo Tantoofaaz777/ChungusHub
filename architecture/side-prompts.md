@@ -16,7 +16,7 @@ Side Prompts is an engine ([engines.md](engines.md)): the user keeps a library o
 
 ## The command
 
-`/sideprompt name 1-60`; alias `/side`. `20-` reads to the end, `12` reads one turn, no range reads everything. Numbers are the turn numbers shown in the transcript (1-based); `0` counts as 1, and a range past the end is clamped. A bare `/sideprompt` opens the dialog, as does the chat menu.
+`/sideprompt name 1-60`; alias `/side`. `20-` reads to the end, `12` reads one turn, no range reads everything. Numbers are the turn numbers shown in the transcript (1-based); `0` counts as 1, and a range past the end is clamped. A bare `/sideprompt` opens the library in Settings, unless an answer is waiting for review in this chat, which it reopens. The chat menu opens the dialog, where saved answers are read and edited.
 
 ## The request
 
