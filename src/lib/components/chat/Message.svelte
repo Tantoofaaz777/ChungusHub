@@ -115,7 +115,11 @@
 		try { await messageStore.setBookmarked(message.id, !message.isBookmarked); }
 		finally { bookmarkBusy = false; }
 	}
+	// Mounted and open are separate: a Dialog born already open plays no entrance, and one
+	// unmounted as it shuts plays no exit.
+	let deleteDialogMounted = $state(false);
 	let deleteDialogOpen = $state(false);
+	let pendingDelete: DeleteAction | null = null;
 	let confirmingLater = $state(false);
 	let deleteDialogBody = $state<HTMLDivElement>();
 
@@ -141,7 +145,10 @@
 		editorDrafts.delete(message.id);
 	}
 
-	function handleDeleteClick() {
+	async function handleDeleteClick() {
+		confirmingLater = false;
+		deleteDialogMounted = true;
+		await tick();
 		deleteDialogOpen = true;
 	}
 
@@ -152,19 +159,31 @@
 			deleteDialogBody?.querySelector<HTMLButtonElement>('[data-dialog-initial-focus]')?.focus({ preventScroll: true });
 			return;
 		}
-		await deleteTurn('with_descendants');
+		deleteTurn('with_descendants');
 	}
 
-	async function deleteTurn(action: DeleteAction) {
-		try {
-			await messageStore.deleteMessage(message.id, action);
-			cancelDelete();
-		} catch (error) { toastStore.failed('delete the turn', error); }
+	// The turn goes once the dialog has left: deleting it takes this component, and the
+	// dialog with it, off the screen at once.
+	function deleteTurn(action: DeleteAction) {
+		pendingDelete = action;
+		deleteDialogOpen = false;
+		// Backstop for a motion that never reports its end (reduced motion, a hidden tab).
+		setTimeout(handleDeleteDialogClosed, 600);
 	}
 
 	function cancelDelete() {
 		deleteDialogOpen = false;
-		confirmingLater = false;
+	}
+
+	async function handleDeleteDialogClosed() {
+		if (deleteDialogOpen) return;
+		deleteDialogMounted = false;
+		const action = pendingDelete;
+		pendingDelete = null;
+		if (!action) return;
+		try {
+			await messageStore.deleteMessage(message.id, action);
+		} catch (error) { toastStore.failed('delete the turn', error); }
 	}
 
 	async function handleRegenerateClick() {
@@ -643,11 +662,11 @@
 	</div>
 </article>
 
-{#if deleteDialogOpen}
+{#if deleteDialogMounted}
 	{@const action = confirmingLater ? 'with_descendants' : 'this_only'}
 	{@const holdMs = holdMsForBlast(confirmVersions)}
 	{@const canConfirm = confirmingLater || canDeleteThis}
-	<Dialog open onClose={cancelDelete} title={deleteTitle} size="sm" placement="center" bare>
+	<Dialog open={deleteDialogOpen} onClose={cancelDelete} onClosed={handleDeleteDialogClosed} title={deleteTitle} size="sm" placement="center" bare>
 		<div class="delete-dialog-body panel-scroll" bind:this={deleteDialogBody}>
 			{#if !canConfirm}
 				<p class="delete-dialog-note">This message can only be deleted together with the messages that follow it.</p>
