@@ -98,7 +98,7 @@
 		{/if}
 
 		<textarea
-			class="body"
+			class="body font-mono"
 			value={message.content}
 			spellcheck="false"
 			aria-label={`Message ${index + 1}, ${message.role}`}

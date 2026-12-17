@@ -592,7 +592,7 @@
 						<input
 							id="prompt-placeholder"
 							type="text"
-							class="input-base placeholder-input"
+							class="input-base placeholder-input font-mono"
 							value={conn.promptPlaceholder}
 							onchange={(e) => commitPlaceholder(e.currentTarget.value)}
 						/>
@@ -983,7 +983,7 @@
 					</div>
 					<textarea
 						id="custom-body-{id}"
-						class="input-base custom-body-input"
+						class="input-base custom-body-input font-mono"
 						rows="7"
 						value={customBodyText}
 						placeholder={'{\n  "your_parameter": "value"\n}'}

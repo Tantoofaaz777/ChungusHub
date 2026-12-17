@@ -269,7 +269,7 @@
 					{/each}
 				{:else}
 					<textarea
-						class="json"
+						class="json font-mono"
 						class:json--nowrap={!wrap}
 						value={jsonText}
 						spellcheck="false"

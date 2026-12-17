@@ -2255,9 +2255,9 @@
 	}
 }
 
-/* One authoring font across the app, independent of each field's UI/story styling.
-   Important so component styles and font utilities cannot give individual text fields
-   different fonts. Non-text controls keep their interface typography. */
+/* Text fields write in the Interface font (Settings → Interface), independent of each
+   field's UI/story styling. Important so component styles and font utilities cannot give
+   individual fields different fonts; the technical ones opt out just below. */
 textarea,
 input:not(
 	[type='button'],
@@ -2274,10 +2274,19 @@ input:not(
 [contenteditable='true'],
 [contenteditable='plaintext-only'],
 [contenteditable=''] {
-	font-family: var(--font-mono) !important;
+	font-family: var(--font-ui) !important;
 	/* Render typed characters independently: Brave's contextual dot ligatures can
 	   leave only the last two periods in a run visible. */
 	font-variant-ligatures: none !important;
+}
+
+/* Fields where characters must be told apart or line up (code, patterns, addresses, ids,
+   keys, raw prompts, numbers) stay monospaced: mark them with `font-mono`. */
+:is(input, textarea).font-mono,
+input[type='number'],
+input[inputmode='numeric'],
+input[inputmode='decimal'] {
+	font-family: var(--font-mono) !important;
 }
 
 /* ===== Touch: no form control renders below 16px =====

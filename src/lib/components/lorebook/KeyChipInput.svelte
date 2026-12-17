@@ -220,7 +220,7 @@
 		onpaste={onPaste}
 		onblur={() => commit(draft)}
 		placeholder={keys.length ? '' : placeholder}
-		class="flex-1 min-w-[6rem] bg-transparent border-0 outline-none text-sm font-ui text-text-primary placeholder:text-text-muted"
+		class="font-mono flex-1 min-w-[6rem] bg-transparent border-0 outline-none text-sm font-ui text-text-primary placeholder:text-text-muted"
 	/>
 </label>
 

@@ -139,9 +139,9 @@
          <label class="case"><input type="checkbox" disabled={busy} bind:checked={rule.caseSensitive} onchange={changed} />Match case</label>
         </div>
         <label class="slider-label" for="speech-rule-{rule.id}">Match text</label>
-        <textarea id="speech-rule-{rule.id}" class="pattern" rows="2" maxlength="1000" disabled={busy} bind:value={rule.pattern} oninput={changed} spellcheck="false" aria-invalid={!!errors[rule.id]} placeholder={rule.regex ? 'Regex pattern, without / delimiters' : 'Word or phrase to match'}></textarea>
+        <textarea id="speech-rule-{rule.id}" class="pattern font-mono" rows="2" maxlength="1000" disabled={busy} bind:value={rule.pattern} oninput={changed} spellcheck="false" aria-invalid={!!errors[rule.id]} placeholder={rule.regex ? 'Regex pattern, without / delimiters' : 'Word or phrase to match'}></textarea>
         <label class="slider-label" for="speech-rule-replacement-{rule.id}">Replace to</label>
-        <textarea id="speech-rule-replacement-{rule.id}" class="pattern" rows="2" maxlength="1000" disabled={busy || !canReplace} value={rule.replacement ?? ''} oninput={event => { rule.replacement = event.currentTarget.value; changed(); }} spellcheck="false" aria-describedby="speech-rule-replacement-help-{rule.id}" placeholder="Leave empty to remove matched text"></textarea>
+        <textarea id="speech-rule-replacement-{rule.id}" class="pattern font-mono" rows="2" maxlength="1000" disabled={busy || !canReplace} value={rule.replacement ?? ''} oninput={event => { rule.replacement = event.currentTarget.value; changed(); }} spellcheck="false" aria-describedby="speech-rule-replacement-help-{rule.id}" placeholder="Leave empty to remove matched text"></textarea>
         <p class="help" id="speech-rule-replacement-help-{rule.id}">Leave empty to remove matches.{rule.regex ? ' Use $1, $2 or $<name> to insert captured groups.' : ''}</p>
        </div>
       {/if}

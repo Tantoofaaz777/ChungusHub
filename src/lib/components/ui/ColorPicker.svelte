@@ -146,7 +146,7 @@
 	<div class="row">
 		<span class="swatch" style="background: {current}"></span>
 		<input
-			class="hex input-base"
+			class="hex input-base font-mono"
 			type="text"
 			spellcheck="false"
 			maxlength="7"

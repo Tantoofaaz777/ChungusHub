@@ -223,7 +223,7 @@
 				bind:this={inputEl}
 				{id}
 				type="text"
-				class="input-base search-input"
+				class="input-base search-input font-mono"
 				class:has-routing-btn={!!onConfigureRouting && !!value}
 				placeholder={loading ? 'Loading models…' : value && !open ? '' : 'Search or type a model id…'}
 				value={open ? search : ''}

@@ -489,7 +489,7 @@
 								}}
 							>
 								<input
-									class="input-base ip-input"
+									class="input-base ip-input font-mono"
 									type="text"
 									bind:value={newIp}
 									placeholder="e.g. 192.168.1.23"

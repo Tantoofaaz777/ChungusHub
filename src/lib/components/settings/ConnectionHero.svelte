@@ -163,7 +163,7 @@
 			placeholder={meta.defaultBaseUrl || 'http://localhost:1234/v1'}
 			spellcheck="false"
 			autocomplete="off"
-			class="input-base field base-url"
+			class="input-base field base-url font-mono"
 			aria-label="Server URL"
 		/>
 		<!-- The typed URL didn't serve the API but a probed sibling (its /v1 twin, the stem
@@ -189,7 +189,7 @@
 					autocomplete="off"
 					data-1p-ignore
 					data-lpignore="true"
-					class="input-base field key-input"
+					class="input-base field key-input font-mono"
 				/>
 				<button
 					type="button"

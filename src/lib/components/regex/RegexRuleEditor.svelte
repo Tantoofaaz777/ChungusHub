@@ -185,7 +185,7 @@
 			<div class="rx-refield" class:rx-refield-bad={!!error}>
 				<span class="rx-slash" aria-hidden="true">/</span>
 				<input
-					class="rx-pattern"
+					class="rx-pattern font-mono"
 					type="text"
 					placeholder="pattern, e.g. \bvery\b"
 					{readonly}
@@ -350,7 +350,7 @@
 					     no stray whitespace. -->
 					<div class="rx-mirror" aria-hidden="true" bind:this={mirrorEl}>{#if matchInfo}{#each matchInfo.segments as seg, i (i)}{#if seg.match}<mark class="rx-mark" class:rx-mark-zero={seg.text === '' || ZERO_WIDTH_ONLY.test(seg.text)}>{seg.text}</mark>{:else}{seg.text}{/if}{/each}{/if}{'\u200b'}</div>
 					<textarea
-						class="rx-sample"
+						class="rx-sample font-mono"
 						rows="4"
 						spellcheck="false"
 						bind:value={sampleText}
