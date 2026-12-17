@@ -20,6 +20,7 @@ import { chatSceneStore } from '#lib/stores/chatScene.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 import { uiStore } from '#lib/stores/ui.svelte.ts';
+import { viewport } from '#lib/stores/viewport.svelte.ts';
 
 const SETTINGS_KEY = 'backgroundConfig';
 
@@ -53,8 +54,10 @@ class BackgroundStore {
 	});
 
 	/** Resolved image URL, or null when no background is set. In avatar mode that is the
-	 *  character's avatar or nothing at all. */
+	 *  character's avatar or nothing at all. Phones keep the picture inside the chat:
+	 *  their home screen has none. */
 	url = $derived.by((): string | null => {
+		if (viewport.isMobile && uiStore.welcomeOpen) return null;
 		const path = this.avatarMode ? this.avatarPath : this.config.path;
 		return path ? fileUrl(path) : null;
 	});
