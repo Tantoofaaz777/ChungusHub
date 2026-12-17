@@ -3,6 +3,7 @@
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import AuthorsNotesDialog from './AuthorsNotesDialog.svelte';
@@ -1030,7 +1031,7 @@
 							{#if oocMode}<span class="steering-dot" aria-hidden="true"></span>{/if}
 						</button>
 						{#if moreOpen}
-							<div class="composer-more surface-float" role="menu" aria-label="More">
+							<div transition:menuMotion class="composer-more surface-float" role="menu" aria-label="More">
 								{#if featurePromptsStore.impersonateEnabled}
 									<button
 										type="button"
@@ -1722,6 +1723,14 @@
 
 	.composer-shell--compact .composer-textarea {
 		align-self: center;
+	}
+
+	/* The + turns into an × while its menu is open, and back as it closes. */
+	.composer-more-btn > :global(svg) {
+		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
+	}
+	.composer-more-btn[aria-expanded='true'] > :global(svg) {
+		transform: rotate(45deg);
 	}
 
 	.composer-more {

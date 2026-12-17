@@ -20,6 +20,7 @@
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { backgroundStore } from '#lib/stores/background.svelte.ts';
 	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
+	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
@@ -197,7 +198,7 @@
 				<Icon name="dotsVertical" class="w-5 h-5" />
 			</button>
 			{#if menuOpen}
-				<div class="chat-header-dropdown surface-float" role="menu" aria-label="Chat menu">
+				<div transition:menuMotion class="chat-header-dropdown surface-float" role="menu" aria-label="Chat menu">
 					{#each rows as group, groupIndex (groupIndex)}
 						{#if groupIndex > 0}<div class="chat-header-sep" role="separator"></div>{/if}
 						{#each group as row (row.label)}
