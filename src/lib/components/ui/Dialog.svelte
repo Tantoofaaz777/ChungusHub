@@ -12,7 +12,7 @@
 	const panelMotion = (node: HTMLElement) => placement === 'sheet'
 		? sheetMotion(node)
 		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
-	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
 	type DialogPlacement = 'top' | 'center' | 'sheet';
 
 	const sizeClasses: Record<DialogSize, string> = {
@@ -22,7 +22,9 @@
 		xl: 'max-w-3xl',
 		// For a dialog whose subject is machine text rather than prose, where a narrow
 		// measure is not a kindness but a second scrollbar.
-		'2xl': 'max-w-5xl'
+		'2xl': 'max-w-5xl',
+		// The expanded text editor: roomy, with some of the screen still showing around it.
+		editor: 'dialog-panel--editor'
 	};
 
 	interface Props {
@@ -433,6 +435,14 @@
 
 	.dialog-body {
 		max-height: var(--dialog-max-h);
+	}
+
+	/* A phone takes the editor full screen; anything wider keeps a margin round it. */
+	@media (min-width: 701px) {
+		.dialog-panel--editor {
+			--dialog-max-h: 80dvh;
+			max-width: 900px;
+		}
 	}
 
 	.dialog-heading {

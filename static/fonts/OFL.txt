@@ -15,6 +15,9 @@ Figtree
 IBM Plex Sans
     Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
+Inconsolata
+    Copyright 2006 The Inconsolata Project Authors
+
 Inter
     Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
 
