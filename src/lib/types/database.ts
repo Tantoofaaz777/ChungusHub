@@ -131,10 +131,8 @@ export interface PromptControl {
 	 *  empty text injects nothing (so a framing label can never dangle in the prompt).
 	 *  Absent/empty template = inject the raw text. */
 	textTemplate?: string;
-	// toggle
+	// toggle: a bare state, printed as 1/0 and tested by `{{if}}` blocks (utils/if-blocks.ts).
 	defaultOn?: boolean;
-	onText?: string;
-	offText?: string;
 	// slider
 	min?: number;
 	max?: number;

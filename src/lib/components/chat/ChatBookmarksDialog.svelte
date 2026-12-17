@@ -12,6 +12,8 @@
 	import { storyRoleName } from '#lib/types/library.ts';
 	import type { Message } from '#lib/types/chat.ts';
 	import { displaySelfRefs } from '#lib/macros.ts';
+	import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
+	import { presetToggles } from '#lib/utils/chat-toggles.ts';
 	import { stripMarkdown } from '#lib/utils/markdown.ts';
 	import { chatBookmarks } from '#lib/utils/chat-bookmarks.ts';
 	import { responseVersionsStore } from '#lib/stores/responseVersions.svelte.ts';
@@ -33,7 +35,8 @@
 		return persona ? storyRoleName(persona.identity) || userName : userName;
 	}
 	function preview(message: Message): string {
-		const text = displaySelfRefs(message.content.slice(0, 5000), charName, userName, openChatSetup.persona?.identity.pronouns);
+		const shown = applyIfBlocks(message.content, presetToggles(openChatSetup.preset));
+		const text = displaySelfRefs(shown.slice(0, 5000), charName, userName, openChatSetup.persona?.identity.pronouns);
 		return stripMarkdown(text).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280)
 			|| (message.attachments?.length ? 'Image attachment' : 'Empty message');
 	}

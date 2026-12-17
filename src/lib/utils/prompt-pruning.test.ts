@@ -264,20 +264,20 @@ describe('pruning with preset controls', () => {
 		for (const steering of [false, true]) {
 			test(`roleplay and post-history rules survive optional toggles (erotism=${erotism}, steering=${steering})`, () => {
 				const controls: any[] = [
-					{ id: 'e', macro: 'erotism', label: 'Optional rules', type: 'toggle', onText: 'Additional rules.' },
-					{ id: 's', macro: 'steering', label: 'Steering', type: 'toggle', onText: 'Advance the plot.' }
+					{ id: 'e', macro: 'erotism', label: 'Optional rules', type: 'toggle' },
+					{ id: 's', macro: 'steering', label: 'Steering', type: 'toggle' }
 				];
 				const items = [
-					item('Introduction.\n\n<roleplay_rules>\nKeep the fixed roleplay rules.\n{{erotism}}\n</roleplay_rules>'),
-					item('<final_rules>\nKeep the fixed final rules.\n{{steering}}\n</final_rules>')
+					item('Introduction.\n\n<roleplay_rules>\nKeep the fixed roleplay rules.\n{{if::{{erotism}} = 1}}\nAdditional rules.\n{{/if}}\n</roleplay_rules>'),
+					item('<final_rules>\nKeep the fixed final rules.\n{{if::{{steering}} = 1}}\nAdvance the plot.\n{{/if}}\n</final_rules>')
 				];
 				const options = input(preset(items, { controls }), {
 					controls, customFields: { erotism, steering }, postProcessing: { mode: 'none' }
 				});
 				const result = assemblePrompt(options);
 				expect(result.messages.map((m) => m.content)).toEqual([
-					`Introduction.\n\n<roleplay_rules>\nKeep the fixed roleplay rules.\n${erotism ? 'Additional rules.' : ''}\n</roleplay_rules>`,
-					`<final_rules>\nKeep the fixed final rules.\n${steering ? 'Advance the plot.' : ''}\n</final_rules>`
+					`Introduction.\n\n<roleplay_rules>\nKeep the fixed roleplay rules.\n${erotism ? 'Additional rules.\n' : ''}</roleplay_rules>`,
+					`<final_rules>\nKeep the fixed final rules.\n${steering ? 'Advance the plot.\n' : ''}</final_rules>`
 				]);
 				const ctx = buildMacroContext(options);
 				for (const promptItem of items) {
@@ -290,7 +290,7 @@ describe('pruning with preset controls', () => {
 	}
 
 	test('structural history preserves fixed rules beside an empty control', () => {
-		const controls: any[] = [{ id: 'c', macro: 'optional', label: 'Optional', type: 'toggle' }];
+		const controls: any[] = [{ id: 'c', macro: 'optional', label: 'Optional', type: 'text' }];
 		const p = preset([item('<rules>Keep this rule.\n{{optional}}</rules>\n{{chatHistory}}')], { controls });
 		const result = assemblePrompt(input(p, {
 			controls, chatMessages: [msg('m', 'user', 'Latest turn.')], postProcessing: { mode: 'none' }

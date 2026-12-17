@@ -21,6 +21,9 @@
 	import type { Chat, ChatListStats } from '#lib/types/chat.ts';
 	import { db } from '#lib/services/database.ts';
 	import { displaySelfRefs } from '#lib/macros.ts';
+	import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
+	import { presetToggles } from '#lib/utils/chat-toggles.ts';
+	import { chatPreset } from '#lib/utils/chat-setup.ts';
 	import { storyRoleName } from '#lib/types/library.ts';
 	import { dayBucket } from '#lib/utils/date.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -244,7 +247,7 @@
 		const persona = chatCastStore.personaForChat(chat.id);
 		const userName = persona?.name?.trim() || 'You';
 		return displaySelfRefs(
-			raw.replace(/\s+/g, ' ').trim(),
+			applyIfBlocks(raw, presetToggles(chatPreset(chat))).replace(/\s+/g, ' ').trim(),
 			charName,
 			userName,
 			persona ? persona.pronouns ?? {} : undefined

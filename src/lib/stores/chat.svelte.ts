@@ -12,7 +12,7 @@ import { db } from '#lib/services/database.ts';
 import { captureEditorRows, retainEditorChanges } from '#lib/utils/retain-local-changes.ts';
 import { llmStatus, stopGeneration } from '#lib/services/transport.ts';
 import { findActivePath } from '#lib/utils/message-tree.ts';
-import { chatPersonaClaim, chatPersonaVersionClaim } from '#lib/utils/chat-setup.ts';
+import { chatPersonaClaim, chatPersonaVersionClaim, chatPresetClaim } from '#lib/utils/chat-setup.ts';
 import { formatDate } from '#lib/utils/date.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
@@ -644,7 +644,8 @@ class ChatStore {
 				characterId: chat.characterId,
 				characterVersionId: chat.characterVersionId,
 				personaId: chatPersonaClaim(chat),
-				personaVersionId: chatPersonaVersionClaim(chat)
+				personaVersionId: chatPersonaVersionClaim(chat),
+				presetClaim: chatPresetClaim(chat)
 			});
 		} catch (e) {
 			console.error('[memory] refresh failed:', e);

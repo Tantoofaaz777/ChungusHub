@@ -15,7 +15,7 @@ import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts'
 
 import type { Message } from '#lib/types/chat.ts';
 import { chatAuthorsNote } from '#lib/types/chat.ts';
-import { expandAuthorsNote, expandMacros, expandPromptSelfRefs, cardLoreContext, cardLorePositions, referencedLorebookOutlets, withLorebookFields, type MacroContext } from '#lib/macros.ts';
+import { expandAuthorsNote, expandMacros, expandPromptSelfRefs, withIfBlocks, cardLoreContext, cardLorePositions, referencedLorebookOutlets, withLorebookFields, type MacroContext } from '#lib/macros.ts';
 import { resolveLorebooks } from '#lib/lorebook/engine.ts';
 import { lorebookHistory, lorebookScanFields, type LorebookTrigger } from '#lib/lorebook/types.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -32,6 +32,8 @@ import {
 	toPromptCharacter
 } from './chat-setup';
 import { countTokens } from '#lib/tokenizer/count.ts';
+import { resolveIfItems, type ToggleState } from './if-blocks';
+import { presetToggles } from './chat-toggles';
 
 export interface LiveMacroContextOptions {
 	/** The message path macros read chat state from; defaults to the active path. */
@@ -62,16 +64,19 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 	const character = toPromptCharacter(characterEntry, characterData);
 	const chatMessages = sceneHistory(opts.chatMessages ?? chatStore.currentChatState?.activePath ?? [], memoryStore.scenes);
 	const persona = chatPersonaEntry(chatStore.activeChat);
-	const historyContext: MacroContext = {
+	// Read on demand: the preset is consulted only when some text actually holds a condition.
+	const toggles: ToggleState = (name) => presetToggles(chatPreset(chatStore.activeChat))(name);
+	const historyContext: MacroContext = withIfBlocks({
 		// Resolved against the raw turns: memory summaries stand in for turns that a saved
 		// answer may be anchored on.
 		sidePrompts: sidePromptResultsStore.valuesFor(chatStore.activeChatId, opts.chatMessages ?? chatStore.currentChatState?.activePath ?? []),
 		resolvedPersona: toPromptCharacter(persona),
 		resolvedCharacters: character ? [character] : [],
 		chatMessages
-	};
-	// No preset, control values, author notes, lorebook scan or primary-connection budget
-	// is consulted for this path. The engine sends its own template after these turns.
+	}, toggles);
+	// No control macros, author notes, lorebook scan or primary-connection budget is
+	// consulted for this path: the preset only decides the `{{if}}` blocks in the story
+	// text. The engine sends its own template after these turns.
 	if (opts.historyOnly) return historyContext;
 	const preset = chatPreset(chatStore.activeChat);
 	// Same budget derivation as buildMacroContext (share of the prompt budget, counted with
@@ -85,27 +90,29 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 					count: (text: string) => countTokens(text, promptTarget.model)
 				}
 			: undefined;
+	const customFields = presetControlsStore.valuesFor(preset?.id ?? null);
+	const items = resolveIfItems((preset?.items ?? []).filter((item) => item.enabled), toggles);
 	const base: MacroContext = {
 		...historyContext,
 		authorsNote: expandAuthorsNote(chatAuthorsNote(chatStore.activeChat),
 			characterLibraryStore.authorsNoteForVersion(characterEntry, characterVersionId), historyContext),
-		cardLorePositions: cardLorePositions(preset?.items ?? []),
+		cardLorePositions: cardLorePositions(items),
 		controls: preset?.controls ?? [],
-		customFields: presetControlsStore.valuesFor(preset?.id ?? null),
+		customFields,
 		memory: opts.memory ?? ''
 	};
 	// One scan, resolved against a context that carries no lore yet: same shape as
 	// buildMacroContext, through the same resolver, so these surfaces cannot select
 	// differently from the prompt they sit beside.
 	const lore = resolveLorebooks({
-		outletNames: referencedLorebookOutlets(opts.templates ?? (preset?.items ?? []).filter((item) => item.enabled).map((item) => item.content)),
+		outletNames: referencedLorebookOutlets(opts.templates ?? items.map((item) => item.content)),
 		cardContext: cardLoreContext(base),
 		books: lorebookStore.booksForChat({
 			cards: [...(characterData?.lorebookIds ?? []), ...(persona?.data.lorebookIds ?? [])],
 			chat: chatLorebookClaim(chatStore.activeChat),
 			muted: chatMutedLorebookClaim(chatStore.activeChat)
 		}),
-		messages: chatMessages.map((m) => m.content),
+		messages: (base.chatMessages ?? []).map((m) => m.content),
 		expandMessage: text => expandPromptSelfRefs(text, base, 'scan'),
 		fields: lorebookScanFields(base.resolvedCharacters ?? [], base.resolvedPersona),
 		trigger: opts.lorebookTrigger,

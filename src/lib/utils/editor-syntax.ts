@@ -127,6 +127,26 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 				paint.fill(DELIMITER, bodyStart, bodyStart + body.trim().length);
 				i = commentEnd; continue;
 			}
+			// An `if` tag holds a macro in braces: paint its frame here and let the loop
+			// paint the tested macro like any other.
+			const condition = /^(\{\{\s*)if::((?:\{\{[^{}]*\}\}|[^{}])*)\}\}/i.exec(text.slice(i));
+			if (condition) {
+				const end = i + condition[0].length;
+				const name = i + condition[1].length;
+				paint.fill(BRACKET, i, i + 2); paint.fill(BRACKET, end - 2, end);
+				paint.fill(MACRO, name, name + 2); paint.fill(SEPARATOR, name + 2, name + 4);
+				i = name + 4;
+				// The rest of the condition is scanned on the next turns; its closing braces
+				// are already painted and get skipped.
+				continue;
+			}
+			const closing = /^\{\{\s*\/if\s*\}\}/i.exec(text.slice(i));
+			if (closing) {
+				const end = i + closing[0].length;
+				paint.fill(MACRO, i, end);
+				paint.fill(BRACKET, i, i + 2); paint.fill(BRACKET, end - 2, end);
+				i = end; continue;
+			}
 			const macro = /^\{\{\s*(\w+(?:\.\w+)?(?::[^{}]*?)?)\s*\}\}/.exec(text.slice(i));
 			if (macro) {
 				const end = i + macro[0].length;

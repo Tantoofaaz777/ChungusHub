@@ -25,6 +25,7 @@ import type { PromptControl } from '#lib/types/database.ts';
 import type { LorebookPlacedGroup, LorebookTrace } from '#lib/lorebook/types.ts';
 import { normalizeLorebookOutletName } from '#lib/lorebook/types.ts';
 import { formatControlForPrompt } from '#lib/utils/prompt-controls.ts';
+import { applyIfBlocks, toggleStates, type ToggleState } from '#lib/utils/if-blocks.ts';
 import { personaPronouns } from '#lib/utils/persona-pronouns.ts';
 import { expandCardCbs, resolveCardCbs, type CardTextMode } from '#lib/card-cbs.ts';
 import { stripMacroComments } from '#shared/macro-comments.ts';
@@ -402,6 +403,8 @@ export interface MacroContext {
 	injectsHistory?: boolean;
 	/** Active preset's custom controls, binding macro names to user-facing widgets. */
 	controls?: PromptControl[];
+	/** What `{{if}}` blocks test. Absent = read from `controls` and `customFields`. */
+	toggles?: ToggleState;
 	/** Global values for the custom controls, keyed by control macro name. */
 	customFields?: Record<string, unknown>;
 	/** The active preset's opt-in for tag-block pruning (PromptPreset.pruneEmptyBlocks). */
@@ -548,7 +551,46 @@ export function resolveMacroValues(text: string, context: MacroContext): Record<
  */
 export function expandMacros(text: string, context: MacroContext): string {
 	if (!text) return '';
-	return substitute(text, resolveMacroValues(text, context));
+	const authored = applyContextIfs(text, context);
+	return substitute(authored, resolveMacroValues(authored, context));
+}
+
+function contextToggles(context: MacroContext): ToggleState {
+	return context.toggles ?? toggleStates(context.controls, context.customFields);
+}
+
+/** One authored text with its `{{if}}` blocks decided by this context's toggles. */
+export function applyContextIfs(text: string, context: MacroContext): string {
+	return text ? applyIfBlocks(text, contextToggles(context)) : text;
+}
+
+/**
+ * Decide the `{{if}}` blocks in the stored story text a context carries (card, persona and
+ * chat turns) once, where the context is built, so every reader of them agrees. A turn
+ * whose whole text was inside a dropped block leaves the path, unless it carries a file.
+ */
+export function withIfBlocks(context: MacroContext, toggles: ToggleState = contextToggles(context)): MacroContext {
+	const apply = (text: string) => applyIfBlocks(text, toggles);
+	const character = (c: PromptCharacter): PromptCharacter => ({
+		...c,
+		traits: Object.fromEntries(Object.entries(c.traits).map(([key, value]) =>
+			[key, typeof value === 'string' ? apply(value) : value])) as CharacterTraits,
+		...(c.greetings ? { greetings: c.greetings.map(apply) } : {}),
+		...(c.storyNotes ? { storyNotes: apply(c.storyNotes) } : {})
+	});
+	return {
+		...context,
+		toggles,
+		...(context.resolvedCharacters ? { resolvedCharacters: context.resolvedCharacters.map(character) } : {}),
+		...(context.resolvedPersona ? { resolvedPersona: character(context.resolvedPersona) } : {}),
+		...(context.chatMessages ? {
+			chatMessages: context.chatMessages.flatMap((message) => {
+				const content = apply(message.content);
+				if (content === message.content) return [message];
+				return content.trim() || message.attachments?.length ? [{ ...message, content }] : [];
+			})
+		} : {})
+	};
 }
 
 /** Standalone engine templates also accept the older card spelling for the character. */
@@ -748,7 +790,7 @@ function expandFieldMacros(text: string, context: MacroContext): string {
 function resolveCustomControl(name: string, context: MacroContext): string | undefined {
 	const control = context.controls?.find((c) => c.macro === name);
 	if (!control) return undefined;
-	const formatted = formatControlForPrompt(control, context.customFields?.[name]);
+	const formatted = applyContextIfs(formatControlForPrompt(control, context.customFields?.[name]), context);
 	if (!formatted) return formatted;
 
 	// A control's injected text is author-owned prompt text, so engine macros inside it should
@@ -765,7 +807,7 @@ function resolveCustomControl(name: string, context: MacroContext): string | und
 		}
 		// A card field reached from inside a control keeps its control macros literal, so a
 		// control and a field that name each other cannot recurse.
-		const value = resolveMacro(nestedName, { ...context, controls: undefined });
+		const value = resolveMacro(nestedName, { ...context, toggles: contextToggles(context), controls: undefined });
 		if (value !== undefined) engineValues[nestedName] = value;
 	}
 	return substitute(formatted, engineValues);
@@ -803,9 +845,10 @@ export function expandSelfRefs(
 }
 
 export function expandPromptSelfRefs(
-	text: string, { resolvedCharacters, resolvedPersona }: MacroContext, mode: CardTextMode = 'prompt'
+	text: string, context: MacroContext, mode: CardTextMode = 'prompt'
 ): string {
-	return expandSelfRefs(text, resolvedCharacters?.[0]?.name || 'Narrator',
+	const { resolvedCharacters, resolvedPersona } = context;
+	return expandSelfRefs(applyContextIfs(text, context), resolvedCharacters?.[0]?.name || 'Narrator',
 		resolvedPersona?.name || 'User', resolvedPersona ? resolvedPersona.pronouns ?? {} : undefined, mode);
 }
 

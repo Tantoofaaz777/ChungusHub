@@ -21,7 +21,7 @@ import type { Message } from '#lib/types/chat.ts';
 import { llmService } from '#lib/services/llm/provider.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { promptHoldStore } from '#lib/stores/promptHold.svelte.ts';
-import { resolveMacroValues, substitute } from '#lib/macros.ts';
+import { applyContextIfs, resolveMacroValues, substitute } from '#lib/macros.ts';
 import { buildLiveMacroContext } from '#lib/utils/live-macro-context.ts';
 import { shapeComposerTransform } from '#lib/utils/composer-transforms.ts';
 import { withTokenizers } from '#lib/tokenizer/loader.ts';
@@ -52,8 +52,9 @@ export function buildComposerTransformPrompt(params: ComposerTransformParams): L
 		templates: [template],
 		historyOnly: kind === 'impersonate'
 	});
-	const filled = substitute(template, {
-		...resolveMacroValues(template, ctx),
+	const authored = applyContextIfs(template, ctx);
+	const filled = substitute(authored, {
+		...resolveMacroValues(authored, ctx),
 		draft
 	});
 

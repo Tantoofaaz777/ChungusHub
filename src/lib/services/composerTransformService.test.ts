@@ -89,6 +89,14 @@ test('an impersonation override cannot pull private preset controls, lore or aut
 	expect(fixture.access).toEqual([]);
 });
 
+test('`if` blocks in the history are the one thing impersonation asks the preset', () => {
+	const { service, fixture, params } = harness();
+	fixture.messages[0].content = '{{if::{{dark}} = 1}}Grim.{{else}}Bright.{{/if}}';
+	fixture.preset.controls = [{ id: 'd', macro: 'dark', label: 'Dark', type: 'toggle', defaultOn: true }] as never;
+	expect(service.buildComposerTransformPrompt(params)[0]).toEqual({ role: 'user', content: 'Grim.' });
+	expect(fixture.access).not.toContain('lorebooks');
+});
+
 test('narrative person comes from the template, independently of legacy per-chat choices', () => {
 	const { service, fixture, params } = harness();
 	fixture.chat.featureState = JSON.stringify({ impersonatePerspective: 'first' });

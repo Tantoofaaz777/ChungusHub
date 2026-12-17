@@ -12,6 +12,13 @@ export const TEMPLATE_MACROS = [
 	{ name: 'max', description: 'The upper selected number. Range control output templates only.' }
 ] as const;
 
+/** Conditional tags, read by if-blocks.ts instead of substituted, in any story text. */
+export const CONDITION_MACROS = [
+	{ name: 'if', example: 'if::{{toggle}} = 1', description: 'Keeps the text up to {{/if}} while that toggle control is on. Use = 0 for off.' },
+	{ name: 'else', description: 'Inside an if block: the text for the other case.' },
+	{ name: '/if', description: 'Closes the newest open if block.' }
+] as const;
+
 export type MacroReferenceScope = 'identity' | 'standalone' | 'lorebook' | 'preset';
 
 /** Show only the macros the field can resolve, without unreserving legacy names. */

@@ -280,30 +280,12 @@
 			<Toggle checked={control.defaultOn ?? false} onchange={(v) => update({ defaultOn: v })} label="Default state" />
 			<span class="ce-note">{control.defaultOn ? 'On' : 'Off'}</span>
 		</div>
-		<div class="ce-grid">
-			<div class="ce-field">
-				<label for="ctrl-onText-{control.id}" class="ce-label">Inject when ON</label>
-				<textarea
-					id="ctrl-onText-{control.id}"
-					value={control.onText ?? ''}
-					oninput={(e) => update({ onText: (e.target as HTMLTextAreaElement).value })}
-					use:autoResize={200}
-					placeholder="Text added to the prompt when on"
-					class="input-base w-full px-3 py-2 text-text-primary font-ui text-sm resize-none"
-				></textarea>
-			</div>
-			<div class="ce-field">
-				<label for="ctrl-offText-{control.id}" class="ce-label">Inject when OFF</label>
-				<textarea
-					id="ctrl-offText-{control.id}"
-					value={control.offText ?? ''}
-					oninput={(e) => update({ offText: (e.target as HTMLTextAreaElement).value })}
-					use:autoResize={200}
-					placeholder="Usually left empty"
-					class="input-base w-full px-3 py-2 text-text-primary font-ui text-sm resize-none"
-				></textarea>
-			</div>
-		</div>
+		<p class="ce-note">
+			Wrap text in a prompt item with
+			<code class="text-accent">{`{{if::{{${control.macro || 'name'}}} = 1}}`}</code> and
+			<code class="text-accent">{'{{/if}}'}</code> to send it only while this is on, or use
+			<code class="text-accent">= 0</code> for off. On its own, the macro prints 1 or 0.
+		</p>
 	{:else if control.type === 'slider'}
 		<div class="ce-grid ce-grid--nums">
 			<div class="ce-field">

@@ -5,7 +5,7 @@
  */
 import type { LLMMessage } from '#lib/types/llm.ts';
 import type { Message } from '#lib/types/chat.ts';
-import { expandPromptSelfRefs, resolveMacroValues, substitute, type MacroContext } from '#lib/macros.ts';
+import { applyContextIfs, expandPromptSelfRefs, resolveMacroValues, substitute, type MacroContext } from '#lib/macros.ts';
 
 /** What `{{previous}}` says before a prompt has answered anything on this branch. */
 export const NO_PREVIOUS_RESULT = '(none yet)';
@@ -21,12 +21,14 @@ export interface SidePromptRequest {
 export function buildSidePromptMessages(request: SidePromptRequest): LLMMessage[] {
 	const { template, turns, previous, context } = request;
 	// `previous` is a call-site key, like {{draft}}: it exists in this template alone.
-	const instruction = substitute(template, {
-		...resolveMacroValues(template, context),
+	const authored = applyContextIfs(template, context);
+	const instruction = substitute(authored, {
+		...resolveMacroValues(authored, context),
 		previous: previous.trim() || NO_PREVIOUS_RESULT
 	});
 	const transcript = turns
 		.map((turn) => expandPromptSelfRefs(turn.content, context))
+		.filter((text) => text.trim())
 		.join('\n\n');
 	return [
 		{ role: 'system', content: instruction },

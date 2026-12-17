@@ -4,6 +4,8 @@ import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { openChatSetup } from '#lib/stores/openChatSetup.svelte.ts';
 import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
+import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
+import { presetToggles } from '#lib/utils/chat-toggles.ts';
 
 class ChatDisplay {
 	private character = $derived.by(() => {
@@ -15,7 +17,8 @@ class ChatDisplay {
 	private pronouns = $derived(openChatSetup.persona ? openChatSetup.persona.identity.pronouns ?? {} : undefined);
 
 	expand(content: string): string {
-		return displaySelfRefs(content, this.character, this.user, this.pronouns);
+		const shown = applyIfBlocks(content, presetToggles(openChatSetup.preset));
+		return displaySelfRefs(shown, this.character, this.user, this.pronouns);
 	}
 
 	text(content: string, role: string, depth: number): string {

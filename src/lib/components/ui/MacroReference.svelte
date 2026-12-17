@@ -7,7 +7,7 @@
 	import { MACRO_GROUPS } from '#lib/macros.ts';
 	import { onDestroy } from 'svelte';
 	import { copyText } from '#lib/utils/clipboard.ts';
-	import { macrosForScope, macroToken, matchesMacro, TEMPLATE_MACROS, type MacroReferenceScope, type ReferenceMacro } from '#lib/utils/macro-reference.ts';
+	import { CONDITION_MACROS, macrosForScope, macroToken, matchesMacro, TEMPLATE_MACROS, type MacroReferenceScope, type ReferenceMacro } from '#lib/utils/macro-reference.ts';
 
 	interface Props {
 		/** Dynamic per-preset control macros, rendered as their own group when provided. */
@@ -33,8 +33,9 @@
 	})).filter((g) => g.macros.length > 0));
 	let filteredControls = $derived(controls?.filter((macro) => matchesMacro(macro, query)) ?? []);
 	let filteredTemplates = $derived(templates ? TEMPLATE_MACROS.filter((macro) => matchesMacro(macro, query)) : []);
+	let filteredConditions = $derived(CONDITION_MACROS.filter((macro) => matchesMacro(macro, query)));
 	let resultCount = $derived(groups.reduce((count, group) => count + group.macros.length, 0)
-		+ filteredControls.length + filteredTemplates.length);
+		+ filteredControls.length + filteredTemplates.length + filteredConditions.length);
 
 	// Click-to-copy feedback: the macro name most recently copied, cleared after a beat.
 	// It waits for the copy, so the tick never stands in for a clipboard that stayed empty.
@@ -154,6 +155,18 @@
 				</div>
 			</div>
 		{/each}
+
+		{#if filteredConditions.length > 0}
+			<section class="space-y-2" aria-label="Conditions">
+				<h3 class="text-xs font-ui font-semibold uppercase tracking-wide text-text-secondary">Conditions</h3>
+				<p class="text-[11px] font-ui text-text-muted">Show or hide text by a toggle of the chat’s preset, in anything sent from a chat.</p>
+				<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+					{#each filteredConditions as macro (macro.name)}
+						{@render macroChip(macro)}
+					{/each}
+				</div>
+			</section>
+		{/if}
 
 		{#if filteredTemplates.length > 0}
 			<section class="space-y-2" aria-label="Template-only macros">

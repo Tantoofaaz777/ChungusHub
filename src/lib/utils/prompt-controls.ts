@@ -90,8 +90,9 @@ export function formatControlForPrompt(control: PromptControl, raw: unknown): st
 			return stripMacroComments(control.textTemplate).replace(/\{\{value\}\}/g, () => text);
 		}
 
+		// A toggle carries no text of its own: `{{if}}` blocks test this value (if-blocks.ts).
 		case 'toggle':
-			return (value ? control.onText : control.offText) ?? '';
+			return value ? '1' : '0';
 
 		case 'slider': {
 			const n = value as number;

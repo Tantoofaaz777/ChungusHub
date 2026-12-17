@@ -21,6 +21,7 @@ import {
 	DEFAULT_SYSTEM_PROMPT,
 	type AssembleInput
 } from './prompt-assembly';
+import { createEmptyLorebook, createEmptyLorebookEntry } from '#lib/lorebook/types.ts';
 import { countTokens } from '#lib/tokenizer/count.ts';
 import type { LLMMessage } from '#lib/types/llm.ts';
 import {
@@ -525,10 +526,8 @@ describe('assemblePrompt: macros inside preset-control text', () => {
 			id: 'ctrl-no-echo',
 			macro: 'no_echo',
 			label: 'No echo',
-			type: 'toggle',
-			defaultOn: true,
-			onText: '<no_echo>React to {{ USERLOWER }} as {{CHARLOWER}} without repeating {{poss}} words.</no_echo>',
-			offText: ''
+			type: 'select',
+			options: [{ id: 'o', label: 'On', injectedText: '<no_echo>React to {{ USERLOWER }} as {{CHARLOWER}} without repeating {{poss}} words.</no_echo>' }]
 		} as any;
 		const a = assemblePrompt(
 			input(preset([item('{{no_echo}}')], { controls: [noEcho] }), {
@@ -555,19 +554,15 @@ describe('assemblePrompt: macros inside preset-control text', () => {
 			id: 'ctrl-outer',
 			macro: 'outer',
 			label: 'Outer',
-			type: 'toggle',
-			defaultOn: true,
-			onText: '{{inner}} belongs to {{user}}.',
-			offText: ''
+			type: 'select',
+			options: [{ id: 'o', label: 'On', injectedText: '{{inner}} belongs to {{user}}.' }]
 		} as any;
 		const inner = {
 			id: 'ctrl-inner',
 			macro: 'inner',
 			label: 'Inner',
-			type: 'toggle',
-			defaultOn: true,
-			onText: 'This must not expand',
-			offText: ''
+			type: 'select',
+			options: [{ id: 'o', label: 'On', injectedText: 'This must not expand' }]
 		} as any;
 		const a = assemblePrompt(
 			input(preset([item('{{outer}}')], { controls: [outer, inner] }), {
@@ -577,6 +572,19 @@ describe('assemblePrompt: macros inside preset-control text', () => {
 		);
 
 		expect(a.messages[0].content).toBe('{{inner}} belongs to Mara.');
+	});
+});
+
+describe('assemblePrompt: if blocks', () => {
+	const controls = [{ id: 't', macro: 'recap', label: 'Recap', type: 'toggle' }] as any;
+	const items = [item('Rules.\n{{if::{{recap}} = 1}}\n{{chatHistory}}\n{{/if}}'), item('State: {{recap}}')];
+	const run = (recap: boolean) => assemblePrompt(input(preset(items, { controls }), {
+		controls, customFields: { recap }, chatMessages: [msg('m', 'user', 'Latest turn.')], postProcessing: { mode: 'none' }
+	})).messages.map((m) => m.content);
+
+	test('decide what the request holds, structural macros included', () => {
+		expect(run(false)).toEqual(['Rules.', 'State: 0']);
+		expect(run(true)).toEqual(['Rules.', 'Latest turn.', 'State: 1']);
 	});
 });
 
@@ -1744,4 +1752,48 @@ describe('manual scene summaries', () => {
   const text = actual.messages.map((m) => m.content).join('\n');
   expect(text).not.toContain('LORE FROM SOURCE'); expect(text).toContain('LORE FROM SUMMARY');
  });
+});
+
+describe('assemblePrompt: if blocks outside preset items', () => {
+	const controls = [{ id: 't', macro: 'nsfw', label: 'NSFW', type: 'toggle' }] as any;
+	const block = (on: string, off: string) => `{{if::{{nsfw}} = 1}}${on}{{else}}${off}{{/if}}`;
+	const run = (nsfw: boolean) => assemblePrompt(input(preset([
+		item('{{description}}'), item('{{persona}}'), item('{{mesExamples}}'), item('{{authorsNote}}'), item('{{chatHistory}}')
+	], { controls }), {
+		controls,
+		customFields: { nsfw },
+		resolvedCharacters: [{ name: 'Mira', traits: { description: block('card on', 'card off'), exampleDialogue: block('example on', 'example off') } }],
+		resolvedPersona: { name: 'Mara', traits: { description: block('persona on', 'persona off') } } as any,
+		authorsNote: block('note on', 'note off'),
+		chatMessages: [msg('g', 'assistant', block('greeting on', 'greeting off')), msg('u', 'user', '{{if::{{nsfw}} = 1}}only when on{{/if}}')],
+		postProcessing: { mode: 'none' }
+	})).messages.map((m) => m.content);
+
+	test('card, persona, examples, notes and chat turns follow the toggle', () => {
+		expect(run(true)).toEqual(['card on', 'persona on', '***\nexample on', 'note on', 'greeting on', 'only when on']);
+		expect(run(false)).toEqual(['card off', 'persona off', '***\nexample off', 'note off', 'greeting off']);
+	});
+});
+
+describe('assemblePrompt: if blocks in lore, steering and the continue prompt', () => {
+	const controls = [{ id: 't', macro: 'nsfw', label: 'NSFW', type: 'toggle' }] as any;
+	const block = (on: string) => `{{if::{{nsfw}} = 1}}${on}{{/if}}`;
+	const books = [{ ...createEmptyLorebook('Lore'), entries: [
+		{ ...createEmptyLorebookEntry(), constant: true, content: `Lore ${block('open')}` },
+		{ ...createEmptyLorebookEntry(), constant: true, content: block('Only when on') }
+	] }];
+	const run = (nsfw: boolean) => assemblePrompt(input(
+		{ ...preset([item('{{lorebook}}'), item('{{chatHistory}}')], { controls }), continuePrompt: `Go on ${block('boldly')}` },
+		{
+			controls, customFields: { nsfw }, lorebooks: books,
+			chatMessages: [msg('u', 'user', 'Hi.')], continuation: msg('a', 'assistant', 'Reply.'),
+			steering: { notes: [{ text: `Steer ${block('hard')}`, role: 'system', depth: 0 } as any], wrapper: '{{steering}}' },
+			postProcessing: { mode: 'none' }
+		}
+	)).messages.map((m) => m.content.trim()).join(' | ');
+
+	test('each follows the toggle', () => {
+		expect(run(true)).toBe('Lore open\n\nOnly when on | Hi. | Steer hard | Reply. | Go on boldly');
+		expect(run(false)).toBe('Lore | Hi. | Steer | Reply. | Go on');
+	});
 });

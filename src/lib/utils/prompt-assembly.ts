@@ -28,6 +28,7 @@ import { resolveLorebooks } from '#lib/lorebook/engine.ts';
 import { cardLoreContext, cardLorePositions, referencedLorebookOutlets, withLorebookFields } from '#lib/macros.ts';
 import { stripMacroComments } from '#shared/macro-comments.ts';
 import {
+	applyContextIfs,
 	expandMacros,
 	expandAuthorsNote,
 	expandPromptSelfRefs,
@@ -39,11 +40,13 @@ import {
 	splitExampleBlocks,
 	STRUCTURAL_MACROS,
 	substitute,
+	withIfBlocks,
 	type MacroContext,
 	type PromptCharacter
 } from '#lib/macros.ts';
 import { countTokens } from '#lib/tokenizer/count.ts';
 import { applyPromptRegex, type RegexRule } from './regex-rules';
+import { applyIfBlocks, resolveIfItems, toggleStates } from './if-blocks';
 import { promptItemDepth } from './prompt-placement';
 
 export const DEFAULT_SYSTEM_PROMPT =
@@ -189,10 +192,14 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 	// from them: structural injection, lorebook scanning and the budget trim all
 	// read ctx.chatMessages, so every surface prices exactly what is sent.
 	const chatMessages = applyPromptRegex(input.recall.scenes ? sceneHistory(input.chatMessages, input.recall.scenes) : input.chatMessages.filter((m) => !m.excludedFromPrompt), input.regexRules);
+	// The enabled items with their `{{if}}` blocks decided: a macro inside a dropped block
+	// is not referenced by this request.
+	const toggles = toggleStates(input.controls, input.customFields);
+	const items = resolveIfItems((input.preset?.items ?? []).filter((it) => it.enabled), toggles);
 	// What the ENABLED preset actually injects. Two behaviors hang off this: archived turns
 	// only leave {{chatHistory}} when {{memory}} recalls them somewhere, and only turns
 	// {{chatHistory}} renders can be dropped by the budget trim.
-	const injects = (macro: string) => !!input.preset?.items.some((it) => it.enabled && referencesMacro(it.content, macro));
+	const injects = (macro: string) => items.some((it) => referencesMacro(it.content, macro));
 	const memoryReferenced = injects('memory');
 	// Lorebook token budget: a share of the same context budget the assembly trims against,
 	// counted with the same encoding, so the block the meter prices is the block that is sent.
@@ -204,8 +211,8 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 					count: (text: string) => countTokens(text, input.model)
 				}
 			: undefined;
-	const base: MacroContext = {
-		cardLorePositions: cardLorePositions(input.preset?.items ?? []),
+	const base: MacroContext = withIfBlocks({
+		cardLorePositions: cardLorePositions(items),
 		sidePrompts: input.sidePrompts,
 		resolvedPersona: input.resolvedPersona,
 		resolvedCharacters: input.resolvedCharacters,
@@ -217,25 +224,26 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 		injectsHistory: injects('chatHistory'),
 		pruneEmptyBlocks: input.preset?.pruneEmptyBlocks ?? false,
 		exampleSeparator: input.preset?.exampleSeparator ?? undefined
-	};
+	}, toggles);
 	base.authorsNote = expandAuthorsNote(input.authorsNote, input.characterAuthorsNote, base);
 	// The lorebook is scanned and rendered once, here, against a context that has no lore in it
 	// yet: that is what makes a stray {{lorebook}} inside an entry resolve to nothing instead of
 	// recursing, and it leaves ONE roll of the probabilistic entries per assembly.
 	const lore = resolveLorebooks({
-		outletNames: referencedLorebookOutlets((input.preset?.items ?? []).filter((item) => item.enabled).map((item) => item.content)),
+		outletNames: referencedLorebookOutlets(items.map((item) => item.content)),
 		cardContext: cardLoreContext(base),
 		books: input.lorebooks,
 		// An at-depth entry needs a chat to sit inside. Without {{chatHistory}} in the enabled
 		// preset there is no such sequence, so those entries join the block instead of landing
 		// in a position nothing renders. Decided here, once, where the preset is already known.
 		placeAtDepth: base.injectsHistory,
-		messages: chatMessages.map((m) => m.content),
+		messages: (base.chatMessages ?? []).map((m) => m.content),
 		expandMessage: text => expandPromptSelfRefs(text, base, 'scan'),
 		// The steering notes this request will send, so an entry that opted into 'Steering' reads
 		// what the model is being told. Blank notes are skipped, as the sent block skips them.
-		fields: lorebookScanFields(input.resolvedCharacters, input.resolvedPersona,
-			(input.steering?.notes ?? []).map((note) => note.text).filter((text) => text.trim()).join('\n\n')),
+		fields: lorebookScanFields(base.resolvedCharacters ?? [], base.resolvedPersona ?? null,
+			(input.steering?.notes ?? []).map((note) => applyContextIfs(note.text, base))
+				.filter((text) => text.trim()).join('\n\n')),
 		trigger: input.lorebookTrigger,
 		// Sticky and cooldown read the traces the path's own turns stored, so a swipe measures
 		// them against the branch it lives on rather than against the attempt it replaced.
@@ -266,17 +274,19 @@ function withoutMemory(values: Record<string, string>): Record<string, string> {
  */
 export function resolveItem(item: PromptItem, ctx: MacroContext, model?: string): ResolvedItem {
 	const raw = countTokens(item.content, model);
+	// `{{if}}` blocks are decided first, so everything below sees only the surviving text.
+	const content = applyIfBlocks(item.content, toggleStates(ctx.controls, ctx.customFields));
 
-	const structural = structuralMatches(item.content);
+	const structural = structuralMatches(content);
 	if (structural.length > 0) {
-		return resolveStructural(item, structural, ctx, raw, model);
+		return resolveStructural({ ...item, content }, structural, ctx, raw, model);
 	}
 
 	// Prune-then-substitute: when the preset opts in, macro-containing tag blocks are
 	// dropped only when their entire resolved content is empty. Static text survives
 	// empty macros (see macros.ts). Off = expand the template exactly as written.
-	const values = resolveMacroValues(item.content, ctx);
-	const template = ctx.pruneEmptyBlocks ? pruneEmptyTagBlocks(item.content, values) : item.content;
+	const values = resolveMacroValues(content, ctx);
+	const template = ctx.pruneEmptyBlocks ? pruneEmptyTagBlocks(content, values) : content;
 	const expanded = substitute(template, values);
 	if (!expanded.trim()) return { messages: [], raw, preset: 0, context: 0, memory: 0, chat: 0 };
 
@@ -289,7 +299,7 @@ export function resolveItem(item: PromptItem, ctx: MacroContext, model?: string)
 	// Chat-memory recall is its own category, not part of Context. Isolate exactly what
 	// the {{memory}} text contributed by re-substituting the same surviving template with
 	// it blanked (the template stays fixed so the block's framing stays in Preset).
-	if (ctx.memory && referencesMacro(item.content, 'memory')) {
+	if (ctx.memory && referencesMacro(content, 'memory')) {
 		const without = countTokens(substitute(template, withoutMemory(values)), model);
 		memory = Math.max(0, expandedTokens - without);
 		context = Math.max(0, context - memory);
@@ -480,8 +490,9 @@ function buildSteeringMessages(input: AssembleInput, ctx: MacroContext, model?: 
 		// {{steering}} is an ad-hoc, call-site-supplied key layered over the wrapper's own
 		// macro values (flow wins on collision), the same pattern the opening scene uses
 		// for {{idea}}; it is deliberately not a macros.ts entry.
-		const content = substitute(steering.wrapper, {
-			...resolveMacroValues(steering.wrapper, ctx),
+		const wrapper = applyContextIfs(steering.wrapper, ctx);
+		const content = substitute(wrapper, {
+			...resolveMacroValues(wrapper, ctx),
 			steering: expandedText
 		});
 		if (!content.trim()) continue;
@@ -574,7 +585,9 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 	// when the preset actually injects {{mesExamples}} and the bound character has blocks to
 	// drop; the trim works purely by re-resolving with fewer blocks, no separate token bucket.
 	// {{mesExamplesRaw}} is deliberately not trimmable and deliberately not counted here.
-	const injectsExamples = preset.items.some((it) => it.enabled && referencesMacro(it.content, 'mesExamples'));
+	const activeItems = resolveIfItems(preset.items.filter((it) => it.enabled),
+		toggleStates(ctx.controls, ctx.customFields));
+	const injectsExamples = activeItems.some((it) => referencesMacro(it.content, 'mesExamples'));
 	const exampleBlocks = splitExampleBlocks(ctx.resolvedCharacters?.[0]?.traits.exampleDialogue ?? '');
 	if (budget != null && breakdown.total + fixedExtra > budget && injectsExamples && exampleBlocks.length > 0) {
 		for (let dropOldest = 1; dropOldest <= exampleBlocks.length; dropOldest++) {
@@ -599,7 +612,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 			// same call. The continuation tail and steering are fixed cost, so they weigh
 			// against history's budget.
 			const history = historyTurns(ctx.chatMessages, ctx.archivedMessageIds).filter((m) => !m.memorySceneId);
-			const copies = preset.items.filter((item) => item.enabled).reduce((sum, item) =>
+			const copies = activeItems.reduce((sum, item) =>
 				sum + structuralMatches(item.content).length, 0);
 			const costs = history.map((m) => countTokens(toInjectedMessage(m, ctx).content, input.model) * copies);
 			const historyTokens = costs.reduce((sum, tokens) => sum + tokens, 0);

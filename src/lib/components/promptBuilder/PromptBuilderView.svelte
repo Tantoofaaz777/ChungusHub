@@ -50,6 +50,7 @@
 	import { fade } from 'svelte/transition';
 	import { untrack } from 'svelte';
 	import { promptItemDepth, supportsPromptDepth, validPromptDepth } from '#lib/utils/prompt-placement.ts';
+	import { inspectIfBlocks } from '#lib/utils/if-blocks.ts';
 	import ControlEditor from './ControlEditor.svelte';
 	import SectionEditor from './SectionEditor.svelte';
 	import BundleListEditor from './BundleListEditor.svelte';
@@ -67,7 +68,7 @@
 	import type { RegexRule } from '#lib/utils/regex-rules.ts';
 
 	/** Names a control may not reuse: every built-in macro, engine-resolved or flow-supplied. */
-	const RESERVED_MACROS = new Set<string>(MACROS.map((m) => m.name));
+	const RESERVED_MACROS = new Set<string>([...MACROS.map((m) => m.name), 'if', 'else']);
 
 	let currentPreset = $state<PromptPreset | null>(null);
 	// Any number of rows can be open at once: each row toggles independently.
@@ -216,14 +217,28 @@
 	// the set but resolves, and the placeholder {{chatHistoryLastN}} is a name nothing provides.
 	// Ask the same parser resolution asks, or the lint warns on the spelling that works and
 	// stays quiet on the one that ships a literal to the model.
+	// `{{if}}` tags are syntax, not macros: they are checked for shape on their own, and the
+	// unbound check reads what is left.
+	function checkIfBlocks(content: string) {
+		return inspectIfBlocks(content, (name) =>
+			(currentPreset?.controls ?? []).some((c) => c.type === 'toggle' && c.macro === name));
+	}
+
 	function unboundMacrosFor(content: string): string[] {
-		return extractMacroNames(content).filter(
-			(name) => !isBuiltinMacro(name) && !providedMacros.has(name)
+		return extractMacroNames(checkIfBlocks(content).rest).filter(
+			(name) => name !== 'else' && !isBuiltinMacro(name) && !providedMacros.has(name)
 		);
+	}
+
+	function brokenIfTagsFor(content: string): string[] {
+		return checkIfBlocks(content).problems;
 	}
 
 	let itemsWithUnboundMacros = $derived(
 		currentPreset?.items.filter((item) => unboundMacrosFor(item.content).length > 0).length ?? 0
+	);
+	let itemsWithBrokenIfs = $derived(
+		currentPreset?.items.filter((item) => brokenIfTagsFor(item.content).length > 0).length ?? 0
 	);
 
 	// The preset the open chat is built from, when that is not the one on this page. Editing
@@ -610,6 +625,12 @@
 					{itemsWithUnboundMacros}
 				</span>
 			{/if}
+			{#if itemsWithBrokenIfs > 0}
+				<span class="pb-warn-chip" title="Some items have if blocks that will not be read.">
+					<Icon name="warning" class="w-3.5 h-3.5" strokeWidth={1.5} />
+					{itemsWithBrokenIfs}
+				</span>
+			{/if}
 			<span class="pb-sec-spacer"></span>
 			<MockupTip text="Only changes the token count shown here, never what gets sent. Raw counts the text as written, Expanded counts what it weighs once resolved.">
 				{#snippet trigger()}
@@ -642,6 +663,7 @@
 					{@const isExpanded = expandedItemIds.has(item.id)}
 					{@const breakdown = getItemTokenBreakdown(item)}
 					{@const unboundMacros = unboundMacrosFor(item.content)}
+				{@const brokenIfs = brokenIfTagsFor(item.content)}
 					{@const depth = promptItemDepth(item)}
 					<div class="pb-row" class:is-expanded={isExpanded}>
 						<!-- Header row: the lead grip drags, everything else is a plain click -->
@@ -687,6 +709,11 @@
 									class="pb-row-warn"
 									title={`Unbound macro${unboundMacros.length > 1 ? 's' : ''}: ${unboundMacros.map((m) => `{{${m}}}`).join(', ')}. Nothing provides ${unboundMacros.length > 1 ? 'them' : 'it'}, so ${unboundMacros.length > 1 ? 'they' : 'it'} will appear literally in the prompt.`}
 								>
+									<Icon name="warning" class="w-4 h-4" strokeWidth={1.5} />
+								</span>
+							{/if}
+							{#if brokenIfs.length > 0}
+								<span class="pb-row-warn" title={`Unreadable if syntax: ${brokenIfs.join(', ')}. It will appear literally in the prompt.`}>
 									<Icon name="warning" class="w-4 h-4" strokeWidth={1.5} />
 								</span>
 							{/if}
@@ -787,6 +814,14 @@
 											<Icon name="warning" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
 											<span>
 												{unboundMacros.map((m) => `{{${m}}}`).join(', ')}. No control or system macro provides {unboundMacros.length > 1 ? 'these' : 'this'}, so {unboundMacros.length > 1 ? 'they' : 'it'} will appear literally in the output. Add a matching control below, or remove the reference.
+											</span>
+										</div>
+									{/if}
+									{#if brokenIfs.length > 0}
+										<div class="pb-lint">
+											<Icon name="warning" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
+											<span>
+												{brokenIfs.join(', ')} will appear literally in the output. Each {'{{if}}'} tests a toggle of this preset with = 1 or = 0 and needs its own {'{{/if}}'}.
 											</span>
 										</div>
 									{/if}

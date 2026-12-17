@@ -6,6 +6,8 @@
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { storyRoleName } from '#lib/types/library.ts';
 	import { displaySelfRefs } from '#lib/macros.ts';
+	import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
+	import { presetToggles } from '#lib/utils/chat-toggles.ts';
 	import { renderMarkdown } from '#lib/utils/markdown.ts';
 	import { renderedHtml } from '#lib/actions/renderedHtml.ts';
 	import { imageService } from '#lib/services/imageService.ts';
@@ -18,7 +20,7 @@
 	const userName = $derived(openChatSetup.persona ? storyRoleName(openChatSetup.persona.identity) || 'You' : 'You');
 	const preset = $derived(openChatSetup.preset);
 	const html = $derived(renderMarkdown(displaySelfRefs(
-		regexRulesStore.forDisplay(message.content, message.role, depth, preset), charName, userName, openChatSetup.persona?.identity.pronouns)));
+		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset), presetToggles(preset)), charName, userName, openChatSetup.persona?.identity.pronouns)));
 	const images = $derived((message.attachments ?? []).filter(attachment => attachment.kind === 'image').map(attachment => attachment.path));
 	let viewerIndex = $state<number | null>(null);
 	$effect(() => { void message.selectedVariantId; viewerIndex = null; });

@@ -63,10 +63,10 @@ describe('prompt injection', () => {
 			.toBe('Rules: Keep $& and }}.');
 	});
 
-	test('a toggle injects the side it is on', () => {
-		const c = control({ type: 'toggle', onText: 'ON!', offText: 'OFF!' });
-		expect(formatControlForPrompt(c, true)).toBe('ON!');
-		expect(formatControlForPrompt(c, false)).toBe('OFF!');
+	test('a toggle prints its state as 1 or 0', () => {
+		const c = control({ type: 'toggle' });
+		expect(formatControlForPrompt(c, true)).toBe('1');
+		expect(formatControlForPrompt(c, false)).toBe('0');
 	});
 
 	test('a slider without a template injects the bare number', () => {

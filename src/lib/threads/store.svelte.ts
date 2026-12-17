@@ -1,11 +1,12 @@
 import { db } from '#lib/services/database.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
-import { chatPersonaEntry, toPromptCharacter } from '#lib/utils/chat-setup.ts';
+import { chatPersonaEntry, chatPreset, toPromptCharacter } from '#lib/utils/chat-setup.ts';
+import { presetToggles } from '#lib/utils/chat-toggles.ts';
 import { llmService } from '#lib/services/llm/provider.ts';
 import { THREADS_SUMMARY_POINT } from '#lib/stores/connections.svelte.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
-import { expandPromptSelfRefs, expandPromptTemplate, type MacroContext } from '#lib/macros.ts';
+import { expandPromptSelfRefs, expandPromptTemplate, withIfBlocks, type MacroContext } from '#lib/macros.ts';
 import type { Message } from '#lib/types/chat.ts';
 import type { CallTarget } from '#lib/types/llm.ts';
 import { countTokens, withTokenizers } from '#lib/tokenizer/index.ts';
@@ -205,18 +206,19 @@ export class ThreadsStore {
 		return {
 			resolvedCharacters: character ? [character] : [],
 			resolvedPersona: persona,
-			fallbackNames: { char: character?.name || 'Narrator', user: persona?.name || 'User' }
+			fallbackNames: { char: character?.name || 'Narrator', user: persona?.name || 'User' },
+			toggles: presetToggles(chatPreset(chat))
 		};
 	}
 	private templateContext(cast: MacroContext, source: ThreadsMessage[], byId: ReadonlyMap<string, Message>): MacroContext {
-		return {
+		return withIfBlocks({
 			...cast,
 			// Inline history describes the selected scene, including older saved rounds.
 			chatMessages: source.flatMap(m => {
 				const original = byId.get(m.id);
 				return original ? [{ ...original, role: m.role, content: m.content }] : [];
 			})
-		};
+		});
 	}
 	private preparePrompt(round?: ThreadsRound, validate = true) {
 		const cast = this.promptCast();

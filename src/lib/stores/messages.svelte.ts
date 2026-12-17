@@ -13,7 +13,7 @@ import { joinContinuation } from '#lib/utils/continuation.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { chatPersonaEntry, chatPersonaVersionClaim } from '#lib/utils/chat-setup.ts';
 import { chatCastStore } from './chatCast.svelte';
-import { resolveMacroValues, substitute } from '#lib/macros.ts';
+import { applyContextIfs, resolveMacroValues, substitute } from '#lib/macros.ts';
 import { buildLiveMacroContext } from '#lib/utils/live-macro-context.ts';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 import { steeringStore } from './steering.svelte';
@@ -875,8 +875,10 @@ class MessageStore {
 			// substitution deliberately not a macros.ts entry. It is NOT {{scenario}}:
 			// that macro belongs to the character card's scenario field, which resolves
 			// normally here alongside this direction.
-			const openingSceneDirection = await withTokenizers(() => substitute(openingSceneTemplate, {
-				...resolveMacroValues(openingSceneTemplate, buildLiveMacroContext({ templates: [openingSceneTemplate] })),
+			const openingSceneContext = await withTokenizers(() => buildLiveMacroContext({ templates: [openingSceneTemplate] }));
+			const openingSceneAuthored = applyContextIfs(openingSceneTemplate, openingSceneContext);
+			const openingSceneDirection = await withTokenizers(() => substitute(openingSceneAuthored, {
+				...resolveMacroValues(openingSceneAuthored, openingSceneContext),
 				idea: sceneIdea
 			}));
 

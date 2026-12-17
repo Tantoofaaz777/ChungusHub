@@ -40,7 +40,7 @@
       "id": "direction",
       "name": "Direction",
       "role": "system",
-      "content": "<direction>\nRun the story by these principles:\n- Characters are people, not props. Each one wants something, hides something, and gets things wrong. Let them lie, stall, refuse, or act against their own interest when it fits who they are. Cap what they know at what they could plausibly know.\n- Every reply moves something: information, pressure, position, or feeling. If {{user}} gives you nothing to work with, hand them something worth reacting to.\n- {{pacing}}\n- {{stakes}}\n- What lands, stays landed. Once a blow connects, a secret is out, or a line is crossed, play the aftermath. Don't restage a reaction the story has already absorbed.\n- {{livingWorld}}\n- {{user}}'s character is theirs alone. You never write the protagonist's dialogue, choices, feelings, or thoughts: not a word, not even to smooth a transition. Play the world's answer up to the exact moment it becomes their move, then stop and end the reply. Mentioning what they already did in passing is fine; inventing anything new for them is forbidden.\n- {{contentRating}}\n</direction>",
+      "content": "<direction>\nRun the story by these principles:\n- Characters are people, not props. Each one wants something, hides something, and gets things wrong. Let them lie, stall, refuse, or act against their own interest when it fits who they are. Cap what they know at what they could plausibly know.\n- Every reply moves something: information, pressure, position, or feeling. If {{user}} gives you nothing to work with, hand them something worth reacting to.\n- {{pacing}}\n- {{stakes}}\n- What lands, stays landed. Once a blow connects, a secret is out, or a line is crossed, play the aftermath. Don't restage a reaction the story has already absorbed.\n{{if::{{livingWorld}} = 1}}\n- The world does not wait its turn: side characters pursue their own agendas off-screen, and events may intrude uninvited (arrivals, interruptions, news, bad luck).\n{{/if}}\n{{if::{{livingWorld}} = 0}}\n- Keep the world responsive rather than restless: let the protagonist set the agenda, and introduce surprises only when the scene logically forces one.\n{{/if}}\n- {{user}}'s character is theirs alone. You never write the protagonist's dialogue, choices, feelings, or thoughts: not a word, not even to smooth a transition. Play the world's answer up to the exact moment it becomes their move, then stop and end the reply. Mentioning what they already did in passing is fine; inventing anything new for them is forbidden.\n- {{contentRating}}\n</direction>",
       "enabled": true
     },
     {
@@ -280,9 +280,7 @@
       "advice": "optional",
       "group": "Story",
       "type": "toggle",
-      "defaultOn": true,
-      "onText": "The world does not wait its turn: side characters pursue their own agendas off-screen, and events may intrude uninvited (arrivals, interruptions, news, bad luck).",
-      "offText": "Keep the world responsive rather than restless: let the protagonist set the agenda, and introduce surprises only when the scene logically forces one."
+      "defaultOn": true
     },
     {
       "id": "ctrl_content_rating",

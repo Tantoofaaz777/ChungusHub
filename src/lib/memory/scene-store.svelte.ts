@@ -3,8 +3,9 @@ import { db as database } from '#lib/services/database.ts';
 import { llmService } from '#lib/services/llm/provider.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
-import { personaEntryFor, toPromptCharacter } from '#lib/utils/chat-setup.ts';
-import { expandPromptSelfRefs, expandPromptTemplate, type MacroContext } from '#lib/macros.ts';
+import { personaEntryFor, presetForClaim, toPromptCharacter } from '#lib/utils/chat-setup.ts';
+import { presetToggles } from '#lib/utils/chat-toggles.ts';
+import { expandPromptSelfRefs, expandPromptTemplate, withIfBlocks, type MacroContext } from '#lib/macros.ts';
 import { markSceneBoundary } from './scene-selection';
 import { parseChapterResponse } from './chapter-response';
 import { formatMemorySource, generationSourcePrompt, previousGenerationSummaries } from './generation-context';
@@ -21,6 +22,8 @@ export interface SceneChatContext {
 	characterVersionId: string | null;
 	personaId: string | null;
 	personaVersionId?: string | null;
+	/** The chat's own preset claim; its toggles decide `{{if}}` blocks in the story text. */
+	presetClaim?: string | null;
 }
 
 interface Draft {
@@ -226,10 +229,10 @@ export class SceneMemoryStore {
 			const character = entry ? toPromptCharacter(entry, characterLibraryStore.dataForVersion(entry, this.ctx?.characterVersionId ?? null)) : null;
 			const persona = toPromptCharacter(personaEntryFor(this.ctx?.personaId ?? null, this.ctx?.personaVersionId ?? null));
 			const charName = character?.name || 'Narrator', userName = persona?.name || 'User';
-			const context: MacroContext = {
+			const context: MacroContext = withIfBlocks({
 				resolvedCharacters: character ? [character] : [], resolvedPersona: persona, chatMessages: messages,
 				fallbackNames: { char: charName, user: userName }
-			};
+			}, presetToggles(presetForClaim(this.ctx?.presetClaim ?? null)));
 			const expandSource = (text: string) => expandPromptSelfRefs(text, context);
 			let transcript: string;
 			if (draft.level === 'chapter') {
