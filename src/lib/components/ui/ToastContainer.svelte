@@ -37,8 +37,11 @@
 	{#each toasts as toast (toast.id)}
 		<div
 			class="surface-float pointer-events-auto max-w-sm px-4 py-3 rounded-[var(--radius-lg)] shadow-md
-			       font-ui text-sm text-text-primary flex items-center gap-3"
+			       font-ui text-sm text-text-primary flex items-start gap-3"
 			style={toneTints[toast.tone]}
+			role="status"
+			onpointerenter={() => toastStore.hold(toast.id)}
+			onpointerleave={() => toastStore.release(toast.id)}
 			transition:fly={{ x: 100, duration: 200 }}
 		>
 			<Icon
@@ -46,7 +49,7 @@
 				class="w-5 h-5 flex-shrink-0"
 				style="color: {toneColors[toast.tone]}"
 			/>
-			<div class="flex-1 min-w-0">
+			<div class="toast-body flex-1 min-w-0">
 				<span>{toast.message}</span>
 				{#if toast.link}
 					<button type="button" class="block mt-1 text-accent underline underline-offset-2"
@@ -62,7 +65,7 @@
 
 			<button
 				type="button"
-				class="p-1 text-text-muted hover:text-text-primary rounded transition-colors"
+				class="p-1 -my-0.5 flex-shrink-0 text-text-muted hover:text-text-primary rounded transition-colors"
 				onclick={() => toastStore.remove(toast.id)}
 				aria-label="Dismiss"
 			>
@@ -81,6 +84,13 @@
 		   why half a dozen panels grew inline error lines of their own. `.app-shell` opens no
 		   stacking context, so this value competes at the root and needs no portal of its own. */
 		z-index: 1100;
+	}
+
+	/* The toast grows with its message; only a very long one scrolls inside it. */
+	.toast-body {
+		max-height: min(16rem, 40vh);
+		overflow-y: auto;
+		overflow-wrap: anywhere;
 	}
 
 	/* How many times an identical line repeated while it was on screen. */

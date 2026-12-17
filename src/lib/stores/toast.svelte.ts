@@ -23,7 +23,8 @@
  *   - Name things in quotes, state real counts, never "some" or "a few".
  *   - No em dash, ever. Two clauses are two sentences, or a colon.
  *   - One sentence carries no trailing period; two or more keep theirs.
- *   - Durations are a property of the tone, not of the sentence, so they are not a parameter.
+ *   - Durations follow the tone, stretched for a long sentence so it can be read through. They
+ *     are not a parameter, and the clock waits while the reader is on the toast.
  *   - A toast may offer an optional navigation shortcut. Anything that needs an answer is asked BEFORE the act
  *     (the destructive-act ladder in architecture/ui-shell-settings.md), never offered as
  *     an undo afterwards: a decision on a 5 second timer is a bug generator, not a safety.
@@ -59,12 +60,17 @@ const DURATION: Record<ToastTone, number> = {
 /** More than this on screen is a wall rather than a message, so the oldest makes room. */
 const MAX_VISIBLE = 3;
 
-/** An embedded reason past this is a stack trace or a page of provider JSON, and neither is
- *  something the reader can act on. */
-const REASON_CAP = 160;
+/** Extra time on screen for each character past a short line, up to a ceiling. */
+const SHORT_MESSAGE = 100;
+const MS_PER_EXTRA_CHAR = 50;
+const MAX_DURATION = 30000;
+
+/** Room for a written explanation in full. An embedded reason past this is a stack trace or a
+ *  page of provider JSON, and neither is something the reader can act on. */
+const REASON_CAP = 600;
 
 /** Fold a caught value into the tail of a sentence: no surrounding whitespace, no trailing
- *  period doubling the one the sentence does not have, nothing longer than a line. */
+ *  period doubling the one the sentence does not have, nothing past the cap. */
 function reasonText(cause: unknown): string {
 	if (cause === undefined || cause === null) return '';
 	const raw = (cause instanceof Error ? cause.message : String(cause)).trim().replace(/\.$/, '');
@@ -99,31 +105,41 @@ class ToastStore {
 		if (twin) {
 			twin.count += 1;
 			twin.link = link;
-			this.arm(twin.id, tone);
+			this.arm(twin.id);
 			return;
 		}
 
 		const id = crypto.randomUUID();
 		this.toasts = [...this.toasts, { id, message: text, tone, count: 1, ...(link ? { link } : {}) }];
 		while (this.toasts.length > MAX_VISIBLE) this.remove(this.toasts[0].id);
-		this.arm(id, tone);
+		this.arm(id);
 	}
 
 	/** (Re)start a toast's stay. A folded repeat resets it, so a run of failures stays readable
 	 *  for a full duration after the last one rather than expiring on the first one's clock. */
-	private arm(id: string, tone: ToastTone): void {
+	private arm(id: string): void {
+		const toast = this.toasts.find((t) => t.id === id);
+		if (!toast) return;
+		this.hold(id);
+		const extra = Math.max(0, toast.message.length - SHORT_MESSAGE) * MS_PER_EXTRA_CHAR;
+		const stay = Math.min(DURATION[toast.tone] + extra, MAX_DURATION);
+		this.timers.set(id, setTimeout(() => this.remove(id), stay));
+	}
+
+	/** Stop the clock while the reader is on a toast: hovering, touching or scrolling it. */
+	hold(id: string): void {
 		const running = this.timers.get(id);
 		if (running) clearTimeout(running);
-		this.timers.set(
-			id,
-			setTimeout(() => this.remove(id), DURATION[tone])
-		);
+		this.timers.delete(id);
+	}
+
+	/** Start the stay over once they leave. */
+	release(id: string): void {
+		this.arm(id);
 	}
 
 	remove(id: string): void {
-		const timer = this.timers.get(id);
-		if (timer) clearTimeout(timer);
-		this.timers.delete(id);
+		this.hold(id);
 		this.toasts = this.toasts.filter((t) => t.id !== id);
 	}
 
