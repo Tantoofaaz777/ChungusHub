@@ -7,7 +7,8 @@
  * preset (draft if one exists, else committed) is what the editor shows AND what
  * generation uses, so you can try changes live and revert if you don't like them.
  */
-import type { PromptPreset, PromptItem, PromptControl } from '#lib/types/database.ts';
+import type { PromptPreset, PromptItem, PromptControl, PromptSection } from '#lib/types/database.ts';
+import { withCopiedControl } from '#lib/utils/prompt-controls.ts';
 import { apiGet, apiSend, getClientId } from '#lib/services/transport.ts';
 import { db } from '#lib/services/database.ts';
 import { registerSettingsReload, reloadSettings } from '#lib/services/syncedSetting.ts';
@@ -374,6 +375,23 @@ export class PresetService {
 		await apiSend(`/api/presets/${encodeURIComponent(id)}`, 'PUT', { ...this.toStored(newPreset), clientId: getClientId() });
 		this.presets.set(id, newPreset);
 		return newPreset;
+	}
+
+	/**
+	 * Put a copy of `control` into another preset, saved there at once. A draft the target
+	 * already has gets the copy too, and everything else in it stays unsaved.
+	 */
+	async copyControl(control: PromptControl, section: PromptSection | undefined, targetId: string): Promise<void> {
+		const committed = this.presets.get(targetId);
+		if (!committed) throw new Error(`Preset not found: ${targetId}`);
+		const draft = this.drafts.get(targetId);
+		const saved = this.clone(withCopiedControl(committed, control, section));
+		await this.withPendingWrite(targetId, async () => {
+			await apiSend(`/api/presets/${encodeURIComponent(targetId)}`, 'PUT', { ...this.toStored(saved), clientId: getClientId() });
+			this.presets.set(targetId, saved);
+		});
+		if (draft) await this.saveDraft(withCopiedControl(draft, control, section));
+		if (targetId === this.activePresetId) this.contentVersion++;
 	}
 
 	async deletePreset(id: string): Promise<void> {

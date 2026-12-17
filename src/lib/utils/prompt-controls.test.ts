@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { getControlDefaultValue, getControlValue, formatControlForPrompt } from './prompt-controls';
+import { getControlDefaultValue, getControlValue, formatControlForPrompt, withCopiedControl } from './prompt-controls';
 import type { PromptControl } from '#lib/types/database.ts';
 
 const control = (over: Partial<PromptControl> & Pick<PromptControl, 'type'>): PromptControl => ({
@@ -110,5 +110,35 @@ describe('prompt injection', () => {
 	test('a select whose stored option was deleted injects nothing', () => {
 		const c = control({ type: 'select', options: [{ id: 'a', label: 'A', injectedText: 'Alpha.' }] });
 		expect(formatControlForPrompt(c, 'deleted-option')).toBe('');
+	});
+});
+
+describe('withCopiedControl', () => {
+	const control = (id: string, macro: string, extra: Partial<PromptControl> = {}): PromptControl =>
+		({ id, macro, label: macro, type: 'toggle', ...extra });
+	const target = (controls: PromptControl[], sections?: { id: string; title: string }[]) =>
+		({ id: 'p', name: 'Target', items: [], controls, sections });
+
+	test('appends an independent copy and brings its section along', () => {
+		const source = control('s', 'pace', { type: 'select', group: 'style', options: [{ id: 'o', label: 'Slow', injectedText: 'slowly' }] });
+		const result = withCopiedControl(target([control('a', 'nsfw')]), source, { id: 'style', title: 'Style' });
+		expect(result.controls!.map((c) => c.macro)).toEqual(['nsfw', 'pace']);
+		expect(result.sections).toEqual([{ id: 'style', title: 'Style' }]);
+		const copy = result.controls![1];
+		expect(copy.id).not.toBe('s');
+		copy.options![0].label = 'Changed';
+		expect(source.options![0].label).toBe('Slow');
+	});
+
+	test('replaces the control holding the same macro, in place, and keeps the target section', () => {
+		const before = target([control('a', 'nsfw'), control('b', 'pace')], [{ id: 'style', title: 'Mine' }]);
+		const result = withCopiedControl(before, control('s', 'nsfw', { label: 'New', group: 'style' }), { id: 'style', title: 'Theirs' });
+		expect(result.controls!.map((c) => [c.id, c.label])).toEqual([['a', 'New'], ['b', 'pace']]);
+		expect(result.sections).toEqual([{ id: 'style', title: 'Mine' }]);
+		expect(before.controls[0].label).toBe('nsfw');
+	});
+
+	test('a control with no macro yet collides with nothing', () => {
+		expect(withCopiedControl(target([control('a', '')]), control('s', '')).controls).toHaveLength(2);
 	});
 });

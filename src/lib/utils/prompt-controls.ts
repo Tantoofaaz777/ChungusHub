@@ -4,7 +4,7 @@
  * control's effective value is and how it turns into prompt text.
  */
 
-import type { PromptControl } from '#lib/types/database.ts';
+import type { PromptControl, PromptPreset, PromptSection } from '#lib/types/database.ts';
 import { stripMacroComments } from '#shared/macro-comments.ts';
 
 /** A range's two ends, low first. */
@@ -133,4 +133,33 @@ export function formatControlForPrompt(control: PromptControl, raw: unknown): st
 				.join(separator);
 		}
 	}
+}
+
+/** The control of `controls` that already answers to `macro`, which a copy would collide with. */
+export function controlWithMacro(controls: PromptControl[] | undefined, macro: string): PromptControl | undefined {
+	const name = macro.trim();
+	return name ? controls?.find((control) => control.macro.trim() === name) : undefined;
+}
+
+/**
+ * `preset` with a copy of another preset's `control` in it. A control already bound to the same
+ * macro is replaced where it sits, since two cannot share one; otherwise the copy goes last. Its
+ * `section` comes along when `preset` has none under that id.
+ */
+export function withCopiedControl(preset: PromptPreset, control: PromptControl, section?: PromptSection): PromptPreset {
+	const controls = preset.controls ?? [];
+	const replaced = controlWithMacro(controls, control.macro);
+	const copy: PromptControl = {
+		...control,
+		id: replaced?.id ?? crypto.randomUUID(),
+		options: control.options?.map((option) => ({ ...option })),
+		defaultOptionIds: control.defaultOptionIds ? [...control.defaultOptionIds] : undefined,
+		defaultRange: control.defaultRange ? [...control.defaultRange] : undefined
+	};
+	const addSection = section && !preset.sections?.some((existing) => existing.id === section.id);
+	return {
+		...preset,
+		controls: replaced ? controls.map((existing) => (existing === replaced ? copy : existing)) : [...controls, copy],
+		sections: addSection ? [...(preset.sections ?? []), { ...section }] : preset.sections
+	};
 }

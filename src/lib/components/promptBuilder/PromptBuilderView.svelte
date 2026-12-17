@@ -17,6 +17,7 @@
 	import RawExpandedMockup from '#lib/components/mockups/RawExpandedMockup.svelte';
 	import PruneEmptyBlocksMockup from '#lib/components/mockups/PruneEmptyBlocksMockup.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import PresetManager from '#lib/components/presets/PresetManager.svelte';
 	import ChatOverrideNotice from '#lib/components/ui/ChatOverrideNotice.svelte';
@@ -51,6 +52,7 @@
 	import { untrack } from 'svelte';
 	import { promptItemDepth, supportsPromptDepth, validPromptDepth } from '#lib/utils/prompt-placement.ts';
 	import { inspectIfBlocks } from '#lib/utils/if-blocks.ts';
+	import { controlWithMacro } from '#lib/utils/prompt-controls.ts';
 	import ControlEditor from './ControlEditor.svelte';
 	import SectionEditor from './SectionEditor.svelte';
 	import BundleListEditor from './BundleListEditor.svelte';
@@ -515,6 +517,29 @@
 		await persistDraft();
 	}
 
+	// The control waiting for a destination preset.
+	let copyingControl = $state<PromptControl | null>(null);
+	let copyTargets = $derived(presetService.getAllPresets().filter((preset) => preset.id !== currentPreset?.id));
+
+	async function copyControlTo(targetId: string): Promise<void> {
+		const control = copyingControl;
+		copyingControl = null;
+		const target = presetService.getEffective(targetId);
+		if (!control || !target) return;
+		const section = currentPreset?.sections?.find((s) => s.id === control.group);
+		const name = control.label || control.macro || 'Untitled control';
+		if (controlWithMacro(target.controls, control.macro)) {
+			const ok = await askConfirm({ title: 'Replace control', message: `"${target.name}" already has a control for {{${control.macro.trim()}}}. Replace it with "${name}"?`, confirmLabel: 'Replace', variant: 'danger' });
+			if (!ok) return;
+		}
+		try {
+			await presetService.copyControl(control, section, targetId);
+			toastStore.success(`"${name}" copied to "${target.name}"`);
+		} catch (error) {
+			toastStore.failed(`Couldn't copy "${name}" to "${target.name}"`, error);
+		}
+	}
+
 	async function deleteControl(controlId: string): Promise<void> {
 		if (!currentPreset) return;
 		currentPreset.controls = (currentPreset.controls ?? []).filter((c) => c.id !== controlId);
@@ -903,6 +928,16 @@
 
 								<button
 									type="button"
+									class="pb-row-del pb-row-copy"
+									title="Copy to another preset"
+									aria-label="Copy to another preset"
+									onclick={() => (copyingControl = control)}
+								>
+									<Icon name="copy" class="w-4 h-4" strokeWidth={1.5} />
+								</button>
+
+								<button
+									type="button"
 									class="pb-row-del"
 									title="Delete control"
 									aria-label="Delete control"
@@ -1119,6 +1154,20 @@
 		</section>
 	{/if}
 </div>
+
+<Dialog open={!!copyingControl} onClose={() => (copyingControl = null)} title="Copy to another preset" size="sm">
+	{#if copyTargets.length > 0}
+		<ul class="pb-targets">
+			{#each copyTargets as preset (preset.id)}
+				<li>
+					<button type="button" class="pb-target" onclick={() => copyControlTo(preset.id)}>{preset.name}</button>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="pb-sep-hint">There is no other preset to copy to yet. Create one from the preset actions menu.</p>
+	{/if}
+</Dialog>
 
 <ConfirmDialog
 	open={!!confirmState}
@@ -1644,6 +1693,39 @@
 	.pb-row-del:hover {
 		color: var(--color-error);
 		background: color-mix(in srgb, var(--color-error) 12%, transparent);
+	}
+
+	/* Shares the delete button's quiet reveal, without its warning colour. */
+	.pb-row-copy:hover {
+		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+	}
+
+	.pb-targets {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		max-height: 50vh;
+		overflow-y: auto;
+	}
+
+	.pb-target {
+		width: 100%;
+		padding: 0.55rem 0.75rem;
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-sm);
+		background: var(--color-bg-secondary);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		text-align: left;
+		color: var(--color-text-primary);
+		cursor: pointer;
+		transition: border-color 120ms ease, color 120ms ease;
+	}
+
+	.pb-target:hover {
+		border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+		color: var(--color-accent);
 	}
 
 	/* ---- Expanded editor body ---- */
