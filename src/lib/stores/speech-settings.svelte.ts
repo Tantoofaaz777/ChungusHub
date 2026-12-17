@@ -1,5 +1,10 @@
 import { canConfigureReadAloud, type AndroidSpeechChoice, type AndroidSpeechSettings } from '#lib/services/android-client.ts';
 
+/** The only languages the voice pickers offer: Brazilian Portuguese, American English and British English. */
+export function isOfferedLanguage(language: string): boolean {
+	return /^(pt-BR|en-US|en-GB)(-|$)/i.test(language);
+}
+
 /** Voice IDs belong to a particular phone/engine. These never enter server settings. */
 export class SpeechSettingsStore {
 	data = $state<AndroidSpeechSettings | null>(null);

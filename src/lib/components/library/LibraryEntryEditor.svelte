@@ -6,7 +6,7 @@
 	import { connectionStore } from '#lib/stores/connections.svelte.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { speechSettingsStore as speech } from '#lib/stores/speech-settings.svelte.ts';
+	import { speechSettingsStore as speech, isOfferedLanguage } from '#lib/stores/speech-settings.svelte.ts';
 	import EntryFormFields from './EntryFormFields.svelte';
 	import CharacterVersionMenu from './CharacterVersionMenu.svelte';
 	import LibraryEditorHeader from './LibraryEditorHeader.svelte';
@@ -319,7 +319,7 @@
 								{:else if speech.data}
 									{@const catalog = speech.data}
 									{@const stored = entry.defaultAndroidVoice}
-									{@const options = catalog.voices.map((voice) => ({
+									{@const options = catalog.voices.filter((voice) => isOfferedLanguage(voice.language) || voice.id === stored?.voice).map((voice) => ({
 										id: voice.id,
 										name: `${voice.languageLabel} · ${voice.id}`
 									}))}

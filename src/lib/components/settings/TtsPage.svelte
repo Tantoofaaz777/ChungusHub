@@ -6,17 +6,29 @@
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import { rangeReset } from '#lib/actions/rangeReset.ts';
 	import { isAndroidClient } from '#lib/services/android-client.ts';
-	import { speechSettingsStore as speech } from '#lib/stores/speech-settings.svelte.ts';
+	import { speechSettingsStore as speech, isOfferedLanguage } from '#lib/stores/speech-settings.svelte.ts';
 	import { edgeSpeechSettings as edge } from '#lib/stores/edge-speech-settings.svelte.ts';
+	import { readAloudStore as reader } from '#lib/stores/read-aloud.svelte.ts';
+	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { DEFAULT_EDGE_SPEECH_VOICE } from '#shared/edge-speech.ts';
 	let language = $state('');
 	const native = isAndroidClient();
 	const edgeAvailable = !native || window.ChungusAndroidClient?.readingEdgeTts === true;
 	const edgeVoice = $derived(edge.voice || (native ? '' : DEFAULT_EDGE_SPEECH_VOICE));
 	const edgeLanguages = [['en-US', 'American English'], ['en-GB', 'British English']] as const;
-	const languages = $derived([...new Map((speech.data?.voices ?? []).map(voice => [voice.language, voice.languageLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1])));
-	const voices = $derived((speech.data?.voices ?? []).filter(voice => !language || voice.language === language));
-	onMount(() => { if (edgeAvailable) void edge.load(); if (native) void speech.load(); });
+	const offered = $derived((speech.data?.voices ?? []).filter(voice => isOfferedLanguage(voice.language)));
+	const languages = $derived([...new Map(offered.map(voice => [voice.language, voice.languageLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1])));
+	const voices = $derived(offered.filter(voice => !language || voice.language === language));
+	const testing = $derived(reader.state.phase === 'preparing' || reader.state.phase === 'playing');
+	async function testVoice() {
+		try {
+			if (testing) return await reader.command('stop');
+			// The phone reads with what it has saved, so a change still waiting out its delay goes first.
+			if (native && speech.unsaved) await speech.save();
+			await reader.start('Hello! This is how your messages will sound when read aloud.', 'Voice test');
+		} catch (error) { toastStore.failed('test the voice', error); }
+	}
+	onMount(() => { void reader.refresh().catch(() => {}); if (edgeAvailable) void edge.load(); if (native) void speech.load(); });
 </script>
 
 <div class="tts-page" data-setting="tts">
@@ -51,6 +63,12 @@
 			</div>
 		</section>
 	{/if}
+	{#if reader.available}
+		<div class="test">
+			<Button variant="secondary" size="sm" disabled={reader.busy || speech.saving} onclick={testVoice}>{testing ? 'Stop test' : 'Test voice'}</Button>
+			{#if reader.state.phase === 'error' && reader.state.error}<span class="test-error" role="alert">{reader.state.error}</span>{/if}
+		</div>
+	{/if}
 	{#if native && !speech.available}
 		<p class="help">Install Android app 0.1.9 or newer to choose a voice and reading speed.</p>
 	{:else if speech.loading}
@@ -73,7 +91,7 @@
 					</Select>
 				</div>
 				{#if !speech.data.selectionAvailable}<p class="help">The saved voice is unavailable in the current engine. Choose another voice or Android default.</p>{/if}
-				{#if !speech.data.voices.length}<p class="help">No selectable voices were reported. Android default is still available.</p>{/if}
+				{#if !offered.length}<p class="help">No selectable voices were reported. Android default is still available.</p>{/if}
 				<p class="help">Online voices require an internet connection.</p>
 			</div>
 		</section>
@@ -111,6 +129,8 @@
 	.field { display:flex; flex-direction:column; gap:.5rem; min-width:0; }
 	.slider-top,.footer { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
 	.audio-option { display:flex; align-items:center; justify-content:space-between; gap:1rem; font-size:.8rem; }
+	.test { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
+	.test-error { font-size:.8rem; color:var(--color-error); overflow-wrap:anywhere; }
 	.scope,.save-status { font-size:.7rem; color:var(--color-text-muted); }
 	.help { margin:0; font-size:.75rem; line-height:1.6; color:var(--color-text-muted); }
 	.error { display:flex; align-items:center; gap:.75rem; font-size:.8rem; color:var(--color-error); }
