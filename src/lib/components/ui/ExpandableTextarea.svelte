@@ -435,10 +435,8 @@
 		grid-area: 1 / 1;
 		box-sizing: border-box;
 		min-width: 0;
-		/* The system's own code face (Consolas on Windows), not the app's --font-mono.
-		   Android has none of these and takes the bundled Inconsolata. No Monaco here:
-		   Android answers to that name with its own monospace and would never get there. */
-		font-family: 'SF Mono', Menlo, Consolas, 'Inconsolata', monospace !important;
+		/* IBM Plex Mono, bundled so every platform draws the same face, not the app's --font-mono. */
+		font-family: 'IBM Plex Mono', monospace !important;
 		font-size: 1rem;
 		font-weight: 400;
 		font-style: normal;

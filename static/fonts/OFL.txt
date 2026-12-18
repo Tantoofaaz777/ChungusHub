@@ -12,11 +12,11 @@ Atkinson Hyperlegible
 Figtree
     Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
-IBM Plex Sans
+IBM Plex Mono
     Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
-Inconsolata
-    Copyright 2006 The Inconsolata Project Authors
+IBM Plex Sans
+    Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
 Inter
     Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
