@@ -362,6 +362,8 @@
 
 	.dialog-scrim--centered {
 		align-items: center;
+		/* A gutter on one side alone would hold the panel off the middle. */
+		scrollbar-gutter: stable both-edges;
 	}
 
 	/* The ceiling every dialog stands under, declared once so `fill` can reach for exactly it
@@ -467,6 +469,7 @@
 			--dialog-inset: 0px;
 			padding: 0;
 			overflow: hidden;
+			scrollbar-gutter: auto;
 		}
 
 		.dialog-panel--mobile-fullscreen {

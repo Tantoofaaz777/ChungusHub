@@ -233,6 +233,7 @@
 	titleAlign="left"
 	titleDivider={false}
 	size="editor"
+	placement="center"
 	bare
 	fill
 	mobileFullscreen
@@ -331,7 +332,9 @@
 
 	.editor-tools {
 		flex-shrink: 0;
-		padding: 0.4rem 0.65rem;
+		/* The title, this row's icons and the text share one left edge, 1.25rem in: what is
+		   left of it here is made up by each ghost button's own padding. */
+		padding: 0.4rem 0.45rem;
 		border-bottom: 1px solid var(--color-border-subtle);
 	}
 
@@ -341,7 +344,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.45rem;
-		padding: 0.45rem 0.1rem 0.15rem;
+		padding: 0.45rem 0.8rem 0.15rem;
 	}
 
 	.editor-find-row, .editor-find-options {
@@ -456,7 +459,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: 0;
-		padding: clamp(1rem, 2.5vw, 1.75rem);
+		padding: clamp(1rem, 2.5vw, 1.75rem) 1.25rem;
 		padding-bottom: max(clamp(1rem, 2.5vw, 1.75rem), env(safe-area-inset-bottom));
 		line-height: 1.6;
 		white-space: pre-wrap;
