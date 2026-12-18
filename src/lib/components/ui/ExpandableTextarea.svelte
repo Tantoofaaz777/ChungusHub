@@ -439,7 +439,7 @@
 		   Android has none of these and takes the bundled Inconsolata. No Monaco here:
 		   Android answers to that name with its own monospace and would never get there. */
 		font-family: 'SF Mono', Menlo, Consolas, 'Inconsolata', monospace !important;
-		font-size: 0.9375rem;
+		font-size: 1rem;
 		font-weight: 400;
 		font-style: normal;
 		font-kerning: none;
@@ -525,7 +525,7 @@
 		.editor-find-nav { width: 2.3rem; height: 2.3rem; }
 		.expanded-mirror,
 		.expanded-textarea {
-			font-size: 0.9375rem;
+			font-size: 1rem;
 		}
 	}
 
