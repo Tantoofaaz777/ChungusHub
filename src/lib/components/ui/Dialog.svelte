@@ -4,6 +4,7 @@
 	import type { Snippet } from 'svelte';
 	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	// A sheet rises its whole height from the bottom edge (and its backdrop fades for as long
@@ -256,14 +257,15 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} use:portal class="dialog-portal" transition:portalMotion onoutroend={() => onClosed?.()}>
+<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:portalMotion onoutroend={() => onClosed?.()}>
 	<!-- Backdrop -->
 	<div
-		class="dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll {mobileFullscreen
+		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
 			? 'dialog-scrim--mobile-fullscreen'
-			: ''}"
-		class:dialog-scrim--centered={placement === 'center'}
-		class:dialog-scrim--sheet={placement === 'sheet'}
+			: '', {
+			'dialog-scrim--centered': placement === 'center',
+			'dialog-scrim--sheet': placement === 'sheet'
+		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
 		onkeydown={handleBackdropKeydown}
@@ -274,13 +276,14 @@
 	>
 		<!-- Dialog panel wrapper - non-scrolling container for close button -->
 		<div
-			class="dialog-panel surface-float relative w-full {sizeClasses[size]} mb-8 rounded-[var(--radius-xl)] {bare
+			class={['dialog-panel surface-float relative w-full', sizeClasses[size], 'mb-8 rounded-[var(--radius-xl)]', bare
 				? 'flex flex-col overflow-hidden'
-				: ''} {fill ? 'dialog-panel--fill' : ''} {mobileFullscreen
+				: '', fill ? 'dialog-panel--fill' : '', mobileFullscreen
 				? 'dialog-panel--mobile-fullscreen'
-				: ''}"
-			class:dialog-panel--centered={placement === 'center'}
-			class:dialog-panel--sheet={placement === 'sheet'}
+				: '', {
+				'dialog-panel--centered': placement === 'center',
+				'dialog-panel--sheet': placement === 'sheet'
+			}]}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
@@ -319,14 +322,15 @@
 				class="dialog-body {bare ? 'flex flex-col min-h-0 flex-1' : 'panel-scroll overscroll-contain'}"
 			>
 				{#if title}
-					<div class="dialog-heading px-5 py-3 border-border-subtle" class:border-b={titleDivider}>
+					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider }]}>
 						<h2
 							id={titleId}
-							class="dialog-title text-lg font-ui font-semibold text-text-primary {titleIcon ? 'flex items-center gap-2.5' : ''}"
-							class:text-left={titleAlign === 'left'}
-							class:text-center={titleAlign === 'center'}
-							class:justify-center={!!titleIcon && titleAlign === 'center'}
-							class:pr-8={!!titleIcon && titleAlign === 'left' && dismissible && !hideClose}
+							class={['dialog-title text-lg font-ui font-semibold text-text-primary', titleIcon ? 'flex items-center gap-2.5' : '', {
+								'text-left': titleAlign === 'left',
+								'text-center': titleAlign === 'center',
+								'justify-center': !!titleIcon && titleAlign === 'center',
+								'pr-8': !!titleIcon && titleAlign === 'left' && dismissible && !hideClose
+							}]}
 						>
 							{#if titleIcon}
 								<Icon name={titleIcon} class="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />

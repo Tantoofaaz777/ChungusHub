@@ -223,8 +223,7 @@
 				bind:this={inputEl}
 				{id}
 				type="text"
-				class="input-base search-input font-mono"
-				class:has-routing-btn={!!onConfigureRouting && !!value}
+				class={['input-base search-input font-mono', { 'has-routing-btn': !!onConfigureRouting && !!value }]}
 				placeholder={loading ? 'Loading models…' : value && !open ? '' : 'Search or type a model id…'}
 				value={open ? search : ''}
 				disabled={loading}
@@ -254,8 +253,7 @@
 		{#if onConfigureRouting && value}
 			<button
 				type="button"
-				class="routing-btn"
-				class:active={hasRouting}
+				class={['routing-btn', { 'active': hasRouting }]}
 				onclick={() => onConfigureRouting?.(value)}
 				title="Configure provider routing for this model"
 			>
@@ -272,8 +270,7 @@
 					{#each (showPricing ? SORTS : SORTS.filter((sort) => sort.mode !== 'priceAsc')) as s (s.mode)}
 						<button
 							type="button"
-							class="sort-chip"
-							class:active={activeSort === s.mode}
+							class={['sort-chip', { 'active': activeSort === s.mode }]}
 							onclick={() => (sortMode = s.mode)}
 						>
 							{s.label}
@@ -282,8 +279,7 @@
 				</div>
 				<button
 					type="button"
-					class="group-toggle"
-					class:active={grouped}
+					class={['group-toggle', { 'active': grouped }]}
 					onclick={() => (grouped = !grouped)}
 					title="Group by vendor"
 				>
@@ -310,12 +306,10 @@
 						{#if row.kind === 'header'}
 							<div class="group-header surface-float">{row.label}</div>
 						{:else}
-							{@const b = badges(row.model)}
+							{const b = $derived(badges(row.model))}
 							<button
 								type="button"
-								class="option"
-								class:highlighted={row.index === highlighted}
-								class:selected={row.model.id === value}
+								class={['option', { 'highlighted': row.index === highlighted, 'selected': row.model.id === value }]}
 								data-index={row.index}
 								role="option"
 								aria-selected={row.model.id === value}
@@ -348,7 +342,7 @@
 										<span class="badge">{b.ctx}</span>
 									{/if}
 									{#if b.price}
-										<span class="badge badge-price" class:free={b.price === 'Free'}>{b.price}</span>
+										<span class={['badge badge-price', { 'free': b.price === 'Free' }]}>{b.price}</span>
 									{/if}
 									{#if row.model.id === value}
 										<Icon name="check" class="w-3.5 h-3.5 text-accent shrink-0" />
@@ -365,8 +359,7 @@
 			{#if customId}
 				<button
 					type="button"
-					class="custom-row"
-					class:highlighted={highlighted === customIndex}
+					class={['custom-row', { 'highlighted': highlighted === customIndex }]}
 					role="option"
 					aria-selected={customId === value}
 					onmouseenter={() => (highlighted = customIndex)}

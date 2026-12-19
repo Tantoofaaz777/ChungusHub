@@ -11,6 +11,7 @@
 	import { readAloudStore as reader } from '#lib/stores/read-aloud.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { DEFAULT_EDGE_SPEECH_VOICE } from '#shared/edge-speech.ts';
+	import { fromAction } from 'svelte/attachments';
 	let language = $state('');
 	const native = isAndroidClient();
 	const edgeAvailable = !native || window.ChungusAndroidClient?.readingEdgeTts === true;
@@ -44,7 +45,7 @@
 							<option value={edgeVoice}>{edgeVoice.slice(6, -6)}</option>
 						{/if}
 						{#each edgeLanguages as [id, label] (id)}
-							{@const group = edge.voices.filter(voice => voice.language === id)}
+							{const group = $derived(edge.voices.filter(voice => voice.language === id))}
 							{#if group.length}<optgroup label={label}>
 								{#each group as voice (voice.id)}<option value={voice.id}>{voice.name} · Edge TTS</option>{/each}
 							</optgroup>{/if}
@@ -57,7 +58,7 @@
 					<div class="slider-top"><label for="tts-edge-rate" class="slider-label">Speed</label><span class="slider-value">{edge.rate.toFixed(2)}×</span></div>
 					<input id="tts-edge-rate" type="range" class="slider" min="0.5" max="2" step="0.05" value={edge.rate}
 						oninput={event => edge.update({ rate: Number(event.currentTarget.value) })}
-						use:rangeReset={{ defaultValue: 1, apply: rate => edge.update({ rate }) }} />
+						{@attach fromAction(rangeReset, () => ({ defaultValue: 1, apply: rate => edge.update({ rate }) }))} />
 					<p class="help">Edge TTS sends the text you choose to read to Microsoft. Voice and speed changes apply to the next reading.</p>
 				{/if}
 			</div>
@@ -86,7 +87,7 @@
 					<Select id="tts-voice" value={speech.data.voice} onchange={event => speech.update({ voice: event.currentTarget.value })}>
 						<option value="">Android default</option>
 						{#if !speech.data.selectionAvailable}<option value={speech.data.voice} disabled>Unavailable voice: choose another</option>
-						{:else if speech.data.voice && !voices.some(voice => voice.id === speech.data!.voice)}{@const selected = speech.data.voices.find(voice => voice.id === speech.data!.voice)}<option value={speech.data.voice}>{selected?.languageLabel} · {speech.data.voice}</option>{/if}
+						{:else if speech.data.voice && !voices.some(voice => voice.id === speech.data!.voice)}{const selected = $derived(speech.data.voices.find(voice => voice.id === speech.data!.voice))}<option value={speech.data.voice}>{selected?.languageLabel} · {speech.data.voice}</option>{/if}
 						{#each voices as voice (voice.id)}<option value={voice.id}>{voice.languageLabel} · {voice.id} · {voice.network ? 'Online' : 'Offline'}</option>{/each}
 					</Select>
 				</div>
@@ -101,7 +102,7 @@
 				<div class="slider-top"><label for="tts-rate" class="slider-label">Speed</label><span class="slider-value">{speech.data.rate.toFixed(2)}×</span></div>
 				<input id="tts-rate" type="range" class="slider" min="0.5" max="2" step="0.05" value={speech.data.rate}
 					disabled={!speech.data.selectionAvailable} oninput={event => speech.update({ rate: Number(event.currentTarget.value) })}
-					use:rangeReset={{ defaultValue: 1, apply: rate => speech.update({ rate }) }} />
+					{@attach fromAction(rangeReset, () => ({ defaultValue: 1, apply: rate => speech.update({ rate }) }))} />
 				<p class="help">1.00× is normal speed. Double-click the slider to reset.</p>
 			</div>
 		</section>

@@ -29,8 +29,7 @@
 	role="switch"
 	aria-checked={checked}
 	aria-label={label}
-	class="toggle toggle--{size}"
-	class:on={checked}
+	class={[`toggle toggle--${size ?? ''}`, { 'on': checked }]}
 	{disabled}
 	onclick={() => onchange?.(!checked)}
 >

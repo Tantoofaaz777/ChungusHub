@@ -21,6 +21,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { bindingLabel } from '#lib/utils/steering-labels.ts';
 	import { noteLabel, steeringTargetForChat, type SteeringNote, type SteeringScope } from '#lib/types/steering.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	let { onManageLibrary }: { onManageLibrary: () => void } = $props();
 
@@ -121,7 +122,7 @@
 			rows="2"
 			bind:this={quickBox}
 			bind:value={quickText}
-			use:autoResize={{ maxHeight: 140, value: quickText, grip: false }}
+			{@attach fromAction(autoResize, () => ({ maxHeight: 140, value: quickText, grip: false }))}
 			onkeydown={handleQuickKeydown}
 			placeholder="Rides the next request, then it's gone…"
 		></textarea>
@@ -167,7 +168,7 @@
 		{#if scoped.length}
 			<div class="stack">
 				{#each scoped as note (note.id)}
-					<div class="row" class:row--off={!note.enabled} use:toggleRow>
+					<div class={['row', { 'row--off': !note.enabled }]} {@attach fromAction(toggleRow)}>
 						<Toggle
 							checked={note.enabled}
 							size="sm"

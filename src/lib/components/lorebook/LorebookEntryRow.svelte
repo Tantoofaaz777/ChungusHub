@@ -348,7 +348,7 @@
 </script>
 
 {#if entry}
-	<div class="lbr" class:is-open={expanded} class:is-off={entry.disable} id="lb-row-{entry.id}">
+	<div class={['lbr', { 'is-open': expanded, 'is-off': entry.disable }]} id="lb-row-{entry.id}">
 		<!-- Compact head: always visible, collapses/expands the editor beneath it -->
 		<div class="lbr-head">
 			{#if selectMode}
@@ -359,7 +359,7 @@
 					aria-pressed={selected}
 					aria-label={selected ? 'Deselect entry' : 'Select entry'}
 				>
-					<span class="lbr-check" class:is-checked={selected}>
+					<span class={['lbr-check', { 'is-checked': selected }]}>
 						{#if selected}
 							<Icon name="check" class="w-3 h-3" strokeWidth={3} />
 						{/if}
@@ -389,7 +389,7 @@
 				onclick={() => (selectMode ? onSelectToggle() : onToggle())}
 				aria-expanded={expanded}
 			>
-				<span class="lbr-title" class:is-untitled={!entry.comment}>
+				<span class={['lbr-title', { 'is-untitled': !entry.comment }]}>
 					{entry.comment || 'Untitled entry'}
 				</span>
 				{#if entry.constant}
@@ -438,8 +438,7 @@
 			{#if !selectMode}
 				<button
 					type="button"
-					class="lbr-chev"
-					class:is-open={expanded}
+					class={['lbr-chev', { 'is-open': expanded }]}
 					onclick={onToggle}
 					aria-label={expanded ? 'Collapse entry' : 'Expand entry'}
 				>
@@ -466,8 +465,7 @@
 						<div class="ed-seg" role="radiogroup" aria-label="Entry behavior">
 							<button
 								type="button"
-								class="ed-seg-btn"
-								class:is-active={nature === 'always'}
+								class={['ed-seg-btn', { 'is-active': nature === 'always' }]}
 								role="radio"
 								aria-checked={nature === 'always'}
 								onclick={() => setNature('always')}
@@ -476,8 +474,7 @@
 							</button>
 							<button
 								type="button"
-								class="ed-seg-btn"
-								class:is-active={nature === 'keyword'}
+								class={['ed-seg-btn', { 'is-active': nature === 'keyword' }]}
 								role="radio"
 								aria-checked={nature === 'keyword'}
 								onclick={() => setNature('keyword')}
@@ -486,8 +483,7 @@
 							</button>
 							<button
 								type="button"
-								class="ed-seg-btn"
-								class:is-active={nature === 'off'}
+								class={['ed-seg-btn', { 'is-active': nature === 'off' }]}
 								role="radio"
 								aria-checked={nature === 'off'}
 								onclick={() => setNature('off')}
@@ -703,8 +699,7 @@
 									{#each LOREBOOK_SCAN_FIELDS as field (field.id)}
 										<button
 											type="button"
-											class="ed-pill"
-											class:is-on={entry.scanFields?.includes(field.id)}
+											class={['ed-pill', { 'is-on': entry.scanFields?.includes(field.id) }]}
 											aria-pressed={entry.scanFields?.includes(field.id) ?? false}
 											onclick={() => toggleScanField(field.id)}
 										>
@@ -786,8 +781,7 @@
 									{#each LOREBOOK_TRIGGERS as t (t.id)}
 										<button
 											type="button"
-											class="ed-pill"
-											class:is-on={triggerOn(t.id)}
+											class={['ed-pill', { 'is-on': triggerOn(t.id) }]}
 											aria-pressed={triggerOn(t.id)}
 											onclick={() => toggleTrigger(t.id)}
 										>

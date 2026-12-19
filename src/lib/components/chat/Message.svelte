@@ -54,6 +54,7 @@
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import LorebookTraceList from '#lib/components/lorebook/LorebookTraceList.svelte';
 	import { storyRoleName } from '#lib/types/library.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	/** Position in `imageAttachments` open in the full-size viewer; null = closed. */
 	let viewerIndex = $state<number | null>(null);
@@ -490,12 +491,13 @@
      tab order (tabindex -1) because Tab through a long transcript is not navigation. -->
 <article
 	id="msg-{message.id}"
-	class="message-row group fade-in"
-	class:message-archived={!streamReplacement && (archived || message.excludedFromPrompt)}
-	class:message-memory-selected={memorySelected}
-	class:message-excluded={!streamReplacement && message.excludedFromPrompt}
-	class:message-editing={isEditing}
-	class:message-row-cursor={cursored}
+	class={['message-row group fade-in', {
+		'message-archived': !streamReplacement && (archived || message.excludedFromPrompt),
+		'message-memory-selected': memorySelected,
+		'message-excluded': !streamReplacement && message.excludedFromPrompt,
+		'message-editing': isEditing,
+		'message-row-cursor': cursored
+	}]}
 	tabindex="-1"
 	aria-busy={streamReplacement}
 	data-stream-replacement={streamReplacement || undefined}
@@ -569,7 +571,7 @@
 							{/if}
 
 							{#if editorDraft}
-								{@const draft = editorDraft}
+								{const draft = $derived(editorDraft)}
 								<div class="message-content message-content-editing">
 									<MessageEditor
 										initialContent={draft.original}
@@ -602,16 +604,16 @@
 									<!-- data-search-text is the find-in-chat scope hook (ChatSearchBar):
 									     the story text and nothing else, so the meta row, toolbar and
 									     token readouts can never produce a phantom hit.
-									     use:renderedHtml rather than {@html}: it patches this subtree
+									     The renderedHtml attachment rather than {@html}: it patches this subtree
 									     instead of rebuilding it, which is what lets a folding panel
 									     take a click while the reply is still arriving. -->
-									<div class="prose message-prose" data-search-text use:editOnDoublePress={{
+									<div class="prose message-prose" data-search-text {@attach fromAction(editOnDoublePress, () => ({
 										enabled: generalSettingsStore.doubleClickToEdit && !messageStore.busy,
 										onEdit: handleEditClick
-									}} use:renderedHtml={bodyHtml} use:readAloudHighlight={{
+									}))} {@attach fromAction(renderedHtml, () => bodyHtml)} {@attach fromAction(readAloudHighlight, () => ({
 										key: `message:${message.chatId}:${message.id}`, version: bodyHtml,
 										text: () => streamReplacement || streamTail != null ? '' : speechText
-									}}></div>
+									}))}></div>
 								</div>
 							{/if}
 							</div>
@@ -663,9 +665,9 @@
 </article>
 
 {#if deleteDialogMounted}
-	{@const action = confirmingLater ? 'with_descendants' : 'this_only'}
-	{@const holdMs = holdMsForBlast(confirmVersions)}
-	{@const canConfirm = confirmingLater || canDeleteThis}
+	{const action = $derived(confirmingLater ? 'with_descendants' : 'this_only')}
+	{const holdMs = $derived(holdMsForBlast(confirmVersions))}
+	{const canConfirm = $derived(confirmingLater || canDeleteThis)}
 	<Dialog open={deleteDialogOpen} onClose={cancelDelete} onClosed={handleDeleteDialogClosed} title={deleteTitle} size="sm" placement="center" bare>
 		<div class="delete-dialog-body panel-scroll" bind:this={deleteDialogBody}>
 			{#if !canConfirm}

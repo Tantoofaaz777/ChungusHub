@@ -35,12 +35,11 @@
 </script>
 
 <nav class="nav-bar" aria-label="Main">
-	<span class="nav-bar-indicator" class:is-hidden={activeIndex < 0} style:--i={Math.max(activeIndex, 0)} aria-hidden="true"></span>
+	<span class={['nav-bar-indicator', { 'is-hidden': activeIndex < 0 }]} style:--i={Math.max(activeIndex, 0)} aria-hidden="true"></span>
 	{#each items as item (item.label)}
 		<button
 			type="button"
-			class="nav-bar-btn"
-			class:is-active={item.active}
+			class={['nav-bar-btn', { 'is-active': item.active }]}
 			aria-current={item.active ? 'page' : undefined}
 			onclick={item.act}
 		>

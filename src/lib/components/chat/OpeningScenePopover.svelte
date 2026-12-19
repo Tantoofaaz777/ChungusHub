@@ -15,6 +15,7 @@
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import { autoResize } from '#lib/actions/autoResize.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		open: boolean;
@@ -49,7 +50,7 @@
 			class="opening-box"
 			rows="3"
 			bind:value={direction}
-			use:autoResize={{ maxHeight: 220, value: direction, grip: false }}
+			{@attach fromAction(autoResize, () => ({ maxHeight: 220, value: direction, grip: false }))}
 			onkeydown={handleKeydown}
 			aria-label="Direction for the opening scene"
 			placeholder="Direction for the scene…"

@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	/** The shape a portrait usually is, held for the frame before the file reports its own. */
 	const FALLBACK_ASPECT = 3 / 4;
@@ -43,16 +44,17 @@
 	}
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} />
 
 {#if url}
 	<!-- The bay passes events through its empty margin; only the portrait is clickable.
 	     On a phone there is no margin beside the chat to hold it, so it takes the middle of
 	     the screen over a dim backdrop, and a tap on the backdrop puts it away. -->
 	<div
-		class="portrait-bay"
-		class:from-left={desktopLayoutStore.side === 'right'}
-		class:is-centered={!viewport.desktopLayout}
+		class={['portrait-bay', {
+			'from-left': desktopLayoutStore.side === 'right',
+			'is-centered': !viewport.desktopLayout
+		}]}
 	>
 		{#if !viewport.desktopLayout}
 			<button
@@ -65,7 +67,7 @@
 		{/if}
 		<!-- Non-modal floating card: focus lands on the close button when it opens (and is
 		     given back on close), but Tab is NOT trapped, so the chat behind stays usable. -->
-		<div class="portrait-viewer surface-float fade-in" use:focusTrap={{ trap: false }}>
+		<div class="portrait-viewer surface-float fade-in" {@attach fromAction(focusTrap, () => ({ trap: false }))}>
 			<button
 				type="button"
 				class="portrait-close"

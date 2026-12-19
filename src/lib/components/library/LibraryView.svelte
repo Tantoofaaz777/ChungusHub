@@ -77,8 +77,7 @@
 					type="button"
 					role="tab"
 					aria-selected={tab === item.id}
-					class="library-tab-btn"
-					class:is-active-tint={tab === item.id}
+					class={['library-tab-btn', { 'is-active-tint': tab === item.id }]}
 					onclick={() => uiStore.setLibraryTab(item.id, flush)}
 				>
 					<Icon name={item.icon} class="w-4 h-4" strokeWidth={2} />

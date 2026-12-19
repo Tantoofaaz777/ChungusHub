@@ -96,7 +96,7 @@
 </script>
 
 {#if hasContent}
-<div class="message-meta {isUser ? 'message-meta-user' : ''}" class:message-meta-stacked={stacked}>
+<div class={['message-meta', isUser ? 'message-meta-user' : '', { 'message-meta-stacked': stacked }]}>
 	{#if appearance.showSpeakerName}
 		<span class="message-role {isUser ? 'message-role-user' : ''}">{name}</span>
 	{/if}

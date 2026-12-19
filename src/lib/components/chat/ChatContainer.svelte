@@ -180,8 +180,8 @@
 			<ChatHeader />
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
-		<div class="chat-content" class:is-opening={opening} inert={opening} onwheel={handleMarginWheel}>
-			<div class="chat-center-shell" class:floating-composer={floatingComposer} style:--composer-room={floatingComposer ? `${inputPaneHeight}px` : null}>
+		<div class={['chat-content', { 'is-opening': opening }]} inert={opening} onwheel={handleMarginWheel}>
+			<div class={['chat-center-shell', { 'floating-composer': floatingComposer }]} style:--composer-room={floatingComposer ? `${inputPaneHeight}px` : null}>
 				<div class="chat-message-pane">
 					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} />
 				</div>

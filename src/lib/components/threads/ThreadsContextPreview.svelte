@@ -62,7 +62,7 @@
 	<span class="context-label">Recent context</span>
 	<span class="selection-tokens">
 		<span>{count} {count === 1 ? 'msg' : 'msgs'} •</span>
-		<button type="button" class="token-count" class:has-count={hasCount} onclick={measure}
+		<button type="button" class={['token-count', { 'has-count': hasCount }]} onclick={measure}
 			disabled={calculating || !input || !model}
 			aria-label={hasCount ? `Selected messages: ${format(recentTokens!)} tokens. ${summariesPending ? 'Estimate before new summaries' : 'Estimated full prompt'}: ${format(fullTokens!)} tokens. Count again` : 'Count tokens in Threads context'}
 			title={summariesPending ? 'Selected message tokens • Estimated prompt before generating pending summaries.' : 'Selected message tokens • Estimated full prompt, including instructions, continuity, notes, AO3 metadata and the output format.'}

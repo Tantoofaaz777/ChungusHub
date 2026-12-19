@@ -2,7 +2,7 @@
  * Svelte action: mount rendered HTML into an element and keep every node that did not
  * change.
  *
- * Usage: <div class="prose" use:renderedHtml={html}></div>
+ * Usage: <div class="prose" {@attach fromAction(renderedHtml, () => html)}></div>
  *
  * The transcript paints model output as a string of HTML, and `{@html}` applies one by
  * throwing the whole subtree away and building a fresh one. That is invisible for a settled

@@ -13,6 +13,7 @@
 	import Icon from './Icon.svelte';
 	import { focusTrap } from '#lib/actions/focusTrap.ts';
 	import { fileUrl } from '#lib/services/transport.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** Server-relative image paths (images/<category>/<file>), in the order the surface
@@ -123,7 +124,7 @@
 		aria-modal="true"
 		aria-label={alt}
 		tabindex="-1"
-		use:focusTrap
+		{@attach fromAction(focusTrap)}
 		onclick={handleBackdropClick}
 		onkeydown={handleBackdropKeydown}
 		transition:fade={{ duration: 160 }}

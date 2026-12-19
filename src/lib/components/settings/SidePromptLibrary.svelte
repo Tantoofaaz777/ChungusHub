@@ -7,7 +7,7 @@
 	 * reason, and the stored one stands.
 	 */
 	import { onDestroy, untrack } from 'svelte';
-	import { dragHandleZone, dragHandle, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -16,6 +16,8 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { copyText } from '#lib/utils/clipboard.ts';
 	import { sidePromptKey, sidePromptNameError, type SidePrompt } from '#shared/side-prompts.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	const panelActive = panelActivity();
 
@@ -115,15 +117,15 @@
 			<p class="note">No side prompts yet.</p>
 		{/if}
 		{#if list.length}
-			<div class="list" use:dragHandleZone={{ items: list, type: 'side-prompts', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }}
+			<div class="list" {@attach dragZone(() => ({ items: list, type: 'side-prompts', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }))}
 				onconsider={consider} onfinalize={finalize}>
 				{#each list as entry (entry.id)}
-					{@const open = isOpen(entry.id)}
-					{@const problem = nameError(entry)}
-					<div class="row" class:is-open={open}>
+					{const open = $derived(isOpen(entry.id))}
+					{const problem = $derived(nameError(entry))}
+					<div class={['row', { 'is-open': open }]}>
 						<div class="head">
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-							<span class="lead" use:dragHandle aria-label="Drag to reorder {entry.name}" title="Drag to reorder" onclick={() => toggle(entry.id)}>
+							<span class="lead" {@attach fromAction(dragHandle)} aria-label="Drag to reorder {entry.name}" title="Drag to reorder" onclick={() => toggle(entry.id)}>
 								<span class="lead-chevron"><Icon name="chevronRight" class="w-4 h-4" /></span>
 								<span class="lead-grip"><Icon name="menu" class="w-4 h-4" strokeWidth={1.5} /></span>
 							</span>

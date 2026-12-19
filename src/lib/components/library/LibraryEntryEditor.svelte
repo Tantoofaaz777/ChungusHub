@@ -271,10 +271,10 @@
 				</button>
 
 				{#if defaultsOpen}
-					{@const connectionId = entry.defaultConnectionId ?? null}
-					{@const connectionLost = !!connectionId && !connectionOptions.some((option) => option.id === connectionId)}
-					{@const presetId = entry.defaultPresetId ?? null}
-					{@const presetLost = !!presetId && !presetOptions.some((option) => option.id === presetId)}
+					{const connectionId = $derived(entry.defaultConnectionId ?? null)}
+					{const connectionLost = $derived(!!connectionId && !connectionOptions.some((option) => option.id === connectionId))}
+					{const presetId = $derived(entry.defaultPresetId ?? null)}
+					{const presetLost = $derived(!!presetId && !presetOptions.some((option) => option.id === presetId))}
 					<div class="mt-2 space-y-3">
 						<div>
 							<span id="defaultConnectionId-{entryId}-label" class="slider-label block mb-1">Connection</span>
@@ -317,13 +317,13 @@
 									<p class="text-xs text-warning">{speech.error}</p>
 									<button type="button" class="text-xs underline" onclick={() => void speech.load(true)}>Retry</button>
 								{:else if speech.data}
-									{@const catalog = speech.data}
-									{@const stored = entry.defaultAndroidVoice}
-									{@const options = catalog.voices.filter((voice) => isOfferedLanguage(voice.language) || voice.id === stored?.voice).map((voice) => ({
+									{const catalog = $derived(speech.data)}
+									{const stored = $derived(entry.defaultAndroidVoice)}
+									{const options = $derived(catalog.voices.filter((voice) => isOfferedLanguage(voice.language) || voice.id === stored?.voice).map((voice) => ({
 										id: voice.id,
 										name: `${voice.languageLabel} · ${voice.id}`
-									}))}
-									{@const lost = !!stored && (stored.engine !== catalog.engine || !options.some((option) => option.id === stored.voice))}
+									})))}
+									{const lost = $derived(!!stored && (stored.engine !== catalog.engine || !options.some((option) => option.id === stored.voice)))}
 									{#if lost}
 										<p class="mb-1 text-xs text-warning">That voice is unavailable on this device. Playback uses the device's Android voice here.</p>
 									{/if}

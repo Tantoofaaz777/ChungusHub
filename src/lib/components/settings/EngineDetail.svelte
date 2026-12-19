@@ -40,6 +40,7 @@
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 
 	import { copyText } from '#lib/utils/clipboard.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	/** The host list keys this component on the id, so it remounts per engine. */
 	let { id }: { id: string } = $props();
@@ -142,7 +143,7 @@
 
 <div class="detail">
 	<section class="card">
-		<div class="identity" use:toggleRow>
+		<div class="identity" {@attach fromAction(toggleRow)}>
 			<span class="orb">
 				<Icon name={engine.icon} class="w-5 h-5" strokeWidth={1.75} />
 			</span>
@@ -186,7 +187,7 @@
 			<div class="card-body">
 				<div class="threads-context">
 					<h3>Previous story context</h3>
-					<div class="threads-summary-toggle" use:toggleRow>
+					<div class="threads-summary-toggle" {@attach fromAction(toggleRow)}>
 						<span>Summarize older story rounds</span>
 						<Toggle checked={threadsConfigStore.value.summarizeOlderRounds}
 							onchange={(value) => threadsConfigStore.set('summarizeOlderRounds', value)} label="Summarize older story rounds" />
@@ -235,7 +236,7 @@
 			</div>
 		</section>
 		<section class="card">
-			<div class="card-head" use:toggleRow>
+			<div class="card-head" {@attach fromAction(toggleRow)}>
 				<span class="card-title">Memory reminders</span>
 				<Toggle checked={featurePromptsStore.memoryReminderEnabled}
 					onchange={(value) => featurePromptsStore.setMemoryReminderEnabled(value)} label="Enable memory reminders" />
@@ -313,8 +314,8 @@
 		</div>
 		<div class="prompt-fields">
 			{#each engine.prompts as field (field.key)}
-				{@const keys = flowKeys(field.key)}
-				{@const missing = (field.requires ?? []).filter((m) => !(drafts[field.key] ?? '').includes(m))}
+				{const keys = $derived(flowKeys(field.key))}
+				{const missing = $derived((field.requires ?? []).filter((m) => !(drafts[field.key] ?? '').includes(m)))}
 				<div class="prompt-field">
 					{#if field.key === 'threads' || field.key === 'threadsSummary'}
 						<ThreadsPromptEditor {field} promptKey={field.key} />
@@ -353,8 +354,7 @@
 					{:else}
 						<textarea
 							id={`engine-prompt-${field.key}`}
-							class="input-base prompt-input"
-							class:is-broken={missing.length > 0}
+							class={['input-base prompt-input', { 'is-broken': missing.length > 0 }]}
 							spellcheck="false"
 							rows={promptRows(drafts[field.key] ?? '')}
 							bind:value={drafts[field.key]}

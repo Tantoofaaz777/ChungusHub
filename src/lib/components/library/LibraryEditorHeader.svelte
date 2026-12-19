@@ -126,9 +126,7 @@
 	<!-- Lorebooks: link standalone world-info books to this entry, right from the bar. -->
 	<button
 		type="button"
-		class="edh-chip"
-		class:is-open={lorebookOpen}
-		class:has-links={lorebookCount > 0}
+		class={['edh-chip', { 'is-open': lorebookOpen, 'has-links': lorebookCount > 0 }]}
 		onclick={() => (lorebookOpen = !lorebookOpen)}
 		aria-haspopup="dialog"
 		aria-expanded={lorebookOpen}
@@ -188,8 +186,7 @@
 		{:else}
 			<button
 				type="button"
-				class="editor-header-btn"
-				class:is-favorite={isFavorite}
+				class={['editor-header-btn', { 'is-favorite': isFavorite }]}
 				onclick={onToggleFavorite}
 				aria-label={isFavorite ? 'Unfavorite' : 'Favorite'}
 				aria-pressed={isFavorite}
@@ -201,8 +198,7 @@
 			<div class="edh-anchor" bind:this={menuRef}>
 				<button
 					type="button"
-					class="editor-header-btn"
-					class:is-open={menuOpen}
+					class={['editor-header-btn', { 'is-open': menuOpen }]}
 					onclick={() => (menuOpen = !menuOpen)}
 					aria-haspopup="menu"
 					aria-expanded={menuOpen}
@@ -233,9 +229,7 @@
 						<button
 							type="button"
 							role="menuitem"
-							class="edh-menu-item"
-							class:is-danger={!deleteBlockedReason}
-							class:is-blocked={!!deleteBlockedReason}
+							class={['edh-menu-item', { 'is-danger': !deleteBlockedReason, 'is-blocked': !!deleteBlockedReason }]}
 							aria-disabled={deleteBlockedReason ? true : undefined}
 							title={deleteBlockedReason}
 							onclick={deleteBlockedReason ? refuseDelete : menuItem(onDelete)}

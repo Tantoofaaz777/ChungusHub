@@ -34,6 +34,7 @@
 	import { matchShortcut } from '#lib/commands/shortcuts.svelte.ts';
 	import { chatCursor } from '#lib/stores/chatCursor.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	let activeOverlay = $derived(uiStore.activeOverlay);
 	let welcomeOpen = $derived(uiStore.welcomeOpen);
@@ -324,12 +325,13 @@
 
 <div class="workspace-shell">
 	<main
-		class="workspace-main"
-		class:desktop-workspace={desktop}
-		class:desktop-panel-open={desktopPanelOpen}
-		class:workspace-resizing={resizing}
-		class:dock-left-open={desktop ? desktopPanelOpen && desktopLayoutStore.side === 'left' : settingsDocked}
-		class:dock-right-open={desktop ? desktopPanelOpen && desktopLayoutStore.side === 'right' : libraryDocked}
+		class={['workspace-main', {
+			'desktop-workspace': desktop,
+			'desktop-panel-open': desktopPanelOpen,
+			'workspace-resizing': resizing,
+			'dock-left-open': desktop ? desktopPanelOpen && desktopLayoutStore.side === 'left' : settingsDocked,
+			'dock-right-open': desktop ? desktopPanelOpen && desktopLayoutStore.side === 'right' : libraryDocked
+		}]}
 		style:--desktop-panel-width="{panelWidth}px"
 		bind:clientWidth={workspaceWidth}
 		bind:this={workspaceEl}
@@ -341,17 +343,19 @@
 			<div class="background-layer" aria-hidden="true">
 				{#if shownUrl}
 					<div
-						class="background-image"
-						class:background-fading={incomingUrl !== null}
-						class:background-blurred={backgroundBlur > 0}
+						class={['background-image', {
+							'background-fading': incomingUrl !== null,
+							'background-blurred': backgroundBlur > 0
+						}]}
 						style="background-image: url('{shownUrl}'); {backgroundBlur > 0 ? `filter: blur(${backgroundBlur}px);` : ''}"
 					></div>
 				{/if}
 				{#if incomingUrl}
 					<div
-						class="background-image background-incoming"
-						class:background-lit={incomingLit}
-						class:background-blurred={backgroundBlur > 0}
+						class={['background-image background-incoming', {
+							'background-lit': incomingLit,
+							'background-blurred': backgroundBlur > 0
+						}]}
 						style="background-image: url('{incomingUrl}'); {backgroundBlur > 0 ? `filter: blur(${backgroundBlur}px);` : ''}"
 					></div>
 				{/if}
@@ -359,7 +363,7 @@
 			</div>
 		{/if}
 
-		<div class="chat-host" class:chat-host-hidden={chatCovered}>
+		<div class={['chat-host', { 'chat-host-hidden': chatCovered }]}>
 			<ChatContainer />
 		</div>
 
@@ -367,14 +371,14 @@
 		     It stays mounted while panels stack on top (hidden so it doesn't bleed
 		     through translucent overlays) and is dismissed only when a chat opens. -->
 		{#if welcomeOpen}
-			<div class="chat-overlay welcome-layer" class:welcome-hidden={coveringOverlay}>
+			<div class={['chat-overlay welcome-layer', { 'welcome-hidden': coveringOverlay }]}>
 				<div class="chat-overlay-panel" data-panel data-welcome>
 					<WelcomeView />
 				</div>
 			</div>
 		{/if}
 
-		<div id="workspace-panels" class:desktop-panel-host={desktop}>
+		<div id="workspace-panels" class={{ 'desktop-panel-host': desktop }}>
 		<!-- Chat-area overlay (Library / Lorebook / etc). Covers the chat column at its
 		     exact size, no backdrop: the side margins (and the docked side panels)
 		     stay untouched. -->
@@ -402,14 +406,14 @@
 
 		<!-- Retain the current chat's tools across closes, but release their view state
 		     when the chat changes. Stores still own generation and live data. -->
-		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={{ active: activeOverlay === 'memory', slide: memorySlide }} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'memory', slide: memorySlide }))} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'memory'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.memory} label="memory" />{/key}
 				</RetainedView>
 			</div>
 		</div>
-		<div class="chat-overlay" hidden data-retained-panel use:retainedPanel={{ active: activeOverlay === 'threads', slide: threadsSlide }} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'threads', slide: threadsSlide }))} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'threads'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.threads} label="threads" />{/key}
@@ -419,20 +423,20 @@
 
 		<!-- One retained instance per panel; layout changes geometry rather than ownership.
 		     Activity and interaction stop immediately; the painted shells finish their outro. -->
-		<aside class:settings-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={{ active: settingsOpen, slide }} inert={!settingsOpen} aria-hidden={!settingsOpen}>
-			<div class:chat-overlay-panel={!canDock} class:dock-body={canDock} data-panel>
+		<aside class={{ 'settings-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: settingsOpen, slide }))} inert={!settingsOpen} aria-hidden={!settingsOpen}>
+			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<RetainedView present active={settingsOpen}><LazyPanel load={panels.settings} componentProps={{ split: settingsSplit }} label="settings" /></RetainedView>
 			</div>
 		</aside>
 
-		<div class="chat-overlay chat-overlay-front" hidden data-retained-panel use:retainedPanel={settingsContentOpen} inert={!settingsContentOpen} aria-hidden={!settingsContentOpen}>
+		<div class="chat-overlay chat-overlay-front" hidden data-retained-panel {@attach fromAction(retainedPanel, () => settingsContentOpen)} inert={!settingsContentOpen} aria-hidden={!settingsContentOpen}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={settingsContentOpen}><LazyPanel load={panels.settingsContent} label="settings" /></RetainedView>
 			</div>
 		</div>
 
-		<aside class:library-dock={canDock} class:chat-overlay={!canDock} class:chat-overlay-front={!canDock} hidden data-retained-panel use:retainedPanel={{ active: libraryBrowseOpen, slide }} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
-			<div class:chat-overlay-panel={!canDock} class:dock-body={canDock} data-panel>
+		<aside class={{ 'library-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: libraryBrowseOpen, slide }))} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
+			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<!-- The shelf still owns the unsaved-entry navigation guard while its editor replaces it. -->
 				<RetainedView present active={libraryOpen}><LazyPanel load={panels.library} label="library" /></RetainedView>
 			</div>

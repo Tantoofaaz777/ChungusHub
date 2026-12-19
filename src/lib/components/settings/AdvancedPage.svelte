@@ -11,6 +11,7 @@
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 
 	const RUNGS = [
@@ -134,7 +135,7 @@
 		</div>
 		<div class="card-body">
 			{#each HOLD_GATES as gate (gate.id)}
-				<div class="toggle-row" use:toggleRow>
+				<div class="toggle-row" {@attach fromAction(toggleRow)}>
 					<span class="gate-label">
 						<Icon name={gate.icon} class="w-3.5 h-3.5 shrink-0 text-text-muted" strokeWidth={1.75} />
 						{gate.name}

@@ -4,7 +4,7 @@
  * action covers the bespoke range inputs scattered around the app (grid columns,
  * sampling knobs, …).
  *
- * Usage: <input type="range" use:rangeReset={{ defaultValue: 1, apply: (v) => ... }} />
+ * Usage: <input type="range" {@attach fromAction(rangeReset, () => ({ defaultValue: 1, apply: (v) => ... }))} />
  * `apply` must route through the same state setter the input's own handler uses,
  * so the reset behaves exactly like the user dragging back to the default.
  */

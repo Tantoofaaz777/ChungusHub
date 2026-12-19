@@ -20,6 +20,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import { reducedMotion } from '#lib/components/ui/surface-motion.ts';
 	import { transcriptChange } from '#lib/utils/response-versions.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		messages: Message[];
@@ -445,9 +446,9 @@
 
 {#snippet windowEdge(count: number, direction: -1 | 1)}
 	{#if count > 0}
-		{@const side = direction < 0 ? 'earlier' : 'later'}
-		{@const label = `${count} ${side} ${count === 1 ? 'turn' : 'turns'}`}
-		{@const icon = direction < 0 ? 'chevronUp' : 'chevronDown'}
+		{const side = $derived(direction < 0 ? 'earlier' : 'later')}
+		{const label = $derived(`${count} ${side} ${count === 1 ? 'turn' : 'turns'}`)}
+		{const icon = $derived(direction < 0 ? 'chevronUp' : 'chevronDown')}
 		<div class="window-edge">
 			<span class="window-edge-line"></span>
 			{#if manualLoad}
@@ -470,7 +471,7 @@
 <SceneSelectionBar />
 <div
 	bind:this={listElement}
-	use:observeScrollBounds
+	{@attach fromAction(observeScrollBounds)}
 	class="message-list panel-scroll"
 	role="log"
 	aria-label="Chat messages"
@@ -481,11 +482,11 @@
 		<!-- The scene arriving is a new beginning, so it is the only thing on screen while it
 		     writes: leaving the path up would read as a reply to the turns above it. This is
 		     also what gives an opening a visible stream and a reachable Stop at last. -->
-		<div class="message-list-content" use:observeScrollBounds>
+		<div class="message-list-content" {@attach fromAction(observeScrollBounds)}>
 			<StreamingIndicator content={streamingContent} thinking={streamingThinking} />
 		</div>
 	{:else if messages.length === 0}
-		<div class="message-empty-wrap" use:observeScrollBounds>
+		<div class="message-empty-wrap" {@attach fromAction(observeScrollBounds)}>
 			<div class="message-empty-card card-elevated">
 				<div class="message-empty-icon">
 					<Icon name="bookOpen" class="w-8 h-8 text-accent" strokeWidth={1.5} />
@@ -522,12 +523,12 @@
 			</div>
 		</div>
 	{:else}
-		<div class="message-list-content" use:observeScrollBounds>
+		<div class="message-list-content" {@attach fromAction(observeScrollBounds)}>
 			{@render windowEdge(windowStart, -1)}
 			{#each shown as message, offset (message.id)}
-				{@const index = windowStart + offset}
-				{@const versions = message.variants ?? [message]}
-				{@const versionIndex = versions.findIndex(m => m.id === (message.selectedVariantId ?? message.id))}
+				{const index = $derived(windowStart + offset)}
+				{const versions = $derived(message.variants ?? [message])}
+				{const versionIndex = $derived(versions.findIndex(m => m.id === (message.selectedVariantId ?? message.id)))}
 					<MessageComponent
 						{message}
 						ordinal={index + 1}
@@ -563,13 +564,17 @@
 {/if}
 
 {#if showJumpToFirst}
-	<button type="button" class="scroll-jump scroll-jump-first surface-float shadow-md" class:scroll-jump--glass={!viewport.desktopLayout} onclick={jumpToFirst}
+	<button type="button" class={['scroll-jump scroll-jump-first surface-float shadow-md', {
+		'scroll-jump--glass': !viewport.desktopLayout
+	}]} onclick={jumpToFirst}
 		aria-label="Jump to first message" title="Jump to first message">
 		<Icon name="chevronUp" class="w-3.5 h-3.5" />
 	</button>
 {/if}
 {#if showJumpToLatest}
-	<button type="button" class="scroll-jump scroll-jump-latest surface-float shadow-md" class:scroll-jump--glass={!viewport.desktopLayout} onclick={jumpToLatest}
+	<button type="button" class={['scroll-jump scroll-jump-latest surface-float shadow-md', {
+		'scroll-jump--glass': !viewport.desktopLayout
+	}]} onclick={jumpToLatest}
 		aria-label="Jump to latest message" title="Jump to latest message">
 		<Icon name="chevronDown" class="w-3.5 h-3.5" />
 		{#if hasUnseen}<span>New</span>{/if}

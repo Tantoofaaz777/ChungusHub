@@ -36,6 +36,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	let books = $derived(lorebookStore.books);
 
@@ -354,8 +355,7 @@
 				{#snippet trigger({ toggle, open: isOpen })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={isOpen || hidden.length > 0}
+						class={['brw-btn', { 'is-active': isOpen || hidden.length > 0 }]}
 						onclick={toggle}
 						aria-haspopup="true"
 						aria-expanded={isOpen}
@@ -377,8 +377,7 @@
 								type="button"
 								role="radio"
 								aria-checked={lorebookViewPrefs.order === option.id}
-								class="brw-opt"
-								class:is-active={lorebookViewPrefs.order === option.id}
+								class={['brw-opt', { 'is-active': lorebookViewPrefs.order === option.id }]}
 								onclick={() => {
 									lorebookViewPrefs.setOrder(option.id);
 									resetPage();
@@ -402,8 +401,7 @@
 						{#each LINK_STATES as state (state.id)}
 							<button
 								type="button"
-								class="brw-opt"
-								class:is-active={!hidden.includes(state.id)}
+								class={['brw-opt', { 'is-active': !hidden.includes(state.id) }]}
 								aria-pressed={!hidden.includes(state.id)}
 								onclick={() => toggleLinkState(state.id)}
 							>
@@ -420,8 +418,7 @@
 				{#snippet trigger({ toggle, open: isOpen })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={isOpen}
+						class={['brw-btn', { 'is-active': isOpen }]}
 						onclick={toggle}
 						aria-haspopup="true"
 						aria-expanded={isOpen}
@@ -437,8 +434,7 @@
 					<div class="brw-opts" role="group" aria-label="View mode">
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={lorebookViewPrefs.viewMode === 'grid'}
+							class={['brw-opt', { 'is-active': lorebookViewPrefs.viewMode === 'grid' }]}
 							onclick={() => lorebookViewPrefs.setViewMode('grid')}
 							aria-pressed={lorebookViewPrefs.viewMode === 'grid'}
 						>
@@ -447,8 +443,7 @@
 						</button>
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={lorebookViewPrefs.viewMode === 'list'}
+							class={['brw-opt', { 'is-active': lorebookViewPrefs.viewMode === 'list' }]}
 							onclick={() => lorebookViewPrefs.setViewMode('list')}
 							aria-pressed={lorebookViewPrefs.viewMode === 'list'}
 						>
@@ -487,10 +482,10 @@
 									lorebookViewPrefs.setGridColumns(
 										parseInt((e.target as HTMLInputElement).value, 10)
 									)}
-								use:rangeReset={{
+								{@attach fromAction(rangeReset, () => ({
 									defaultValue: LOREBOOK_VIEW_DEFAULTS.gridColumns,
 									apply: (v) => lorebookViewPrefs.setGridColumns(v)
-								}}
+								}))}
 								class="brw-range"
 								aria-label="Grid columns"
 								aria-valuetext={`${lorebookViewPrefs.gridColumns} ${lorebookViewPrefs.gridColumns === 1 ? 'column' : 'columns'}`}
@@ -506,8 +501,7 @@
 						{#each PER_PAGE_OPTIONS as count (count)}
 							<button
 								type="button"
-								class="brw-opt"
-								class:is-active={lorebookViewPrefs.perPage === count}
+								class={['brw-opt', { 'is-active': lorebookViewPrefs.perPage === count }]}
 								onclick={() => {
 									lorebookViewPrefs.setPerPage(count);
 									resetPage();
@@ -525,8 +519,7 @@
 				{#snippet trigger({ toggle, open: isOpen })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={isOpen}
+						class={['brw-btn', { 'is-active': isOpen }]}
 						onclick={toggle}
 						aria-haspopup="menu"
 						aria-expanded={isOpen}
@@ -684,8 +677,7 @@
 	<div
 		role="region"
 		aria-label={defaultsOpen ? 'Global lorebook settings' : 'Lorebooks'}
-		class="brw-content"
-		class:is-flush={defaultsOpen}
+		class={['brw-content', { 'is-flush': defaultsOpen }]}
 	>
 		{#if defaultsOpen}
 			<!-- No book, so the rows write to the layer every book falls back to. -->

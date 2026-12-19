@@ -31,6 +31,7 @@
 		type SteeringNote,
 		type SteeringScope
 	} from '#lib/types/steering.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		note: SteeringNote;
@@ -141,7 +142,7 @@
 		class="guidance"
 		{rows}
 		value={note.text}
-		use:autoResize={{ maxHeight, value: note.text, grip: false }}
+		{@attach fromAction(autoResize, () => ({ maxHeight, value: note.text, grip: false }))}
 		oninput={(e) => steeringStore.scheduleEdit(note.id, { text: e.currentTarget.value })}
 		placeholder="Guide the story: injected into the prompt, never shown in the chat…"
 	></textarea>
@@ -153,11 +154,11 @@
 		<span class="field-label font-ui">Applies to</span>
 		<div class="pills pills-wrap" role="radiogroup" aria-label="Scope">
 			{#each choices as choice (choice.scope)}
-				{@const disabled = !choice.available && note.scope !== choice.scope}
-				{@const hint = choice.available ? choice.hint : `${choice.hint} (nothing here to bind to)`}
+				{const disabled = $derived(!choice.available && note.scope !== choice.scope)}
+				{const hint = $derived(choice.available ? choice.hint : `${choice.hint} (nothing here to bind to)`)}
 				{#if choice.scope === 'version'}
 					<!-- Split pill: the face picks the rung, the chevron picks WHICH version. -->
-					<div class="pill pill--split" class:pill--active={note.scope === 'version'}>
+					<div class={['pill pill--split', { 'pill--active': note.scope === 'version' }]}>
 						<button
 							type="button"
 							role="radio"
@@ -187,8 +188,7 @@
 						type="button"
 						role="radio"
 						aria-checked={note.scope === choice.scope}
-						class="pill"
-						class:pill--active={note.scope === choice.scope}
+						class={['pill', { 'pill--active': note.scope === choice.scope }]}
 						{disabled}
 						title={hint}
 						onclick={() => pickScope(choice.scope)}
@@ -208,8 +208,7 @@
 						type="button"
 						role="option"
 						aria-selected={version.id === versionPick}
-						class="version-opt"
-						class:version-opt--on={version.id === versionPick}
+						class={['version-opt', { 'version-opt--on': version.id === versionPick }]}
 						onclick={() => chooseVersion(version.id)}
 					>
 						<span class="version-opt-name">{version.label}</span>
@@ -241,8 +240,7 @@
 				type="button"
 				role="radio"
 				aria-checked={note.mode === 'pinned'}
-				class="pill"
-				class:pill--active={note.mode === 'pinned'}
+				class={['pill', { 'pill--active': note.mode === 'pinned' }]}
 				title="Rides every reply until you switch it off"
 				onclick={() => steeringStore.update(note.id, { mode: 'pinned' })}
 			>
@@ -252,8 +250,7 @@
 				type="button"
 				role="radio"
 				aria-checked={note.mode === 'once'}
-				class="pill"
-				class:pill--active={note.mode === 'once'}
+				class={['pill', { 'pill--active': note.mode === 'once' }]}
 				title="Rides the next reply, then switches off"
 				onclick={() => steeringStore.update(note.id, { mode: 'once' })}
 			>
@@ -307,8 +304,7 @@
 							type="button"
 							role="radio"
 							aria-checked={placement.role === role}
-							class="pill"
-							class:pill--active={placement.role === role}
+							class={['pill', { 'pill--active': placement.role === role }]}
 							onclick={() => steeringStore.update(note.id, { role })}
 						>
 							{role}

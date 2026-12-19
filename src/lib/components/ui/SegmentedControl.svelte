@@ -12,7 +12,7 @@
 	let chosen = $derived(Math.max(options.findIndex((option) => option.value === current), 0));
 </script>
 
-<fieldset class="segments" class:compact aria-label={label} style:--n={options.length} style:--i={chosen}>
+<fieldset class={['segments', { 'compact': compact }]} aria-label={label} style:--n={options.length} style:--i={chosen}>
 	<span class="segments-indicator" aria-hidden="true"></span>
 	{#each options as option (option.value)}
 		<label>

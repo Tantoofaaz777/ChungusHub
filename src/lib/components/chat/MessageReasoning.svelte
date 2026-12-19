@@ -10,6 +10,7 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** The reply's reasoning text. Non-empty: the caller owns the emptiness check. */
@@ -66,7 +67,7 @@
 		<div class="reasoning-body">
 			<!-- Patched in place, like the story text: this block streams too, and
 			     reprinting it on every chunk drops whatever the reader was doing in it. -->
-			<div class="reasoning-content prose prose-sm text-text-secondary" use:renderedHtml={bodyHtml}></div>
+			<div class="reasoning-content prose prose-sm text-text-secondary" {@attach fromAction(renderedHtml, () => bodyHtml)}></div>
 		</div>
 	{/if}
 </div>

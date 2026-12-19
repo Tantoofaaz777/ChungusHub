@@ -16,7 +16,7 @@
 	let count = $derived(standing.kind === 'behind' && standing.outstanding > 1 ? standing.outstanding : 0);
 </script>
 
-<span class="mem-glyph" class:is-working={standing.kind === 'working'}>
+<span class={['mem-glyph', { 'is-working': standing.kind === 'working' }]}>
 	<Icon name={icon} class="w-3.5 h-3.5" />
 </span>
 
@@ -27,9 +27,9 @@
      as "look here, something is wrong" about the very work that is fixing it. -->
 <span class="mem-status" aria-hidden="true">
 	{#if count > 0}
-		<span class="mem-count" class:is-behind={standing.kind === 'behind'}>{count}</span>
+		<span class={['mem-count', { 'is-behind': standing.kind === 'behind' }]}>{count}</span>
 	{:else if standing.kind === 'behind' || standing.kind === 'error'}
-		<span class="mem-mark" class:is-error={standing.kind === 'error'}></span>
+		<span class={['mem-mark', { 'is-error': standing.kind === 'error' }]}></span>
 	{/if}
 </span>
 

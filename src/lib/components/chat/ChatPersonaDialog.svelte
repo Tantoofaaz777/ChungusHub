@@ -65,8 +65,7 @@
 			type="button"
 			role="radio"
 			aria-checked={currentPersonaId === null}
-			class="persona-row"
-			class:active={currentPersonaId === null}
+			class={['persona-row', { 'active': currentPersonaId === null }]}
 			disabled={saving}
 			onclick={() => pick(null)}
 		>
@@ -80,13 +79,12 @@
 		</button>
 
 		{#each personas as persona (persona.id)}
-			{@const thumb = imageService.thumbnailUrl(persona.identity.imageUrl)}
+			{const thumb = $derived(imageService.thumbnailUrl(persona.identity.imageUrl))}
 			<button
 				type="button"
 				role="radio"
 				aria-checked={currentPersonaId === persona.id}
-				class="persona-row"
-				class:active={currentPersonaId === persona.id}
+				class={['persona-row', { 'active': currentPersonaId === persona.id }]}
 				disabled={saving}
 				onclick={() => pick(persona.id)}
 			>

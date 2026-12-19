@@ -114,8 +114,8 @@
 </script>
 
 {#if reader.available && reader.state.phase !== 'idle' && !viewport.desktopLayout}
-	{@const blocked = reader.busy || reader.state.phase === 'error'}
-	<div class="reading-pill" class:is-collapsed={collapsed} role="region" aria-label="Read aloud player">
+	{const blocked = $derived(reader.busy || reader.state.phase === 'error')}
+	<div class={['reading-pill', { 'is-collapsed': collapsed }]} role="region" aria-label="Read aloud player">
 		<div
 			class="reading-grip"
 			role="button"

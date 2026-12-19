@@ -3,8 +3,8 @@
  * ui/Dialog.svelte implements internally (initial focus, Tab trap, restore on
  * close) for modals that can't be built on Dialog.
  *
- * Usage: <div use:focusTrap>                    (modal: traps Tab inside)
- *        <div use:focusTrap={{ trap: false }}>  (non-modal: focus + restore only)
+ * Usage: <div {@attach fromAction(focusTrap)}>   (modal: traps Tab inside)
+ *        <div {@attach fromAction(focusTrap, () => ({ trap: false }))}>  (non-modal: focus + restore only)
  */
 
 interface FocusTrapOptions {

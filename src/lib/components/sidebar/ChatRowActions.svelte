@@ -15,6 +15,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { duplicateAsksAboutMemory, type Chat, type ChatListStats, type ChatMemoryFootprint } from '#lib/types/chat.ts';
 	import DuplicateChatDialog from './DuplicateChatDialog.svelte';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		menu: ChatRowMenuTarget | null;
@@ -150,9 +151,9 @@
 </script>
 
 {#if panelActive() && menu && chat}
-	{@const target = chat}
-	<button use:portal class="menu-scrim" type="button" tabindex="-1" aria-label="Close menu" onclick={onClose}></button>
-	<div bind:this={menuEl} use:portal class="row-menu surface-float" role="menu" aria-label="Chat actions">
+	{const target = $derived(chat)}
+	<button {@attach fromAction(portal)} class="menu-scrim" type="button" tabindex="-1" aria-label="Close menu" onclick={onClose}></button>
+	<div bind:this={menuEl} {@attach fromAction(portal)} class="row-menu surface-float" role="menu" aria-label="Chat actions">
 		<button type="button" role="menuitem" onclick={() => run(target, chat => onOpen(chat.id))}>
 			<Icon name="chat" class="w-4 h-4" /><span>Open</span>
 		</button>

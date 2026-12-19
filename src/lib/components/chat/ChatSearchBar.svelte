@@ -261,11 +261,12 @@
 			onkeydown={onKeydown}
 		/>
 		<span
-			class="find-count"
-			class:find-count--none={!!chatSearch.query &&
+			class={['find-count', {
+				'find-count--none': !!chatSearch.query &&
 				!pending &&
 				!matches.length &&
-				!versionHits.length}
+				!versionHits.length
+			}]}
 			aria-live="polite"
 		>
 			{countLabel}
@@ -304,8 +305,7 @@
 	<div class="find-opts">
 		<button
 			type="button"
-			class="find-pill"
-			class:find-pill--on={chatSearch.matchCase}
+			class={['find-pill', { 'find-pill--on': chatSearch.matchCase }]}
 			aria-pressed={chatSearch.matchCase}
 			title="Distinguish upper and lower case"
 			onclick={() => (chatSearch.matchCase = !chatSearch.matchCase)}
@@ -314,8 +314,7 @@
 		</button>
 		<button
 			type="button"
-			class="find-pill"
-			class:find-pill--on={chatSearch.wholeWord}
+			class={['find-pill', { 'find-pill--on': chatSearch.wholeWord }]}
 			aria-pressed={chatSearch.wholeWord}
 			title="Only match complete words"
 			onclick={() => (chatSearch.wholeWord = !chatSearch.wholeWord)}

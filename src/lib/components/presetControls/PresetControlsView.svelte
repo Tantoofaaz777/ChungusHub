@@ -29,6 +29,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { getControlValue } from '#lib/utils/prompt-controls.ts';
 	import type { PromptControl, PromptPresetBundle } from '#lib/types/database.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	/** Called just before this page sends the reader elsewhere (Settings), so a host that
 	 *  floats it over the chat, like the touch sheet, can put itself away first. */
@@ -376,7 +377,7 @@
 <!-- One card, wherever a row puts it. The props are the same in both places, so they
      live here rather than twice in the row loop. -->
 {#snippet field(control: PromptControl)}
-	<div use:measureCard={control.id}>
+	<div {@attach fromAction(measureCard, () => control.id)}>
 		<CustomControlField
 			{control}
 			raw={values[control.macro]}
@@ -411,8 +412,7 @@
 									type="button"
 									role="menuitemradio"
 									aria-checked={preset.id === activeId}
-									class="pcv-switch-item"
-									class:is-open={preset.id === activeId}
+									class={['pcv-switch-item', { 'is-open': preset.id === activeId }]}
 									onclick={() => pickPreset(preset.id)}
 								>
 									<span class="pcv-switch-item-name">{presetService.getEffective(preset.id)?.name ?? preset.name}</span>
@@ -500,8 +500,7 @@
 								<button
 									type="button"
 									role="radio"
-									class="pcv-kit"
-									class:is-applied={!selectedSetup}
+									class={['pcv-kit', { 'is-applied': !selectedSetup }]}
 									aria-checked={!selectedSetup}
 									onclick={applyDefaults}
 								>
@@ -512,12 +511,11 @@
 									<span class="pcv-kit-note">Every control exactly as the author made it.</span>
 								</button>
 								{#each bundles as bundle (bundle.id)}
-									{@const applied = selectedSetup?.id === bundle.id}
+									{const applied = $derived(selectedSetup?.id === bundle.id)}
 									<button
 										type="button"
 										role="radio"
-										class="pcv-kit"
-										class:is-applied={applied}
+										class={['pcv-kit', { 'is-applied': applied }]}
 										aria-checked={applied}
 										onclick={() => applyBundle(bundle)}
 									>
@@ -549,7 +547,7 @@
 					</div>
 
 					{#each sections as section (section.id)}
-						{@const open = openSections.has(section.id)}
+						{const open = $derived(openSections.has(section.id))}
 						<section class="pcv-group">
 							{#if section.title}
 								<button

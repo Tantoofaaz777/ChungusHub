@@ -159,8 +159,7 @@
 			{#each group.rows as row (row.id)}
 				<button
 					type="button"
-					class="brw-menu-item bp-row"
-					class:is-bound={row.bound}
+					class={['brw-menu-item bp-row', { 'is-bound': row.bound }]}
 					aria-pressed={row.bound}
 					onclick={() => group.toggle(row.id)}
 				>

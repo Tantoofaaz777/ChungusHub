@@ -172,8 +172,7 @@
 		     behind the bottom bar, which the chat leaves out. -->
 		<button
 			type="button"
-			class="chat-header-btn chat-header-tools"
-			class:is-open={toolsOpen || toolOpen()}
+			class={['chat-header-btn chat-header-tools', { 'is-open': toolsOpen || toolOpen() }]}
 			onclick={() => (toolsOpen = true)}
 			aria-label="Tools"
 			title="Tools"
@@ -187,8 +186,7 @@
 		<div class="chat-header-menu" bind:this={menuWrap}>
 			<button
 				type="button"
-				class="chat-header-btn"
-				class:is-open={menuOpen}
+				class={['chat-header-btn', { 'is-open': menuOpen }]}
 				onclick={() => (menuOpen = !menuOpen)}
 				aria-label="Chat menu"
 				title="Chat menu"

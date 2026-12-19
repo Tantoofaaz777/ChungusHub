@@ -6,6 +6,7 @@
 	import { imageService } from '#lib/services/imageService.ts';
 	import { portraitFocusAim } from '#lib/utils/portrait-focus.ts';
 	import type { LibraryEntry } from '#lib/types/library.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		entry: LibraryEntry;
@@ -66,7 +67,7 @@
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && handleCardClick()}
 	aria-pressed={selectionMode ? selected : undefined}
 	aria-haspopup={selectionMode ? undefined : 'menu'}
-	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	{@attach fromAction(contextPress, () => selectionMode ? null : (anchor) => (menuAnchor = anchor))}
 	class="group relative select-none [-webkit-touch-callout:none] flex flex-col bg-bg-secondary border rounded-[var(--radius-lg)] overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[160ms] ease-out text-left w-full cursor-pointer {selected ? '!border-accent ring-2 ring-accent ring-inset' : 'border-border-subtle hover:border-accent'}"
 >
 	<!-- Image Section -->

@@ -204,8 +204,7 @@
 		     not to the reader's browse mode. Everything else in the dialog stays reachable. -->
 		<div
 			bind:this={stageEl}
-			class="framing-stage"
-			class:dragging
+			class={['framing-stage', { 'dragging': dragging }]}
 			style="height: {STAGE_HEIGHT}px;"
 			role="application"
 			aria-label="Drag the picture to aim the frame"
@@ -218,13 +217,11 @@
 		>
 			{#if sourceUrl && rect}
 				<div
-					class="framing-frame"
-					class:morph={morphing}
+					class={['framing-frame', { 'morph': morphing }]}
 					style="width: {frame.width}px; height: {frame.height}px;"
 				>
 					<img
-						class="framing-ghost"
-						class:morph={morphing}
+						class={['framing-ghost', { 'morph': morphing }]}
 						src={sourceUrl}
 						alt=""
 						draggable="false"
@@ -232,8 +229,7 @@
 					/>
 					<div class="framing-scrim"></div>
 					<div
-						class="framing-window"
-						class:morph={morphing}
+						class={['framing-window', { 'morph': morphing }]}
 						style="border-radius: {lens.radius};"
 					>
 						<img
@@ -252,8 +248,7 @@
 				{#each LENSES as l (l.id)}
 					<button
 						type="button"
-						class="framing-lens"
-						class:on={l.id === lensId}
+						class={['framing-lens', { 'on': l.id === lensId }]}
 						aria-label="{l.label} preview"
 						aria-pressed={l.id === lensId}
 						onpointerdown={(e) => e.stopPropagation()}

@@ -20,6 +20,7 @@
 	import { imageService } from '#lib/services/imageService.ts';
 	import { roleColor } from '#lib/debug/format.ts';
 	import type { LLMMessage } from '#lib/types/llm.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		message: LLMMessage;
@@ -49,7 +50,7 @@
 	}
 </script>
 
-<div class="msg" class:msg--edited={edited} style={`--role-color: ${color}`}>
+<div class={['msg', { 'msg--edited': edited }]} style={`--role-color: ${color}`}>
 	<div class="head">
 		<button class="toggle" type="button" onclick={onToggle} aria-expanded={!collapsed}>
 			<Icon name={collapsed ? 'chevronRight' : 'chevronDown'} class="w-3 h-3 shrink-0" strokeWidth={2.25} />
@@ -103,7 +104,7 @@
 			spellcheck="false"
 			aria-label={`Message ${index + 1}, ${message.role}`}
 			oninput={(e) => onEdit(e.currentTarget.value)}
-			use:autoResize={{ maxHeight: 520, value: message.content }}
+			{@attach fromAction(autoResize, () => ({ maxHeight: 520, value: message.content }))}
 		></textarea>
 	{/if}
 </div>

@@ -19,8 +19,7 @@
 	{#each options as o (o.value)}
 		<button
 			type="button"
-			class="pill"
-			class:is-active-tint={o.value === current}
+			class={['pill', { 'is-active-tint': o.value === current }]}
 			role="radio"
 			aria-checked={o.value === current}
 			disabled={o.disabled}

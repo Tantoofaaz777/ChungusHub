@@ -22,7 +22,7 @@
  * cleanup can outlive what it detached:
  *
  *     {#if open}
- *         <span class="bubble" use:anchorTo={triggerEl}>…</span>
+ *         <span class="bubble" {@attach fromAction(anchorTo, () => triggerEl)}>…</span>
  *     {/if}
  */
 

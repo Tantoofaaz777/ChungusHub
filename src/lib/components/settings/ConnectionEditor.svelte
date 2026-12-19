@@ -57,6 +57,7 @@
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { parseCustomBody } from '#shared/custom-body.ts';
 	import { googleAiModelId } from '#shared/google-ai.ts';
+	import { fromAction } from 'svelte/attachments';
 	
 	type Status = 'idle' | 'binding' | 'valid' | 'invalid';
 
@@ -518,14 +519,14 @@
 			{/if}
 
 			{#if modelInfo && !nanoGpt}
-				{@const info = modelInfo}
-				{@const ctx = formatContext(info.contextLength)}
-				{@const inPrice = formatPricePerMillion(info.pricing?.prompt)}
-				{@const outPrice = formatPricePerMillion(info.pricing?.completion)}
-				{@const cutoff = formatMonthYear(info.knowledgeCutoff)}
-				{@const vision = !!info.inputModalities?.includes('image')}
-				{@const hasStats = !!(ctx || inPrice || outPrice || cutoff)}
-				{@const hasTags = vision || !!info.isReasoning || info.isModerated !== undefined}
+				{const info = $derived(modelInfo)}
+				{const ctx = $derived(formatContext(info.contextLength))}
+				{const inPrice = $derived(formatPricePerMillion(info.pricing?.prompt))}
+				{const outPrice = $derived(formatPricePerMillion(info.pricing?.completion))}
+				{const cutoff = $derived(formatMonthYear(info.knowledgeCutoff))}
+				{const vision = $derived(!!info.inputModalities?.includes('image'))}
+				{const hasStats = $derived(!!(ctx || inPrice || outPrice || cutoff))}
+				{const hasTags = $derived(vision || !!info.isReasoning || info.isModerated !== undefined)}
 				{#if hasStats || hasTags}
 					<div class="spec">
 						{#if hasStats}
@@ -602,7 +603,7 @@
 			{#if cachingCtl}
 				<div class="req-sec" data-setting="prompt-caching">
 					<span class="section-label">Caching</span>
-					<div class="toggle-row" use:toggleRow>
+					<div class="toggle-row" {@attach fromAction(toggleRow)}>
 						<div class="slider-label-wrap">
 							<span class="slider-label">Prompt caching</span>
 							<InfoTip
@@ -762,7 +763,7 @@
 					</div>
 				{/if}
 
-				<div class="toggle-row" use:toggleRow>
+				<div class="toggle-row" {@attach fromAction(toggleRow)}>
 					<div class="slider-label-wrap">
 						<span class="slider-label">Stream response</span>
 						<InfoTip
@@ -774,7 +775,7 @@
 
 				<div class="sub">
 					<span class="section-label">Reasoning</span>
-					<div class="toggle-row" use:toggleRow>
+					<div class="toggle-row" {@attach fromAction(toggleRow)}>
 						<div class="slider-label-wrap">
 							<span class="slider-label">Auto-parse reasoning from replies</span>
 							<InfoTip
@@ -825,7 +826,7 @@
 						</div>
 					{/if}
 					{#if showShowReasoning}
-						<div class="toggle-row" use:toggleRow>
+						<div class="toggle-row" {@attach fromAction(toggleRow)}>
 							<div class="slider-label-wrap">
 								<span class="slider-label">Show reasoning</span>
 								<InfoTip
@@ -840,7 +841,7 @@
 				{#if showSendImages}
 					<div class="sub">
 						<span class="section-label">Images</span>
-						<div class="toggle-row" use:toggleRow>
+						<div class="toggle-row" {@attach fromAction(toggleRow)}>
 							<div class="slider-label-wrap">
 								<span class="slider-label">Send images</span>
 								<InfoTip
@@ -897,8 +898,7 @@
 							{#each samplingOptions as p (p.key)}
 								<button
 									type="button"
-									class="chip"
-									class:is-active-tint={selectedSampling.includes(p.key)}
+									class={['chip', { 'is-active-tint': selectedSampling.includes(p.key) }]}
 									aria-pressed={selectedSampling.includes(p.key)}
 									title={`${p.label}: ${p.info}`}
 									onclick={() => toggleSampling(p.key)}
@@ -913,7 +913,7 @@
 					</div>
 				{:else if temperatureSupported}
 					<div class="chips">
-						<button type="button" class="chip" class:is-active-tint={gen.sendTemperature !== false}
+						<button type="button" class={['chip', { 'is-active-tint': gen.sendTemperature !== false }]}
 							aria-pressed={gen.sendTemperature !== false} title="Send temperature with requests"
 							onclick={() => updateGen('sendTemperature', gen.sendTemperature === false)}>temperature</button>
 					</div>

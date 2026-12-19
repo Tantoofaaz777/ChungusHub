@@ -11,6 +11,7 @@
 	import PillRow from '#lib/components/ui/PillRow.svelte';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { REASONING_DEPTH_MAX } from '#shared/reasoning-retention.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const SCOPE_OPTIONS: { value: InputHistoryScope; label: string }[] = [
 		{ value: 'global', label: 'All chats' },
@@ -69,7 +70,7 @@
 		<div class="card-head">
 			<span class="card-title">Interactions</span>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<div class="slider-label-wrap">
 				<span class="slider-label">Double-click to edit messages</span>
 				<InfoTip text="Double-click a message's text, or double-tap on mobile, to open its editor." />
@@ -87,7 +88,7 @@
 			<span class="card-title">Message Sending</span>
 			<InfoTip text="After sending, press the composer button again with an empty box to generate a reply." />
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Send without generating a reply</span>
 			<Toggle
 				checked={generalSettingsStore.sendWithoutReply}
@@ -104,7 +105,7 @@
 				text="Unsent text in the chat box is kept per chat and synced across your devices until you send it or clear it."
 			/>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Save unsent drafts</span>
 			<Toggle
 				checked={saveDrafts}
@@ -121,7 +122,7 @@
 				text="With the chat box empty, ↑ and ↓ step through messages you've already sent. Keyboard only, and entries outlive the messages and chats they came from."
 			/>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Recall sent messages with ↑ / ↓</span>
 			<Toggle
 				checked={inputHistory}
@@ -178,7 +179,7 @@
 				text="A reasoning model's thinking lives in a collapsible box above the message, never in the story and never sent back with later prompts."
 			/>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Auto-expand the reasoning box</span>
 			<Toggle
 				checked={autoExpandReasoning}
@@ -187,7 +188,7 @@
 			/>
 		</div>
 
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Automatically clear old reasoning</span>
 			<Toggle label="Automatically clear old reasoning"
 				checked={generalSettingsStore.autoClearReasoning}
@@ -213,7 +214,7 @@
 				text="A chat opens on its newest turns and keeps a limited window rendered as you scroll or jump. Find in chat searches the whole branch."
 			/>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="slider-label">Load long chats in parts</span>
 			<Toggle
 				checked={transcriptPaging}
@@ -263,7 +264,7 @@
 						text="On wide screens the section list stays docked and pages open in a panel beside it. Off keeps the phone-style drill-down."
 					/>
 				</div>
-				<div class="toggle-row" use:toggleRow>
+				<div class="toggle-row" {@attach fromAction(toggleRow)}>
 					<span class="slider-label">Split view on wide screens</span>
 					<Toggle
 						checked={settingsSplitView}

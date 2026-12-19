@@ -14,6 +14,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
 	import { storyRoleName } from '#lib/types/library.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		content: string;
@@ -119,7 +120,7 @@
 						{#if displayContent}
 							<div class="stream-content">
 								<!-- Patched in place, same as the settled turn: see Message.svelte. -->
-								<div class="prose stream-prose" use:renderedHtml={bodyHtml}></div>
+								<div class="prose stream-prose" {@attach fromAction(renderedHtml, () => bodyHtml)}></div>
 							</div>
 						{/if}
 

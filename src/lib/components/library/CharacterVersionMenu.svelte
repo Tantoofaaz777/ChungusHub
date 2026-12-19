@@ -128,8 +128,7 @@
 	<button
 		type="button"
 		onclick={() => (open ? closeMenu() : (open = true))}
-		class="version-chip"
-		class:is-open={open}
+		class={['version-chip', { 'is-open': open }]}
 		aria-haspopup="dialog"
 		aria-expanded={open}
 		aria-label={activeVersion ? `Versions: ${activeVersion.name}` : 'Versions'}
@@ -154,9 +153,9 @@
 			{#if versions.length}
 				<div class="max-h-64 overflow-y-auto">
 					{#each versions as version (version.id)}
-						{@const isActive = version.id === entry?.activeVersionId}
-						{@const pinned = usage[version.id] ?? 0}
-						<div class="version-row" class:is-active={isActive}>
+						{const isActive = $derived(version.id === entry?.activeVersionId)}
+						{const pinned = $derived(usage[version.id] ?? 0)}
+						<div class={['version-row', { 'is-active': isActive }]}>
 							{#if renamingId === version.id}
 								<!-- svelte-ignore a11y_autofocus -- the input replaces the clicked name -->
 								<input
@@ -194,7 +193,7 @@
 									onclick={() => handleSwitch(version.id)}
 									title={isActive ? 'Currently editing' : `Switch to "${version.name}"`}
 								>
-									<span class="version-check" class:is-visible={isActive}>
+									<span class={['version-check', { 'is-visible': isActive }]}>
 										<Icon name="check" class="w-3.5 h-3.5" />
 									</span>
 									<span class="version-name">{version.name}</span>
@@ -215,8 +214,7 @@
 								{#if versions.length > 1}
 									<button
 										type="button"
-										class="version-action version-delete"
-										class:is-confirming={confirmingDeleteId === version.id}
+										class={['version-action version-delete', { 'is-confirming': confirmingDeleteId === version.id }]}
 										title={pinned > 0
 											? `${pinned} chat${pinned === 1 ? ' is' : 's are'} pinned to this version`
 											: confirmingDeleteId === version.id

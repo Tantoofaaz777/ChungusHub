@@ -7,7 +7,7 @@
 	import { holdMsForBlast } from '#lib/components/ui/HoldToConfirmButton.svelte';
 	import RegexRuleEditor from '#lib/components/regex/RegexRuleEditor.svelte';
 	import RegexRoutingIcons from '#lib/components/regex/RegexRoutingIcons.svelte';
-	import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, type DndEvent } from 'svelte-dnd-action';
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -21,6 +21,8 @@
 		REGEX_TESTER_SEED,
 		type RegexRule
 	} from '#lib/utils/regex-rules.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	const flipDurationMs = 160;
 
@@ -231,18 +233,18 @@
 	{:else}
 		<div
 			class="rx-list"
-			use:dragHandleZone={{ items: list, type: 'regex-rules', flipDurationMs, dropTargetStyle: {} }}
+			{@attach dragZone(() => ({ items: list, type: 'regex-rules', flipDurationMs, dropTargetStyle: {} }))}
 			onconsider={consider}
 			onfinalize={finalize}
 		>
 			{#each list as rule (rule.id)}
-				{@const error = regexRuleError(rule)}
-				{@const inert = isRuleInert(rule)}
-				{@const expanded = expandedId === rule.id}
-				<div class="rx-rule" class:rx-rule-open={expanded} class:rx-rule-off={!rule.enabled}>
+				{const error = $derived(regexRuleError(rule))}
+				{const inert = $derived(isRuleInert(rule))}
+				{const expanded = $derived(expandedId === rule.id)}
+				<div class={['rx-rule', { 'rx-rule-open': expanded, 'rx-rule-off': !rule.enabled }]}>
 					<div class="rx-row">
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="rx-grip" use:dragHandle aria-label="Drag to reorder" title="Drag to reorder">
+						<span class="rx-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
 							<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
 						</span>
 						<Toggle
@@ -335,10 +337,10 @@
 			</div>
 			<div class="rx-carried-list">
 				{#each carried as rule (rule.id)}
-					{@const on = regexRulesStore.carriedEnabled(rule)}
-					{@const error = regexRuleError(rule)}
-					{@const open = expandedCarriedId === rule.id}
-					<div class="rx-carried-rule" class:is-off={!on} class:is-open={open}>
+					{const on = $derived(regexRulesStore.carriedEnabled(rule))}
+					{const error = $derived(regexRuleError(rule))}
+					{const open = $derived(expandedCarriedId === rule.id)}
+					<div class={['rx-carried-rule', { 'is-off': !on, 'is-open': open }]}>
 						<div class="rx-carried-row">
 							<Toggle
 								checked={on}

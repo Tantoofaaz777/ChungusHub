@@ -20,7 +20,7 @@
 	import ConnectionEditor from './ConnectionEditor.svelte';
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import { dragHandle, dragHandleZone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import { connectionStore, ASSIGNMENT_IDS, ENGINE_ROUTING_POINTS, THREADS_SUMMARY_POINT } from '#lib/stores/connections.svelte.ts';
 	import ChatOverrideNotice from '#lib/components/ui/ChatOverrideNotice.svelte';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -29,6 +29,8 @@
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { type Connection, type ProviderName } from '#lib/types/llm.ts';
 	import { flashTarget } from '#lib/utils/flash-target.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	const connections = $derived(connectionStore.orderedConnections);
 	const editorId = $derived(uiStore.settingsConnectionId);
@@ -125,7 +127,7 @@
 </script>
 
 {#snippet routeRow(point: RoutePoint, key: boolean)}
-	<div class="route-row" class:is-key={key}>
+	<div class={['route-row', { 'is-key': key }]}>
 		<Icon name={point.icon} class="w-4 h-4 route-icon" strokeWidth={1.75} />
 		<span class="route-label">{point.label}</span>
 		<Select
@@ -193,13 +195,13 @@
 			</div>
 
 			<div class="list" id="connection-list" aria-label="Connections"
-				use:dragHandleZone={{ items, type: 'connections', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: true, delayTouchStart: 180, dragDisabled: connections.length < 2 }}
+				{@attach dragZone(() => ({ items, type: 'connections', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: true, delayTouchStart: 180, dragDisabled: connections.length < 2 }))}
 				onconsider={considerReorder} onfinalize={finalizeReorder}>
 				{#each items as c (c.id)}
-					{@const points = connectionStore.assignedPoints(c.id)}
+					{const points = $derived(connectionStore.assignedPoints(c.id))}
 					<div class="conn-card" id="connection-card-{c.id}" aria-label={c.name} animate:flip={{ duration: flipDurationMs }}>
 						{#if connections.length > 1}
-							<span class="conn-grip" use:dragHandle aria-label="Drag to reorder {c.name}" title="Drag to reorder">
+							<span class="conn-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder {c.name}" title="Drag to reorder">
 								<Icon name="menu" class="w-4 h-4" />
 							</span>
 						{/if}

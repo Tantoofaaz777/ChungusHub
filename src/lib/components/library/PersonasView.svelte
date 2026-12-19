@@ -31,6 +31,7 @@
 	} from './browse';
 	import { personasViewPrefs, DEFAULTS as BROWSE_DEFAULTS } from '#lib/stores/browseViewPrefs.svelte.ts';
 	import { rangeReset } from '#lib/actions/rangeReset.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	// Personas half of the merged Library (see LibraryView): the browse list, speaking
@@ -267,7 +268,7 @@
 	}
 </script>
 
-<div class="brw" class:guard-flash={guardFlash}>
+<div class={['brw', { 'guard-flash': guardFlash }]}>
 	<!-- Browse list only. The entry editor pops out centered over the chat
 	     (LibraryEditorOverlay), so it isn't rendered here. -->
 	<!-- Toolbar: search front and center, two quiet disclosures, one primary action.
@@ -290,8 +291,7 @@
 			{#snippet trigger({ toggle, open })}
 				<button
 					type="button"
-					class="brw-btn"
-					class:is-active={open || activeFilterCount > 0}
+					class={['brw-btn', { 'is-active': open || activeFilterCount > 0 }]}
 					onclick={toggle}
 					aria-haspopup="true"
 					aria-expanded={open}
@@ -313,8 +313,7 @@
 					{#each SORT_OPTIONS as opt}
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={sortOption === opt.id}
+							class={['brw-opt', { 'is-active': sortOption === opt.id }]}
 							onclick={() => applySort(opt.id)}
 						>
 							{opt.label}
@@ -329,8 +328,7 @@
 				</div>
 				<button
 					type="button"
-					class="brw-opt brw-opt--full"
-					class:is-active={favoritesOnly}
+					class={['brw-opt brw-opt--full', { 'is-active': favoritesOnly }]}
 					onclick={toggleFavoritesOnly}
 					aria-pressed={favoritesOnly}
 				>
@@ -345,8 +343,7 @@
 			{#snippet trigger({ toggle, open })}
 				<button
 					type="button"
-					class="brw-btn"
-					class:is-active={open}
+					class={['brw-btn', { 'is-active': open }]}
 					onclick={toggle}
 					aria-haspopup="true"
 					aria-expanded={open}
@@ -364,8 +361,7 @@
 				<div class="brw-opts" role="group" aria-label="View mode">
 					<button
 						type="button"
-						class="brw-opt"
-						class:is-active={viewMode === 'grid'}
+						class={['brw-opt', { 'is-active': viewMode === 'grid' }]}
 						onclick={() => setViewMode('grid')}
 						aria-pressed={viewMode === 'grid'}
 					>
@@ -374,8 +370,7 @@
 					</button>
 					<button
 						type="button"
-						class="brw-opt"
-						class:is-active={viewMode === 'list'}
+						class={['brw-opt', { 'is-active': viewMode === 'list' }]}
 						onclick={() => setViewMode('list')}
 						aria-pressed={viewMode === 'list'}
 					>
@@ -399,7 +394,7 @@
 							step="1"
 							value={gridColumns}
 							oninput={handleGridColumnsChange}
-							use:rangeReset={{ defaultValue: BROWSE_DEFAULTS.gridColumns, apply: (v) => personasViewPrefs.setGridColumns(v) }}
+							{@attach fromAction(rangeReset, () => ({ defaultValue: BROWSE_DEFAULTS.gridColumns, apply: (v) => personasViewPrefs.setGridColumns(v) }))}
 							class="brw-range"
 							aria-label="Grid columns"
 							aria-valuetext={`${gridColumns} ${gridColumns === 1 ? 'column' : 'columns'}`}
@@ -417,8 +412,7 @@
 					{#each PER_PAGE_OPTIONS as count}
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={perPage === count}
+							class={['brw-opt', { 'is-active': perPage === count }]}
 							onclick={() => applyPerPage(count)}
 						>
 							{count}
@@ -521,7 +515,7 @@
 </div>
 
 {#if setup}
-	{@const { characterId, personaId, plan } = setup}
+	{const { characterId, personaId, plan } = $derived(setup)}
 	<NewChatSetup
 		steps={plan.steps}
 		initialChoices={plan.choices}

@@ -47,6 +47,7 @@
 		LOREBOOK_ENTRY_NATURE_OPTIONS,
 		LOREBOOK_ENTRY_SORT_OPTIONS
 	} from '#lib/stores/lorebookEntryPrefs.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** The book being edited. Owned by uiStore, so the shelf alone reassigns it. */
@@ -558,7 +559,7 @@
 				<span class="editor-header-glyph" aria-hidden="true">
 					<Icon name="bookOpen" class="w-4 h-4" strokeWidth={1.5} />
 				</span>
-				<h2 class="editor-header-name" class:is-untitled={!selectedBook.name}>
+				<h2 class={['editor-header-name', { 'is-untitled': !selectedBook.name }]}>
 					{selectedBook.name || 'Untitled lorebook'}
 				</h2>
 			</div>
@@ -627,8 +628,7 @@
 				<!-- The cover, in the slot the other two editors open a portrait in: press to
 				     pick one, the two corner actions to drop it or aim it. -->
 				<div
-					class="lb-plate portrait-frame"
-					class:is-empty={!coverUrl}
+					class={['lb-plate portrait-frame', { 'is-empty': !coverUrl }]}
 					role="button"
 					tabindex="0"
 					onclick={() => coverInput?.click()}
@@ -767,10 +767,10 @@
 							<span class="strip-title">Activation</span>
 							<span class="strip-sum">
 								{#each summary as part (part.text)}
-									<span class="strip-part" class:is-set={part.set}>{part.text}</span>
+									<span class={['strip-part', { 'is-set': part.set }]}>{part.text}</span>
 								{/each}
 							</span>
-							<span class="strip-chev" class:is-open={stripOpen}>
+							<span class={['strip-chev', { 'is-open': stripOpen }]}>
 								<Icon name="chevronDown" class="w-4 h-4" />
 							</span>
 						</button>
@@ -793,7 +793,7 @@
 							<span class="strip-sum">
 								<span class="strip-part">see what this book fires on</span>
 							</span>
-							<span class="strip-chev" class:is-open={testerOpen}>
+							<span class={['strip-chev', { 'is-open': testerOpen }]}>
 								<Icon name="chevronDown" class="w-4 h-4" />
 							</span>
 						</button>
@@ -835,8 +835,7 @@
 								{#snippet trigger({ toggle, open })}
 									<button
 										type="button"
-										class="brw-btn"
-										class:is-active={open || hidden.length > 0}
+										class={['brw-btn', { 'is-active': open || hidden.length > 0 }]}
 										onclick={toggle}
 										aria-haspopup="true"
 										aria-expanded={open}
@@ -857,8 +856,7 @@
 												type="button"
 												role="radio"
 												aria-checked={lorebookEntryPrefs.sort === option.id}
-												class="brw-opt"
-												class:is-active={lorebookEntryPrefs.sort === option.id}
+												class={['brw-opt', { 'is-active': lorebookEntryPrefs.sort === option.id }]}
 												onclick={() => lorebookEntryPrefs.setSort(option.id)}
 											>
 												{option.label}
@@ -874,8 +872,7 @@
 										{#each LOREBOOK_ENTRY_NATURE_OPTIONS as option (option.id)}
 											<button
 												type="button"
-												class="brw-opt lb-nature"
-												class:is-active={!hidden.includes(option.id)}
+												class={['brw-opt lb-nature', { 'is-active': !hidden.includes(option.id) }]}
 												aria-pressed={!hidden.includes(option.id)}
 												onclick={() => lorebookEntryPrefs.toggleNature(option.id)}
 											>
@@ -893,8 +890,7 @@
 
 							<button
 								type="button"
-								class="brw-btn"
-								class:is-active={selectMode}
+								class={['brw-btn', { 'is-active': selectMode }]}
 								onclick={() => (selectMode = !selectMode)}
 								aria-pressed={selectMode}
 								aria-label="Select entries"
@@ -1069,7 +1065,7 @@
 												class="lb-else"
 												onclick={() => openInBook(hit.bookId, hit.entry.id)}
 											>
-												<span class="lb-else-title" class:is-untitled={!hit.entry.comment}>
+												<span class={['lb-else-title', { 'is-untitled': !hit.entry.comment }]}>
 													{hit.entry.comment || 'Untitled entry'}
 												</span>
 												<span class="lb-else-book">{hit.bookName}</span>
@@ -1108,7 +1104,7 @@
 		aria-label="Bind this lorebook"
 		tabindex="-1"
 		bind:this={bindPanel}
-		use:anchorTo={bindAnchor}
+		{@attach fromAction(anchorTo, () => bindAnchor)}
 	>
 		<LorebookBindPicker bookId={selectedBook.id} />
 	</div>

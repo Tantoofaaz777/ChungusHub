@@ -106,11 +106,10 @@
 			<p class="lbp-no-results">No lorebooks match “{query}”.</p>
 		{:else}
 			{#each visible as book (book.id)}
-				{@const linked = selectedSet.has(book.id)}
+				{const linked = $derived(selectedSet.has(book.id))}
 				<button
 					type="button"
-					class="lbp-row"
-					class:is-linked={linked}
+					class={['lbp-row', { 'is-linked': linked }]}
 					aria-pressed={linked}
 					onclick={() => toggle(book.id)}
 				>

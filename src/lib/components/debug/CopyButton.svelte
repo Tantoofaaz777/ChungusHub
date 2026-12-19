@@ -41,9 +41,7 @@
 </script>
 
 <button
-	class="copy-btn"
-	class:quiet
-	class:failed={phase === 'failed'}
+	class={['copy-btn', { 'quiet': quiet, 'failed': phase === 'failed' }]}
 	type="button"
 	onclick={copy}
 	title={phase === 'failed' ? `Copy failed: ${failure}` : title}

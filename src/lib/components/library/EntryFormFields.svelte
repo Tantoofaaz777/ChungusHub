@@ -19,6 +19,7 @@
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import FieldTokenCount from './FieldTokenCount.svelte';
 	import { extractMacroNames } from '#lib/macros.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		// Data
@@ -386,7 +387,7 @@
 				/>
 			{:else}
 				<textarea
-					use:autoResize={{ maxHeight: 220, value: field.value }}
+					{@attach fromAction(autoResize, () => ({ maxHeight: 220, value: field.value }))}
 					id="{field.key}-{entityId}"
 					value={field.value}
 					oninput={(e) => onTraitChange(field.key, (e.target as HTMLTextAreaElement).value)}
@@ -606,9 +607,9 @@
 		<div class="space-y-3">
 			{@render sectionHeading('card', 'Character Card', 'user', cardOpen)}
 			{#if cardOpen}
-				{@const description = pf('description')}
-				{@const scenario = pf('scenario')}
-				{@const firstMessage = pf('firstMessage')}
+				{const description = $derived(pf('description'))}
+				{const scenario = $derived(pf('scenario'))}
+				{const firstMessage = $derived(pf('firstMessage'))}
 				{#if description}{@render fieldCard(description, undefined, true)}{/if}
 				{#if scenario}{@render fieldCard(scenario, undefined, true)}{/if}
 				{#if firstMessage}{@render fieldCard(firstMessage, greetingsButton, true)}{/if}
@@ -619,13 +620,13 @@
 		<div class="space-y-3">
 			{@render sectionHeading('details', 'Card details', 'bookOpen', detailsOpen)}
 			{#if detailsOpen}
-				{@const personality = pf('personality')}
-				{@const examples = pf('exampleDialogue')}
-				{@const systemPrompt = pf('systemPrompt')}
-				{@const postHistory = pf('postHistoryInstructions')}
-				{@const characterVersion = pf('characterVersion')}
-				{@const creator = pf('creator')}
-				{@const creatorNotes = pf('creatorNotes')}
+				{const personality = $derived(pf('personality'))}
+				{const examples = $derived(pf('exampleDialogue'))}
+				{const systemPrompt = $derived(pf('systemPrompt'))}
+				{const postHistory = $derived(pf('postHistoryInstructions'))}
+				{const characterVersion = $derived(pf('characterVersion'))}
+				{const creator = $derived(pf('creator'))}
+				{const creatorNotes = $derived(pf('creatorNotes'))}
 				{#if personality}{@render fieldCard(personality, undefined, true)}{/if}
 				{#if examples}{@render fieldCard(examples, undefined, true)}{/if}
 				{#if systemPrompt}{@render fieldCard(systemPrompt, undefined, true)}{/if}

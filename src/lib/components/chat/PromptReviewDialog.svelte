@@ -201,8 +201,7 @@
 					<div class="tools">
 						<div class="seg">
 							<button
-								class="seg-btn"
-								class:on={mode === 'pretty'}
+								class={['seg-btn', { 'on': mode === 'pretty' }]}
 								type="button"
 								disabled={mode === 'json' && jsonError !== ''}
 								title={jsonError ? 'Fix the JSON first' : 'Edit message by message'}
@@ -210,7 +209,7 @@
 							>
 								Pretty
 							</button>
-							<button class="seg-btn" class:on={mode === 'json'} type="button" onclick={showJson}>
+							<button class={['seg-btn', { 'on': mode === 'json' }]} type="button" onclick={showJson}>
 								JSON
 							</button>
 						</div>
@@ -226,8 +225,7 @@
 							</button>
 						{:else}
 							<button
-								class="wrap-btn"
-								class:on={wrap}
+								class={['wrap-btn', { 'on': wrap }]}
 								type="button"
 								aria-pressed={wrap}
 								onclick={() => (wrap = !wrap)}
@@ -253,7 +251,7 @@
 				<p class="note">{note}</p>
 			</div>
 
-			<div class="body" class:body--json={mode === 'json'}>
+			<div class={['body', { 'body--json': mode === 'json' }]}>
 				{#if mode === 'pretty'}
 					{#each messages as message, i (i)}
 						<PromptReviewCard
@@ -269,8 +267,7 @@
 					{/each}
 				{:else}
 					<textarea
-						class="json font-mono"
-						class:json--nowrap={!wrap}
+						class={['json font-mono', { 'json--nowrap': !wrap }]}
 						value={jsonText}
 						spellcheck="false"
 						aria-label="The whole request as JSON"

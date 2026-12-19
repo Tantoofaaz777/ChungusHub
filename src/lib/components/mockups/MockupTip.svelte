@@ -31,6 +31,7 @@
 	import { fade } from 'svelte/transition';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { anchorTo } from '#lib/actions/anchorTo.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	let { text, children, trigger }: { text: string; children: Snippet; trigger?: Snippet } = $props();
@@ -61,7 +62,7 @@
 {#if open && panelActive()}
 	<div
 		class="tip-pop"
-		use:anchorTo={anchorEl}
+		{@attach fromAction(anchorTo, () => anchorEl)}
 		out:fade={{ duration: 100 }}
 		role="tooltip"
 		aria-hidden="true"

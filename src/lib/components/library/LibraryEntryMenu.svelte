@@ -4,6 +4,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { CONVERT_ACTION } from '#lib/utils/entry-conversion.ts';
 	import type { LibraryEntryType } from '#lib/types/library.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	interface Props {
@@ -161,7 +162,7 @@
 {#if open}
 	<div
 		bind:this={menuRef}
-		use:portal
+		{@attach fromAction(portal)}
 		role="menu"
 		class="surface-float fixed z-[100] min-w-[150px] py-1 rounded-[var(--radius-lg)]"
 		style="{menuStyle || 'visibility: hidden;'} box-shadow: var(--shadow-md);"

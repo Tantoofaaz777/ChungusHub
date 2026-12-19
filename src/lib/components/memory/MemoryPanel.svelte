@@ -18,6 +18,7 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { resolvePromptTarget } from '#lib/utils/chat-setup.ts';
 	import { MEMORY_LEVELS, matchesSceneSourceTurn, sceneLevel, memoryLabel, type MemoryScene, type MemoryLevel, type SceneSource } from '../../../../shared/memory-scenes';
+	import { fromAction } from 'svelte/attachments';
 	const panelActive = panelActivity();
 	const BATCH_SIZE = 50;
 	const levelOptions = MEMORY_LEVELS.map(value => ({ value, label: `${memoryLabel(value)}s` }));
@@ -111,13 +112,13 @@
 								<EmptyState icon="brain" size="sm" title={`No ${level}s yet`}>{level === 'chapter' ? 'Use ↓ and ↑ in message actions to select a chapter.' : `Combine consecutive ${level === 'arc' ? 'chapters' : 'arcs'} here.`}</EmptyState>
 							{:else}
 								{#each items.slice(0, limits[level]) as item (item.scene.id)}
-									{@const lastSource = item.scene.source.at(-1)}
+									{const lastSource = $derived(item.scene.source.at(-1))}
 									<MemoryChapter {item} {model} busy={memoryStore.saving}
 										onGoTo={lastSource && canGoToSource(lastSource) ? () => goToSource(item.scene.chatId, lastSource) : undefined}
 										onEdit={(chapter) => memoryStore.editScene(chapter)} onRemove={(chapter) => removing = chapter} />
 								{/each}
 								{#if items.length > limits[level]}
-									<div class="memory-more" use:observeMore={level}>
+									<div class="memory-more" {@attach fromAction(observeMore, () => level)}>
 										<Button variant="ghost" size="sm" disabled={memoryStore.saving} onclick={() => loadMore(level)}>Load more {level}s</Button>
 										<span>{limits[level].toLocaleString()} / {items.length.toLocaleString()}</span>
 									</div>

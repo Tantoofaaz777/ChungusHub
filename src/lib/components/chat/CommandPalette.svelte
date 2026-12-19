@@ -44,12 +44,11 @@
 			<div class="command-group">{group.label}</div>
 		{/if}
 		{#each group.commands as command (command.name)}
-			{@const refused = refusalFor(command)}
-			{@const isActive = command === active}
+			{const refused = $derived(refusalFor(command))}
+			{const isActive = $derived(command === active)}
 			<button
 				type="button"
-				class="command-row"
-				class:command-row--active={isActive}
+				class={['command-row', { 'command-row--active': isActive }]}
 				data-command-active={isActive ? '' : undefined}
 				disabled={refused !== null}
 				onmousedown={(e) => {
@@ -64,7 +63,7 @@
 					/{command.name}{#if command.arg}<span class="command-arg">&nbsp;{command.arg.label}</span
 						>{/if}
 				</span>
-				<span class="command-describe" class:command-describe--warn={refused !== null}>
+				<span class={['command-describe', { 'command-describe--warn': refused !== null }]}>
 					{refused ?? command.describe}
 				</span>
 			</button>

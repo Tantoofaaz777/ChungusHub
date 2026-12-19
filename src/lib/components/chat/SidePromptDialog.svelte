@@ -93,7 +93,7 @@
 			</div>
 			<ul>
 				{#each featurePromptsStore.sidePrompts as prompt (prompt.id)}
-					{@const result = saved.get(prompt.id)}
+					{const result = $derived(saved.get(prompt.id))}
 					<li>
 						<div class="row">
 							<div class="name">
@@ -104,9 +104,9 @@
 								onclick={() => sidePromptStore.run(prompt.id, from ?? undefined, to ?? undefined)}>Run</Button>
 						</div>
 						{#if result}
-							{@const text = edits[result.id] ?? result.content}
-							{@const open = openIds.includes(result.id)}
-							<button type="button" class="saved-toggle" class:is-open={open} aria-expanded={open} onclick={() => toggle(result.id)}>
+							{const text = $derived(edits[result.id] ?? result.content)}
+							{const open = $derived(openIds.includes(result.id))}
+							<button type="button" class={['saved-toggle', { 'is-open': open }]} aria-expanded={open} onclick={() => toggle(result.id)}>
 								<span class="saved-chevron"><Icon name="chevronRight" class="w-4 h-4" /></span>
 								Saved answer
 							</button>

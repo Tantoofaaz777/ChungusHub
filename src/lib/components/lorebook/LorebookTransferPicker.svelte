@@ -74,8 +74,7 @@
 				type="button"
 				role="radio"
 				aria-checked={lorebookViewPrefs.order === option.id}
-				class="brw-opt"
-				class:is-active={lorebookViewPrefs.order === option.id}
+				class={['brw-opt', { 'is-active': lorebookViewPrefs.order === option.id }]}
 				onclick={() => lorebookViewPrefs.setOrder(option.id)}
 			>
 				{option.label}

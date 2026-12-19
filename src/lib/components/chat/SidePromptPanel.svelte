@@ -50,7 +50,7 @@
 				<Icon name="close" class="w-4 h-4" />
 			</button>
 		</div>
-		<div class="body font-ui" class:body--error={draft.phase === 'error'} aria-live="polite">
+		<div class={['body font-ui', { 'body--error': draft.phase === 'error' }]} aria-live="polite">
 			{#if draft.phase === 'error'}
 				<Icon name="warning" class="w-4 h-4 shrink-0" />
 				<span>{draft.error}</span>

@@ -27,6 +27,7 @@
 		type LorebookGlobalSettings
 	} from '#lib/lorebook/types.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** The open book, whose own overrides these rows edit. Omitted on the shelf's defaults
@@ -118,7 +119,7 @@
 		<div>
 			<span class="act-label section-label">Where it applies</span>
 			<div class="act-card">
-				<div class="act-row" use:toggleRow>
+				<div class="act-row" {@attach fromAction(toggleRow)}>
 					<span class="act-row-text">
 						<span class="act-row-name">Use in every chat</span>
 						<span class="act-row-help">
@@ -162,7 +163,7 @@
 					class="input-base w-16 px-2 py-1.5 font-mono text-sm text-text-primary text-center flex-shrink-0"
 				/>
 			</div>
-			<div class="act-row" use:toggleRow>
+			<div class="act-row" {@attach fromAction(toggleRow)}>
 				<span class="act-row-text">
 					<span class="act-row-name">Recursive scan</span>
 					<span class="act-row-help">
@@ -183,7 +184,7 @@
 				/>
 			</div>
 			{#if recursion}
-				<div class="act-row" class:is-inert={stepsInert}>
+				<div class={['act-row', { 'is-inert': stepsInert }]}>
 					<label for="lb-steps-{scope}" class="act-row-text">
 						<span class="act-row-name">Max recursion passes</span>
 						<span class="act-row-help">
@@ -217,7 +218,7 @@
 			{/if}
 			<!-- No book layer: two books cannot disagree about whether they read each other. -->
 			{#if recursion && scope === 'global'}
-				<div class="act-row" use:toggleRow>
+				<div class="act-row" {@attach fromAction(toggleRow)}>
 					<span class="act-row-text">
 						<span class="act-row-name">Books recurse together</span>
 						<span class="act-row-help">
@@ -244,7 +245,7 @@
 	<div>
 		<span class="act-label section-label">Keyword matching</span>
 		<div class="act-card">
-			<div class="act-row" use:toggleRow>
+			<div class="act-row" {@attach fromAction(toggleRow)}>
 				<span class="act-row-text">
 					<span class="act-row-name">Case-sensitive</span>
 					<span class="act-row-help">Keys must match case as written</span>
@@ -260,7 +261,7 @@
 						scope === 'book' ? setBook({ caseSensitive: next }) : setGlobal({ caseSensitive: next })}
 				/>
 			</div>
-			<div class="act-row" use:toggleRow>
+			<div class="act-row" {@attach fromAction(toggleRow)}>
 				<span class="act-row-text">
 					<span class="act-row-name">Match whole words</span>
 					<span class="act-row-help">

@@ -65,7 +65,7 @@
 <!-- A focusable ARIA separator is a keyboard-adjustable window splitter. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-	class="panel-divider" class:resizing data-panel bind:this={handle}
+	class={['panel-divider', { 'resizing': resizing }]} data-panel bind:this={handle}
 	role="separator" tabindex="0" aria-label="Resize panel and chat" aria-orientation="vertical"
 	aria-controls="workspace-panels" aria-valuemin={bounds.min} aria-valuemax={bounds.max} aria-valuenow={width}
 	aria-valuetext={`${width} pixels`} title="Drag to resize · Double-click to reset"

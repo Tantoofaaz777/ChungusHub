@@ -6,12 +6,12 @@
 </script>
 
 {#snippet renderComment(item: ThreadsComment, level: number)}
-	<div class="comment" class:root={level === 0}>
+	<div class={['comment', { 'root': level === 0 }]}>
 		<ThreadsAuthor username={item.username} />
 		<p data-speech-text>{item.body}</p>
 		<ThreadsEngagement score={item.score} />
 		{#if item.replies.length}
-			<div class="replies" class:flat={level >= 3}>
+			<div class={['replies', { 'flat': level >= 3 }]}>
 				{#each item.replies as reply}{@render renderComment(reply, level + 1)}{/each}
 			</div>
 		{/if}

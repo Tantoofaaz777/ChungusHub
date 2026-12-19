@@ -19,6 +19,7 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	let chats = $derived(chatStore.sortedChats);
 	// Only chats that have actually been written in are worth resuming: a fresh
@@ -230,21 +231,20 @@
 				<section class="recent" aria-label="Recent chats">
 					<div class="recent-list">
 						{#each recent as chat (chat.id)}
-							{@const cast = chatCastStore.charactersForChat(chat.id)}
-							{@const persona = chatCastStore.personaForChat(chat.id)}
-							{@const pathCount = stats[chat.id]?.path ?? 0}
+							{const cast = $derived(chatCastStore.charactersForChat(chat.id))}
+							{const persona = $derived(chatCastStore.personaForChat(chat.id))}
+							{const pathCount = $derived(stats[chat.id]?.path ?? 0)}
 							<button
 								type="button"
-								class="recent-card"
-								class:is-selected={selecting && selectedIds.has(chat.id)}
+								class={['recent-card', { 'is-selected': selecting && selectedIds.has(chat.id) }]}
 								aria-pressed={selecting ? selectedIds.has(chat.id) : undefined}
 								aria-haspopup={selecting ? undefined : 'menu'}
 								aria-expanded={selecting ? undefined : menu?.chatId === chat.id}
-								use:contextPress={selecting ? null : anchor => (menu = { chatId: chat.id, anchor })}
+								{@attach fromAction(contextPress, () => selecting ? null : anchor => (menu = { chatId: chat.id, anchor }))}
 								onclick={() => continueStory(chat.id)}
 							>
 								{#if selecting}
-									<span class="selection-check" class:is-checked={selectedIds.has(chat.id)} aria-hidden="true">
+									<span class={['selection-check', { 'is-checked': selectedIds.has(chat.id) }]} aria-hidden="true">
 										{#if selectedIds.has(chat.id)}<Icon name="check" class="w-3.5 h-3.5" />{/if}
 									</span>
 								{/if}

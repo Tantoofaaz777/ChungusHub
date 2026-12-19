@@ -93,7 +93,7 @@
 	});
 </script>
 
-<div bind:this={thumb} class="scroll-indicator" class:is-shown={shown} aria-hidden="true"></div>
+<div bind:this={thumb} class={['scroll-indicator', { 'is-shown': shown }]} aria-hidden="true"></div>
 
 <style>
 	.scroll-indicator {

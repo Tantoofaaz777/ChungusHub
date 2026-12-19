@@ -108,7 +108,7 @@
 				<h3 class="section-label">{group.label}</h3>
 				<ul class="lt-rows">
 					{#each group.rows as record (record.entryId)}
-						<li class="lt-row" class:lt-row-in={lorebookWasInjected(record.status)}>
+						<li class={['lt-row', { 'lt-row-in': lorebookWasInjected(record.status) }]}>
 							<span class="lt-dot" aria-hidden="true"></span>
 							<div class="lt-body">
 								<p class="lt-head">
@@ -127,7 +127,7 @@
 										<!-- Unkeyed: rebuilt every render, never reordered, and role+key is not a
 										     value the engine can promise is unique. -->
 										{#each record.matches as match}
-											<span class="lt-key" class:lt-key-secondary={match.role === 'secondary'}>
+											<span class={['lt-key', { 'lt-key-secondary': match.role === 'secondary' }]}>
 												{match.key}
 												<span class="lt-where">{sourceLabel(match, record.bookName)}</span>
 											</span>

@@ -39,7 +39,7 @@
 		<summary aria-label={`Preview ${kind}: ${title}${sourceRange ? `, source ${sourceRange}` : ''}`}>
 			<div class="summary-heading">
 				<h4>{title}</h4>
-				{#if status}<span class="summary-status" class:needs-review={warning}>{status}</span>{/if}
+				{#if status}<span class={['summary-status', { 'needs-review': warning }]}>{status}</span>{/if}
 				<Icon name="chevronDown" class="summary-chevron w-4 h-4" />
 			</div>
 			<div class="summary-meta">

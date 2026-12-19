@@ -9,6 +9,7 @@
 	import type { MacroReferenceScope } from '#lib/utils/macro-reference.ts';
 	import { MAX_MATCHES } from '#lib/utils/chat-search.ts';
 	import { findEditorMatches, markEditorMatches, replaceAllEditorMatches } from '#lib/utils/editor-search.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** The one live value used by both the inline field and the expanded editor. */
@@ -201,7 +202,7 @@
 <div class="textarea-shell">
 	<textarea
 		bind:this={inlineTextarea}
-		use:autoResize={{ maxHeight, value }}
+		{@attach fromAction(autoResize, () => ({ maxHeight, value }))}
 		{id}
 		{placeholder}
 		{rows}
@@ -238,7 +239,7 @@
 	fill
 	mobileFullscreen
 >
-	<div class="expanded-editor" use:editorShortcuts>
+	<div class="expanded-editor" {@attach fromAction(editorShortcuts)}>
 		<div class="editor-tools">
 			<div class="editor-tool-buttons">
 				<Button variant="ghost" size="sm" aria-expanded={findOpen} onclick={() => findOpen ? closeFind() : void showFind()}>
@@ -268,8 +269,8 @@
 						<Button variant="secondary" size="sm" disabled={readonly || disabled || !matches.length} onclick={replaceAll} title="Replace every match in this field">Replace all</Button>
 					</div>
 					<div class="editor-find-options">
-						<button type="button" class="editor-find-option" class:is-on={matchCase} aria-pressed={matchCase} onclick={() => { matchCase = !matchCase; activeStart = 0; revealNonce++; }}>Match case</button>
-						<button type="button" class="editor-find-option" class:is-on={wholeWord} aria-pressed={wholeWord} onclick={() => { wholeWord = !wholeWord; activeStart = 0; revealNonce++; }}>Whole words</button>
+						<button type="button" class={['editor-find-option', { 'is-on': matchCase }]} aria-pressed={matchCase} onclick={() => { matchCase = !matchCase; activeStart = 0; revealNonce++; }}>Match case</button>
+						<button type="button" class={['editor-find-option', { 'is-on': wholeWord }]} aria-pressed={wholeWord} onclick={() => { wholeWord = !wholeWord; activeStart = 0; revealNonce++; }}>Whole words</button>
 					</div>
 				</div>
 			{/if}
@@ -281,8 +282,10 @@
 				class="expanded-mirror panel-scroll {expandedClass}"
 			>
 				{#each paintedSegments as segment}
-					<span class="syntax-{segment.kind}" class:editor-match={segment.match !== null}
-						class:is-current={segment.match !== null && segment.match === current}
+					<span class={[`syntax-${segment.kind ?? ''}`, {
+						'editor-match': segment.match !== null,
+						'is-current': segment.match !== null && segment.match === current
+					}]}
 						data-editor-match={segment.match ?? undefined}>{segment.text}</span>
 				{/each}{'\u200b'}
 			</div>

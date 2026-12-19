@@ -87,8 +87,8 @@
 	{#if bundles.length > 0}
 		<div class="bl-list">
 			{#each bundles as bundle (bundle.id)}
-				{@const live = isLive(bundle)}
-				{@const missing = missingCount(bundle)}
+				{const live = $derived(isLive(bundle))}
+				{const missing = $derived(missingCount(bundle))}
 				<div class="bl-kit">
 					<div class="bl-kit-head">
 						<input
@@ -101,8 +101,7 @@
 						/>
 						<button
 							type="button"
-							class="bl-action"
-							class:is-live={live}
+							class={['bl-action', { 'is-live': live }]}
 							title={live
 								? 'This setup matches the current values.'
 								: 'Overwrite this setup with the values currently set in Preset Controls.'}

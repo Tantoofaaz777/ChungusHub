@@ -121,7 +121,7 @@
 		</button>
 	{/if}
 	{#if onToggleBookmark}
-		<button type="button" class="action-btn" class:action-btn-active={bookmarked}
+		<button type="button" class={['action-btn', { 'action-btn-active': bookmarked }]}
 			onclick={onToggleBookmark} disabled={bookmarkBusy} aria-pressed={bookmarked}
 			aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark message'}
 			title={bookmarked ? 'Remove bookmark' : 'Bookmark message'}>
@@ -161,12 +161,12 @@
 	{/if}
 
 	{#if onMemoryStart && onMemoryEnd}
-		<button type="button" class="action-btn" class:action-btn-active={memoryStart}
+		<button type="button" class={['action-btn', { 'action-btn-active': memoryStart }]}
 			onclick={onMemoryStart} disabled={disabled || memoryDisabled}
 			aria-label="Start chapter range" aria-pressed={memoryStart} title="Start chapter here ↓">
 			<Icon name="chevronDown" class="w-3.5 h-3.5" strokeWidth={1.75} />
 		</button>
-		<button type="button" class="action-btn" class:action-btn-active={memoryEnd}
+		<button type="button" class={['action-btn', { 'action-btn-active': memoryEnd }]}
 			onclick={onMemoryEnd} disabled={disabled || memoryDisabled}
 			aria-label="End chapter range" aria-pressed={memoryEnd} title="End chapter here ↑">
 			<Icon name="chevronUp" class="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -190,8 +190,7 @@
 	{#if onTogglePrompt}
 		<button
 			type="button"
-			class="action-btn"
-			class:action-btn-active={excludedFromPrompt}
+			class={['action-btn', { 'action-btn-active': excludedFromPrompt }]}
 			onclick={onTogglePrompt}
 			{disabled}
 			aria-label={excludedFromPrompt ? 'Include message in prompt' : 'Exclude message from prompt'}

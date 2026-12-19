@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { dragHandleZone, dragHandle, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import SteeringNoteEditor from '#lib/components/chat/SteeringNoteEditor.svelte';
@@ -10,6 +10,8 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { bindingLabel } from '#lib/utils/steering-labels.ts';
 	import { noteLabel, type SteeringNote } from '#lib/types/steering.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	const panelActive = panelActivity();
 	let section: HTMLElement | undefined;
@@ -74,14 +76,14 @@
 		</button>
 	</div>
 	{#if list.length}
-		<div class="library-list" use:dragHandleZone={{ items: list, type: 'steering-library', flipDurationMs: 160, dropTargetStyle: {}, delayTouchStart: 180, dragDisabled: busy }} onconsider={consider} onfinalize={finalize}>
+		<div class="library-list" {@attach dragZone(() => ({ items: list, type: 'steering-library', flipDurationMs: 160, dropTargetStyle: {}, delayTouchStart: 180, dragDisabled: busy }))} onconsider={consider} onfinalize={finalize}>
 			{#each list as note (note.id)}
-				<div class="library-note" class:is-expanded={expandedId === note.id}>
+				<div class={['library-note', { 'is-expanded': expandedId === note.id }]}>
 					<div class="library-row">
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="library-grip" use:dragHandle aria-label="Drag to reorder {noteLabel(note)}" title="Drag to reorder"><Icon name="menu" class="w-4 h-4" /></span>
+						<span class="library-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder {noteLabel(note)}" title="Drag to reorder"><Icon name="menu" class="w-4 h-4" /></span>
 						<Toggle checked={note.enabled} size="sm" label={noteLabel(note)} disabled={busy} onchange={(on) => toggle(note, on)} />
-						<button type="button" class="item-main" class:is-off={!note.enabled} aria-expanded={expandedId === note.id} aria-label="Edit {noteLabel(note)}" onclick={() => { flush(); expandedId = expandedId === note.id ? null : note.id; }}>
+						<button type="button" class={['item-main', { 'is-off': !note.enabled }]} aria-expanded={expandedId === note.id} aria-label="Edit {noteLabel(note)}" onclick={() => { flush(); expandedId = expandedId === note.id ? null : note.id; }}>
 							<span class="item-name">{noteLabel(note)}</span>
 							<span class="item-scope">{bindingLabel(note)}{note.mode === 'once' ? ' · Next reply' : ''}</span>
 						</button>

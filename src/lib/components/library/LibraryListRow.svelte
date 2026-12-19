@@ -7,6 +7,7 @@
 	import { localizedCreatorNotes } from '#lib/services/characterCard.ts';
 	import { portraitFocusStyle } from '#lib/utils/portrait-focus.ts';
 	import type { LibraryEntry } from '#lib/types/library.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		entry: LibraryEntry;
@@ -86,10 +87,12 @@
 	onkeydown={(e) => e.key === 'Enter' && e.target === e.currentTarget && handleRowClick()}
 	aria-pressed={selectionMode ? selected : undefined}
 	aria-haspopup={selectionMode ? undefined : 'menu'}
-	use:contextPress={selectionMode ? null : (anchor) => (menuAnchor = anchor)}
+	{@attach fromAction(contextPress, () => selectionMode ? null : (anchor) => (menuAnchor = anchor))}
 	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
 >
-	<div class="relative size-[48px] shrink-0 rounded-full bg-bg-tertiary overflow-hidden" class:self-start={reservesNotes}>
+	<div class={['relative size-[48px] shrink-0 rounded-full bg-bg-tertiary overflow-hidden', {
+		'self-start': reservesNotes
+	}]}>
 		{#if resolvedImageUrl}
 			<img
 				src={resolvedImageUrl}

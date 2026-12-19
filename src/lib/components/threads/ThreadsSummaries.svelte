@@ -81,7 +81,7 @@
 	dismissible={store.phase !== 'saving-summary'}
 	onClose={() => { if (store.phase !== 'saving-summary') editingId = null; }}>
 	{#if selected}
-		{@const round = selected}
+		{const round = $derived(selected)}
 		<div class="summary-editor">
 			{#key round.id}
 				<label class="sr-only" for="threads-story-summary">Story summary</label>

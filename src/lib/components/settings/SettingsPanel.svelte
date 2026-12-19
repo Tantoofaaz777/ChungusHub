@@ -139,8 +139,7 @@
 									{#each group.rows.filter((r) => r.shown?.() ?? true) as row (row.page)}
 										<button
 											type="button"
-											class="drill-row"
-											class:is-active-tint={split && page === row.page}
+											class={['drill-row', { 'is-active-tint': split && page === row.page }]}
 											aria-current={split && page === row.page ? 'page' : undefined}
 											onclick={() => go(row.page)}
 										>

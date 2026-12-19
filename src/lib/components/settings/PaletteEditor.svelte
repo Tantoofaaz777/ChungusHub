@@ -214,9 +214,7 @@
 							type="button"
 							role="radio"
 							aria-checked={palette.mode === mode.value}
-							class="seg-pill"
-							class:active={palette.mode === mode.value}
-							class:seg-lift={palette.mode === mode.value}
+							class={['seg-pill', { 'active': palette.mode === mode.value, 'seg-lift': palette.mode === mode.value }]}
 							onclick={() => themeStore.setPaletteMode(paletteId, mode.value)}
 						>
 							{mode.label}
@@ -237,8 +235,7 @@
 							<div class="swatch-wrap">
 								<button
 									type="button"
-									class="swatch-row"
-									class:open={openKey === key}
+									class={['swatch-row', { 'open': openKey === key }]}
 									bind:this={anchors[key]}
 									aria-expanded={openKey === key}
 									onclick={() => (openKey = openKey === key ? null : key)}

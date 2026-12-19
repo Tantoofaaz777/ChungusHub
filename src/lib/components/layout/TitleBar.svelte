@@ -48,11 +48,10 @@
 </script>
 
 {#snippet settingsButton()}
-			<div class="overlay-split" class:is-open={settingsOpen}>
+			<div class={['overlay-split', { 'is-open': settingsOpen }]}>
 				<button
 					type="button"
-					class="overlay-split-main"
-					class:is-open={settingsOpen}
+					class={['overlay-split-main', { 'is-open': settingsOpen }]}
 					aria-label={settingsOpen ? `Close Settings (${shortcut(',')})` : `Settings (${shortcut(',')})`}
 					title={settingsOpen ? `Close Settings (${shortcut(',')})` : `Settings (${shortcut(',')})`}
 					onclick={() => uiStore.toggleSettings(flush)}
@@ -65,8 +64,7 @@
 {#snippet homeButton()}
 			<button
 				type="button"
-				class="overlay-btn"
-				class:is-active-tint={uiStore.welcomeOpen}
+				class={['overlay-btn', { 'is-active-tint': uiStore.welcomeOpen }]}
 				title="Home"
 				aria-label="Home"
 				onclick={handleGoHome}
@@ -79,8 +77,7 @@
 			{#each nav as item (item.overlay)}
 				<button
 					type="button"
-					class="overlay-btn"
-					class:is-active-tint={activeOverlay === item.overlay}
+					class={['overlay-btn', { 'is-active-tint': activeOverlay === item.overlay }]}
 					title={titleFor(item)}
 					aria-label={titleFor(item)}
 					onclick={() => handleToggleOverlay(item.overlay)}
@@ -97,9 +94,10 @@
 {#snippet debugButton()}
 			<button
 				type="button"
-				class="overlay-btn"
-				class:is-active-tint={uiStore.debugPanelOpen}
-				class:has-warning={!!promptTokensStore.warning}
+				class={['overlay-btn', {
+					'is-active-tint': uiStore.debugPanelOpen,
+					'has-warning': !!promptTokensStore.warning
+				}]}
 				title={promptTokensStore.warning ? `Prompt Debug · ${promptTokensStore.warning}` : 'Prompt Debug'}
 				aria-label={promptTokensStore.warning ? `Prompt Debug · ${promptTokensStore.warning}` : 'Prompt Debug'}
 				aria-expanded={uiStore.debugPanelOpen}
@@ -111,11 +109,10 @@
 {/snippet}
 
 {#snippet libraryButton()}
-			<div class="overlay-split" class:is-open={libraryOpen}>
+			<div class={['overlay-split', { 'is-open': libraryOpen }]}>
 				<button
 					type="button"
-					class="overlay-split-main"
-					class:is-open={libraryOpen}
+					class={['overlay-split-main', { 'is-open': libraryOpen }]}
 					aria-label={libraryOpen ? `Close Library (${shortcut('L')})` : `Library (${shortcut('L')})`}
 					title={libraryOpen ? `Close Library (${shortcut('L')})` : `Library (${shortcut('L')})`}
 					onclick={() => uiStore.toggleLibrary(flush)}

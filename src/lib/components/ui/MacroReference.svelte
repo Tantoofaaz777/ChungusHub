@@ -118,7 +118,7 @@
 {/if}
 
 {#snippet reference()}
-<div class="macro-reference" class:macro-reference--panel={!collapsible}>
+<div class={['macro-reference', { 'macro-reference--panel': !collapsible }]}>
 	<div class="macro-search">
 		<label class="macro-search-field">
 			<Icon name="search" class="w-4 h-4 shrink-0 text-text-muted" />

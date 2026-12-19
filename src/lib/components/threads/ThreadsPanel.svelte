@@ -30,6 +30,7 @@
 	import ThreadsTagsInput from './ThreadsTagsInput.svelte';
 	import { llmService } from '#lib/services/llm/provider.ts';
 	import type { ThreadsComment as Comment } from '#shared/threads/types.ts';
+	import { fromAction } from 'svelte/attachments';
 	const panelActive = panelActivity();
 	function totalComments(comments: Comment[]): number { return comments.reduce((n, c) => n + 1 + totalComments(c.replies), 0); }
 
@@ -171,10 +172,10 @@
 					</EmptyState>
 				{:else}
 					{#each viewedRound ? [viewedRound] : [] as round (round.id)}
-						{@const feed = activeThreadsFeed(round)}
-						{@const versionIndex = round.versions.findIndex(v => v.id === round.activeVersionId)}
-						{@const copied = copiedFeed === `${round.id}/${round.activeVersionId}`}
-						<article class="feed-card" use:readAloudHighlight={{ key: `threads:${store.chatId}:${round.id}:${round.activeVersionId}`, version: JSON.stringify(feed), text: () => serializeFeedAsPlainText(feed) }}>
+						{const feed = $derived(activeThreadsFeed(round))}
+						{const versionIndex = $derived(round.versions.findIndex(v => v.id === round.activeVersionId))}
+						{const copied = $derived(copiedFeed === `${round.id}/${round.activeVersionId}`)}
+						<article class="feed-card" {@attach fromAction(readAloudHighlight, () => ({ key: `threads:${store.chatId}:${round.id}:${round.activeVersionId}`, version: JSON.stringify(feed), text: () => serializeFeedAsPlainText(feed) }))}>
 							<div class="round-info"><span>{chapterLabels.get(round.id)} · {round.messages.length} {round.messages.length === 1 ? 'message' : 'messages'}</span>{#if !currentRoundIds.has(round.id)}<span title="Its source versions do not match the selected conversation.">Outside current context</span>{/if}<time datetime={new Date(round.createdAt).toISOString()}>{new Date(round.createdAt).toLocaleDateString()}</time></div>
 							<div class="feed-actions">
 								<div class="actions">
@@ -214,7 +215,7 @@
 						<option value="">Engine default · {featurePromptsStore.activeThreadsPrompt.name}</option>
 						{#each featurePromptsStore.threadsPrompts.prompts as prompt (prompt.id)}<option value={prompt.id}>{prompt.name}</option>{/each}
 					</select>
-					<section class="notes-section ao3-section" class:is-open={ao3Open} class:is-disabled={!store.ao3.enabled}>
+					<section class={['notes-section ao3-section', { 'is-open': ao3Open, 'is-disabled': !store.ao3.enabled }]}>
 						<div class="ao3-header">
 							<button type="button" class="section-toggle" aria-expanded={ao3Open} aria-controls="threads-ao3-content" onclick={() => ao3Open = !ao3Open}><Icon name="chevronDown" class="section-chevron w-3.5 h-3.5" aria-hidden="true" /><Icon name="ao3" class="w-4 h-4 shrink-0" aria-hidden="true" /><span>AO3 information</span><span class="section-rule" aria-hidden="true"></span></button>
 							<Toggle checked={store.ao3.enabled} onchange={(enabled) => ao3({enabled})} label="Use AO3 information" />
@@ -226,7 +227,7 @@
 								<legend>Archive warnings</legend>
 								<div class="ao3-options">
 									{#each AO3_WARNINGS as warning}
-										{@const abbreviated = warning === 'Creator Chose Not To Use Archive Warnings'}
+										{const abbreviated = $derived(warning === 'Creator Chose Not To Use Archive Warnings')}
 										<label class="check-row" title={abbreviated ? warning : undefined}>
 											<input type="checkbox" checked={store.ao3.archiveWarnings.includes(warning)} onchange={(e) => ao3({archiveWarnings: e.currentTarget.checked ? [...store.ao3.archiveWarnings, warning] : store.ao3.archiveWarnings.filter(value => value !== warning)})} />
 											{abbreviated ? 'CCNTW' : warning}
@@ -261,7 +262,7 @@
 					{#if !featurePromptsStore.threadsEnabled}<p class="muted">Enable Threads in <button class="text-link" onclick={settings}>Settings → Engines</button> to generate.</p>{/if}
 					<div class="message-list" aria-label="Unused messages" onscroll={scrollMessages}>
 						{#each visibleMessages as message (message.id)}
-							<button class="message-row" class:is-selected={selected.has(message.id)} aria-pressed={selected.has(message.id)} disabled={store.busy} onclick={(event) => select(event,message.id)} onpointerdown={(event) => startTouch(event,message.id)} onpointermove={moveTouch} onpointerup={clearTouch} onpointercancel={clearTouch} oncontextmenu={(event) => event.preventDefault()}>
+							<button class={['message-row', { 'is-selected': selected.has(message.id) }]} aria-pressed={selected.has(message.id)} disabled={store.busy} onclick={(event) => select(event,message.id)} onpointerdown={(event) => startTouch(event,message.id)} onpointermove={moveTouch} onpointerup={clearTouch} onpointercancel={clearTouch} oncontextmenu={(event) => event.preventDefault()}>
 								<span class="message-text">
 									<span class="message-meta">
 										<span>#{message.index + 1}</span>

@@ -117,9 +117,7 @@
 	<button
 		type="button"
 		{id}
-		class="input-base trigger"
-		class:is-open={open}
-		class:is-lost={lost}
+		class={['input-base trigger', { 'is-open': open, 'is-lost': lost }]}
 		onclick={toggle}
 		aria-haspopup="listbox"
 		aria-expanded={open}
@@ -137,14 +135,12 @@
 				type="button"
 				role="option"
 				aria-selected={value === null}
-				class="row app-row"
-				class:is-picked={value === null}
-				class:is-highlighted={highlighted === 0}
+				class={['row app-row', { 'is-picked': value === null, 'is-highlighted': highlighted === 0 }]}
 				data-index="0"
 				onmouseenter={() => (highlighted = 0)}
 				onclick={() => choose(null)}
 			>
-				<span class="check" class:is-visible={value === null}>
+				<span class={['check', { 'is-visible': value === null }]}>
 					<Icon name="check" class="w-3.5 h-3.5" />
 				</span>
 				<span class="app-main">
@@ -172,14 +168,12 @@
 							type="button"
 							role="option"
 							aria-selected={option.id === value}
-							class="row"
-							class:is-picked={option.id === value}
-							class:is-highlighted={highlighted === index + 1}
+							class={['row', { 'is-picked': option.id === value, 'is-highlighted': highlighted === index + 1 }]}
 							data-index={index + 1}
 							onmouseenter={() => (highlighted = index + 1)}
 							onclick={() => choose(option.id)}
 						>
-							<span class="check" class:is-visible={option.id === value}>
+							<span class={['check', { 'is-visible': option.id === value }]}>
 								<Icon name="check" class="w-3.5 h-3.5" />
 							</span>
 							<span class="row-name">{option.name}</span>

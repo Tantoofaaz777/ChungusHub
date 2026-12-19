@@ -96,7 +96,7 @@
 
 	<div class="blocks">
 		{#each blocks as block (block.key)}
-			<div class="block" class:block-changed={!block.identical}>
+			<div class={['block', { 'block-changed': !block.identical }]}>
 				<div class="block-head">
 					<span class="block-role">{block.label}</span>
 					{#if block.onlyIn === 'a'}

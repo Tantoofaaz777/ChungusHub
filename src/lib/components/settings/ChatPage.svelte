@@ -46,6 +46,7 @@
 		ProseColorSource,
 		TimestampFormat
 	} from '#lib/types/theme.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	let appearance = $derived(themeStore.appearance);
 	// Flat IS Bubbles plus a left-aligned user turn, so every Bubbles-only knob
@@ -144,9 +145,7 @@
 {#snippet faceToggle(t: { kind: 'bold' | 'italic'; on: boolean; onchange: (on: boolean) => void })}
 	<button
 		type="button"
-		class="face-btn"
-		class:face-italic={t.kind === 'italic'}
-		class:is-active-tint={t.on}
+		class={['face-btn', { 'face-italic': t.kind === 'italic', 'is-active-tint': t.on }]}
 		aria-pressed={t.on}
 		aria-label={t.kind === 'bold' ? 'Bold' : 'Italic'}
 		title={t.kind === 'bold' ? 'Bold' : 'Italic'}
@@ -222,10 +221,10 @@
 						step="0.01"
 						value={appearance.chatWidth}
 						oninput={(e) => themeStore.update({ chatWidth: parseFloat(e.currentTarget.value) })}
-						use:rangeReset={{
+						{@attach fromAction(rangeReset, () => ({
 							defaultValue: DEFAULT_APPEARANCE.chatWidth,
 							apply: (v) => themeStore.update({ chatWidth: v })
-						}}
+						}))}
 					/>
 				</div>
 			{/if}
@@ -249,10 +248,10 @@
 					step="0.01"
 					value={appearance.shadeOpacity}
 					oninput={(e) => themeStore.update({ shadeOpacity: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.shadeOpacity,
 						apply: (v) => themeStore.update({ shadeOpacity: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -294,10 +293,10 @@
 					step="0.01"
 					value={appearance.fontScale}
 					oninput={(e) => themeStore.update({ fontScale: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.fontScale,
 						apply: (v) => themeStore.update({ fontScale: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -315,10 +314,10 @@
 					step="0.02"
 					value={appearance.lineHeight}
 					oninput={(e) => themeStore.update({ lineHeight: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.lineHeight,
 						apply: (v) => themeStore.update({ lineHeight: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -337,10 +336,10 @@
 					value={appearance.paragraphSpacing}
 					oninput={(e) =>
 						themeStore.update({ paragraphSpacing: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.paragraphSpacing,
 						apply: (v) => themeStore.update({ paragraphSpacing: v })
-					}}
+					}))}
 				/>
 			</div>
 		</div>
@@ -357,8 +356,7 @@
 					type="button"
 					role="radio"
 					aria-checked={appearance.chatStyle === style.value}
-					class="style-card"
-					class:active={appearance.chatStyle === style.value}
+					class={['style-card', { 'active': appearance.chatStyle === style.value }]}
 					onclick={() => themeStore.update({ chatStyle: style.value })}
 				>
 					<span class="style-preview style-preview-{style.value}" aria-hidden="true">
@@ -409,7 +407,7 @@
 		</div>
 
 		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show portraits</span>
 				<Toggle
 					checked={appearance.showAvatars}
@@ -433,10 +431,10 @@
 						step="0.05"
 						value={appearance.avatarSize}
 						oninput={(e) => themeStore.update({ avatarSize: parseFloat(e.currentTarget.value) })}
-						use:rangeReset={{
+						{@attach fromAction(rangeReset, () => ({
 							defaultValue: DEFAULT_APPEARANCE.avatarSize,
 							apply: (v) => themeStore.update({ avatarSize: v })
-						}}
+						}))}
 					/>
 				</div>
 			{/if}
@@ -464,10 +462,10 @@
 					step="0.05"
 					value={appearance.bubbleRadius}
 					oninput={(e) => themeStore.update({ bubbleRadius: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.bubbleRadius,
 						apply: (v) => themeStore.update({ bubbleRadius: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -518,10 +516,10 @@
 					step="0.01"
 					value={appearance.bubbleOpacity}
 					oninput={(e) => themeStore.update({ bubbleOpacity: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.bubbleOpacity,
 						apply: (v) => themeStore.update({ bubbleOpacity: v })
-					}}
+					}))}
 				/>
 				<p class="field-hint">
 					Fill, outline and shadow fade together, so the whole card dissolves at zero
@@ -545,10 +543,10 @@
 						step="0.01"
 						value={appearance.bubbleWidth}
 						oninput={(e) => themeStore.update({ bubbleWidth: parseFloat(e.currentTarget.value) })}
-						use:rangeReset={{
+						{@attach fromAction(rangeReset, () => ({
 							defaultValue: DEFAULT_APPEARANCE.bubbleWidth,
 							apply: (v) => themeStore.update({ bubbleWidth: v })
-						}}
+						}))}
 					/>
 				</div>
 			{/if}
@@ -588,10 +586,10 @@
 					value={appearance.userBubbleTintStrength}
 					oninput={(e) =>
 						themeStore.update({ userBubbleTintStrength: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.userBubbleTintStrength,
 						apply: (v) => themeStore.update({ userBubbleTintStrength: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -617,10 +615,10 @@
 					value={appearance.assistantBubbleTintStrength}
 					oninput={(e) =>
 						themeStore.update({ assistantBubbleTintStrength: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.assistantBubbleTintStrength,
 						apply: (v) => themeStore.update({ assistantBubbleTintStrength: v })
-					}}
+					}))}
 				/>
 			</div>
 
@@ -712,10 +710,10 @@
 					step="0.01"
 					value={appearance.proseShadow}
 					oninput={(e) => themeStore.update({ proseShadow: parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: DEFAULT_APPEARANCE.proseShadow,
 						apply: (v) => themeStore.update({ proseShadow: v })
-					}}
+					}))}
 				/>
 				<p class="field-hint">
 					Lifts the story off a background showing through a faded card. Dark behind light
@@ -732,7 +730,7 @@
 		</div>
 
 		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show speaker name</span>
 				<Toggle
 					checked={appearance.showSpeakerName}
@@ -755,10 +753,10 @@
 					step="0.01"
 					value={1 - appearance.archivedOpacity}
 					oninput={(e) => themeStore.update({ archivedOpacity: 1 - parseFloat(e.currentTarget.value) })}
-					use:rangeReset={{
+					{@attach fromAction(rangeReset, () => ({
 						defaultValue: 1 - DEFAULT_APPEARANCE.archivedOpacity,
 						apply: (v) => themeStore.update({ archivedOpacity: 1 - v })
-					}}
+					}))}
 				/>
 				<p class="field-hint">
 					Darkens messages excluded from the prompt or folded into chat memory.
@@ -776,7 +774,7 @@
 
 		<div class="card-body">
 			<!-- Positional, not stable ids: deleting a turn renumbers everything below it. -->
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show message numbers</span>
 				<Toggle
 					checked={appearance.showMessageNumbers}
@@ -785,7 +783,7 @@
 				/>
 			</div>
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show timestamps</span>
 				<Toggle
 					checked={appearance.showTimestamps}
@@ -818,7 +816,7 @@
 				{/if}
 			{/if}
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show model name</span>
 				<Toggle
 					checked={appearance.showModelName}
@@ -827,7 +825,7 @@
 				/>
 			</div>
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show token count</span>
 				<Toggle
 					checked={appearance.showTokenCount}
@@ -836,7 +834,7 @@
 				/>
 			</div>
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show reasoning token count</span>
 				<Toggle
 					checked={appearance.showReasoningTokenCount}
@@ -845,7 +843,7 @@
 				/>
 			</div>
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show generation time</span>
 				<Toggle
 					checked={appearance.showGenerationTime}

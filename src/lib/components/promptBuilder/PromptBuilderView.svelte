@@ -47,7 +47,7 @@
 		type AssembleInput
 	} from '#lib/utils/prompt-assembly.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
-	import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, type DndEvent } from 'svelte-dnd-action';
 	import { fade } from 'svelte/transition';
 	import { untrack } from 'svelte';
 	import { promptItemDepth, supportsPromptDepth, validPromptDepth } from '#lib/utils/prompt-placement.ts';
@@ -68,6 +68,8 @@
 		PromptSection
 	} from '#lib/types/database.ts';
 	import type { RegexRule } from '#lib/utils/regex-rules.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	/** Names a control may not reuse: every built-in macro, engine-resolved or flow-supplied. */
 	const RESERVED_MACROS = new Set<string>([...MACROS.map((m) => m.name), 'if', 'else']);
@@ -661,8 +663,7 @@
 				{#snippet trigger()}
 					<button
 						type="button"
-						class="pb-mode"
-						class:is-on={showExpandedTokens}
+						class={['pb-mode', { 'is-on': showExpandedTokens }]}
 						onclick={() => (showExpandedTokens = !showExpandedTokens)}
 					>
 						<Icon name="sparkles" class="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -680,17 +681,17 @@
 		{#if currentPreset && currentPreset.items.length > 0}
 			<div
 				class="pb-list"
-				use:dragHandleZone={{ items: currentPreset.items, type: 'pb-items', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }}
+				{@attach dragZone(() => ({ items: currentPreset?.items ?? [], type: 'pb-items', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }))}
 				onconsider={handleDndConsider}
 				onfinalize={handleDndFinalize}
 			>
 				{#each currentPreset.items as item (item.id)}
-					{@const isExpanded = expandedItemIds.has(item.id)}
-					{@const breakdown = getItemTokenBreakdown(item)}
-					{@const unboundMacros = unboundMacrosFor(item.content)}
-				{@const brokenIfs = brokenIfTagsFor(item.content)}
-					{@const depth = promptItemDepth(item)}
-					<div class="pb-row" class:is-expanded={isExpanded}>
+					{const isExpanded = $derived(expandedItemIds.has(item.id))}
+					{const breakdown = $derived(getItemTokenBreakdown(item))}
+					{const unboundMacros = $derived(unboundMacrosFor(item.content))}
+				{const brokenIfs = $derived(brokenIfTagsFor(item.content))}
+					{const depth = $derived(promptItemDepth(item))}
+					<div class={['pb-row', { 'is-expanded': isExpanded }]}>
 						<!-- Header row: the lead grip drags, everything else is a plain click -->
 						<div class="pb-row-head">
 							<!-- Drag handle. The library wires role/tabindex/cursor and Enter/Space
@@ -699,7 +700,7 @@
 							<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 							<span
 								class="pb-lead"
-								use:dragHandle
+								{@attach fromAction(dragHandle)}
 								aria-label="Drag to reorder"
 								title="Drag to reorder"
 								onclick={() => toggleItemExpanded(item.id)}
@@ -708,8 +709,7 @@
 								<span class="pb-lead-grip"><Icon name="menu" class="w-4 h-4" strokeWidth={1.5} /></span>
 							</span>
 							<div
-								class="pb-row-main"
-								class:is-off={!item.enabled}
+								class={['pb-row-main', { 'is-off': !item.enabled }]}
 								role="button"
 								tabindex="0"
 								aria-expanded={isExpanded}
@@ -883,19 +883,19 @@
 			{#if currentPreset.controls && currentPreset.controls.length > 0}
 				<div
 					class="pb-list"
-					use:dragHandleZone={{ items: currentPreset.controls, type: 'pb-controls', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }}
+					{@attach dragZone(() => ({ items: currentPreset?.controls ?? [], type: 'pb-controls', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }))}
 					onconsider={handleControlDndConsider}
 					onfinalize={handleControlDndFinalize}
 				>
 					{#each currentPreset.controls as control (control.id)}
-						{@const isExpanded = expandedControlIds.has(control.id)}
-						{@const err = macroError(control)}
-						<div class="pb-row" class:is-expanded={isExpanded}>
+						{const isExpanded = $derived(expandedControlIds.has(control.id))}
+						{const err = $derived(macroError(control))}
+						<div class={['pb-row', { 'is-expanded': isExpanded }]}>
 							<div class="pb-row-head">
 								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 								<span
 									class="pb-lead"
-									use:dragHandle
+									{@attach fromAction(dragHandle)}
 									aria-label="Drag to reorder"
 									title="Drag to reorder"
 									onclick={() => toggleControlExpanded(control.id)}
@@ -982,19 +982,19 @@
 			{#if sections.length > 0}
 				<div
 					class="pb-list"
-					use:dragHandleZone={{ items: sections, type: 'pb-sections', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }}
+					{@attach dragZone(() => ({ items: sections, type: 'pb-sections', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180, transformDraggedElement: stripBodyFromDragPreview }))}
 					onconsider={handleSectionDndConsider}
 					onfinalize={handleSectionDndFinalize}
 				>
 					{#each sections as section (section.id)}
-						{@const isExpanded = expandedSectionIds.has(section.id)}
-						{@const used = usedGroups.filter((g) => g === section.id).length}
-						<div class="pb-row" class:is-expanded={isExpanded}>
+						{const isExpanded = $derived(expandedSectionIds.has(section.id))}
+						{const used = $derived(usedGroups.filter((g) => g === section.id).length)}
+						<div class={['pb-row', { 'is-expanded': isExpanded }]}>
 							<div class="pb-row-head">
 								<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 								<span
 									class="pb-lead"
-									use:dragHandle
+									{@attach fromAction(dragHandle)}
 									aria-label="Drag to reorder"
 									title="Drag to reorder, this is the order readers meet them in"
 									onclick={() => toggleSectionExpanded(section.id)}
@@ -1019,7 +1019,7 @@
 									{#if section.collapsed}
 										<span class="pb-type">folded</span>
 									{/if}
-									<span class="pb-tokens" class:pb-tokens--warn={used === 0} title="Controls in this section">
+									<span class={['pb-tokens', { 'pb-tokens--warn': used === 0 }]} title="Controls in this section">
 										{used}
 									</span>
 								</div>

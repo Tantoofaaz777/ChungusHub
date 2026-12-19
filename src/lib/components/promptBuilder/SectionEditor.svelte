@@ -71,8 +71,7 @@
 		<div class="se-icons">
 			<button
 				type="button"
-				class="se-icon"
-				class:is-picked={!isSectionIcon(section.icon)}
+				class={['se-icon', { 'is-picked': !isSectionIcon(section.icon) }]}
 				title="No icon"
 				aria-label="No icon"
 				onclick={() => update({ icon: undefined })}
@@ -82,8 +81,7 @@
 			{#each SECTION_ICONS as name (name)}
 				<button
 					type="button"
-					class="se-icon"
-					class:is-picked={section.icon === name}
+					class={['se-icon', { 'is-picked': section.icon === name }]}
 					title={name}
 					aria-label={name}
 					onclick={() => update({ icon: name })}

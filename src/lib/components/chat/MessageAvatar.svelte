@@ -35,8 +35,7 @@
 <div class="avatar-column">
 	<button
 		type="button"
-		class="avatar-frame"
-		class:clickable
+		class={['avatar-frame', { 'clickable': clickable }]}
 		onclick={handleClick}
 		disabled={!clickable}
 		aria-label={clickable ? `View ${name} portrait` : `${name} portrait`}

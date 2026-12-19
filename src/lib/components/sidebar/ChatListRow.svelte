@@ -108,11 +108,12 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="chat-row"
-	class:is-active={isActive}
-	class:is-selected={isSelected}
-	class:is-twin-lit={twinHighlighted}
-	class:menu-open={menuOpen}
+	class={['chat-row', {
+		'is-active': isActive,
+		'is-selected': isSelected,
+		'is-twin-lit': twinHighlighted,
+		'menu-open': menuOpen
+	}]}
 	role="option"
 	aria-selected={isSelected}
 	aria-posinset={position}
@@ -131,7 +132,7 @@
 		aria-label={selecting ? `Select ${chat.title}` : `Open ${chat.title}`}
 	>
 		{#if selecting}
-			<span class="chat-row-check" class:is-checked={checked} aria-hidden="true">
+			<span class={['chat-row-check', { 'is-checked': checked }]} aria-hidden="true">
 				{#if checked}
 					<Icon name="check" class="w-3 h-3" />
 				{/if}

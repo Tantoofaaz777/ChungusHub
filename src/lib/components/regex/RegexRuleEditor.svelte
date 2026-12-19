@@ -155,7 +155,7 @@
 	});
 </script>
 
-<div class="rx-editor" class:is-readonly={readonly}>
+<div class={['rx-editor', { 'is-readonly': readonly }]}>
 	<div class="rx-editor-grid">
 		<label class="rx-field">
 			<span class="section-label">Name</span>
@@ -182,7 +182,7 @@
 
 		<div class="rx-field rx-span">
 			<span class="section-label">Find</span>
-			<div class="rx-refield" class:rx-refield-bad={!!error}>
+			<div class={['rx-refield', { 'rx-refield-bad': !!error }]}>
 				<span class="rx-slash" aria-hidden="true">/</span>
 				<input
 					class="rx-pattern font-mono"
@@ -198,8 +198,7 @@
 					{#each FLAG_OPTIONS as opt (opt.flag)}
 						<button
 							type="button"
-							class="rx-flag"
-							class:is-active-tint={rule.flags.includes(opt.flag)}
+							class={['rx-flag', { 'is-active-tint': rule.flags.includes(opt.flag) }]}
 							title={opt.hint}
 							disabled={readonly}
 							aria-pressed={rule.flags.includes(opt.flag)}
@@ -242,8 +241,7 @@
 				{#each ROLE_OPTIONS as opt (opt.role)}
 					<button
 						type="button"
-						class="rx-chip"
-						class:is-active-tint={rule.targets.includes(opt.role)}
+						class={['rx-chip', { 'is-active-tint': rule.targets.includes(opt.role) }]}
 						disabled={readonly}
 						aria-pressed={rule.targets.includes(opt.role)}
 						onclick={() => onPatch?.({ targets: toggled(rule.targets, opt.role, ['user', 'assistant']) })}
@@ -264,8 +262,7 @@
 				{#each SCOPE_OPTIONS as opt (opt.scope)}
 					<button
 						type="button"
-						class="rx-chip"
-						class:is-active-tint={rule.scopes.includes(opt.scope)}
+						class={['rx-chip', { 'is-active-tint': rule.scopes.includes(opt.scope) }]}
 						disabled={readonly}
 						aria-pressed={rule.scopes.includes(opt.scope)}
 						title={opt.hint}
@@ -314,7 +311,7 @@
 						oninput={(e) => patchDepth('maxDepth', e.currentTarget.value)}
 					/>
 				</label>
-				<span class="rx-depth-reach" class:rx-depth-bad={inverted}>{depthReach ?? 'every turn'}</span>
+				<span class={['rx-depth-reach', { 'rx-depth-bad': inverted }]}>{depthReach ?? 'every turn'}</span>
 			</div>
 			<span class="rx-note">Turns counted back from the newest one, which is 0.</span>
 		</div>
@@ -331,7 +328,7 @@
 			{/if}
 			<span class="rx-try-spacer"></span>
 			{#if matchInfo}
-				<span class="rx-match-count" class:rx-match-zero={matchInfo.count === 0}>
+				<span class={['rx-match-count', { 'rx-match-zero': matchInfo.count === 0 }]}>
 					{#if matchInfo.count === 0}
 						No matches
 					{:else}
@@ -348,7 +345,7 @@
 					<!-- Highlight layer: same text metrics as the textarea, transparent ink, only
 					     the <mark> backgrounds paint. Kept in one template line so pre-wrap sees
 					     no stray whitespace. -->
-					<div class="rx-mirror" aria-hidden="true" bind:this={mirrorEl}>{#if matchInfo}{#each matchInfo.segments as seg, i (i)}{#if seg.match}<mark class="rx-mark" class:rx-mark-zero={seg.text === '' || ZERO_WIDTH_ONLY.test(seg.text)}>{seg.text}</mark>{:else}{seg.text}{/if}{/each}{/if}{'\u200b'}</div>
+					<div class="rx-mirror" aria-hidden="true" bind:this={mirrorEl}>{#if matchInfo}{#each matchInfo.segments as seg, i (i)}{#if seg.match}<mark class={['rx-mark', { 'rx-mark-zero': seg.text === '' || ZERO_WIDTH_ONLY.test(seg.text) }]}>{seg.text}</mark>{:else}{seg.text}{/if}{/each}{/if}{'\u200b'}</div>
 					<textarea
 						class="rx-sample font-mono"
 						rows="4"
@@ -362,7 +359,7 @@
 			</div>
 			<div class="rx-try-pane">
 				<span class="rx-try-label">Result</span>
-				<div class="rx-test-out" class:rx-test-quiet={testOutput === null || testOutput === sampleText}>
+				<div class={['rx-test-out', { 'rx-test-quiet': testOutput === null || testOutput === sampleText }]}>
 					{#if testOutput === null}
 						<span class="rx-test-note">Fix the pattern to see the result.</span>
 					{:else if matchInfo && matchInfo.count === 0}

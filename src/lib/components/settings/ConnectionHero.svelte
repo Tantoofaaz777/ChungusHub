@@ -111,8 +111,7 @@
 			<button
 				bind:this={chipEl}
 				type="button"
-				class="provider-chip"
-				class:open={menuOpen}
+				class={['provider-chip', { 'open': menuOpen }]}
 				onclick={() => (menuOpen = !menuOpen)}
 				aria-haspopup="listbox"
 				aria-expanded={menuOpen}
@@ -131,8 +130,7 @@
 					{#each providers as p (p.name)}
 						<button
 							type="button"
-							class="provider-opt"
-							class:active={p.name === selectedProvider}
+							class={['provider-opt', { 'active': p.name === selectedProvider }]}
 							role="option"
 							aria-selected={p.name === selectedProvider}
 							onclick={() => pickProvider(p.name)}
@@ -179,7 +177,7 @@
 		{@render credentialFields()}
 	{:else}
 		<div class="key-row" data-setting="api-key">
-			<div class="key-wrap" class:binding={status === 'binding'}>
+			<div class={['key-wrap', { 'binding': status === 'binding' }]}>
 				<Icon name="lock" class="key-icon" strokeWidth={1.75} />
 				<input
 					type={showKey ? 'text' : 'password'}
@@ -239,7 +237,7 @@
 						<span class="budget-left">{formatUsd(account.limitRemaining)} left</span>
 						<span class="budget-cap">of {formatUsd(account.limit)}</span>
 					</div>
-					<div class="meter"><div class="meter-fill" class:low={budgetLow} style="width:{budgetPct}%"></div></div>
+					<div class="meter"><div class={['meter-fill', { 'low': budgetLow }]} style="width:{budgetPct}%"></div></div>
 					{#if account.limitReset}<span class="budget-note">resets {account.limitReset}</span>{/if}
 				</div>
 			{:else}

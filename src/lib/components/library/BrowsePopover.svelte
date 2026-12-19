@@ -51,7 +51,7 @@
 <div class="brw-pop" bind:this={rootRef}>
 	{@render trigger({ toggle, open })}
 	{#if open}
-		<div transition:menuMotion class="brw-pop-panel" class:brw-pop-panel--menu={variant === 'menu'}>
+		<div transition:menuMotion class={['brw-pop-panel', { 'brw-pop-panel--menu': variant === 'menu' }]}>
 			{@render children()}
 		</div>
 	{/if}

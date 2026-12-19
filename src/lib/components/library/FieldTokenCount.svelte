@@ -36,8 +36,7 @@
 
 <button
 	type="button"
-	class="field-token-count"
-	class:has-count={count !== null}
+	class={['field-token-count', { 'has-count': count !== null }]}
 	onclick={measure}
 	disabled={counting}
 	aria-label={count === null

@@ -11,6 +11,7 @@
 	import { QUANTIZATION_LEVELS, isRoutingEmpty, type ModelEndpoint, type RoutingConfig } from '#lib/types/llm.ts';
 	import { formatPricePerMillion, formatContext } from '#lib/utils/modelFormat.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** The connection whose OpenRouter routing (for its single model) is being edited. */
@@ -391,9 +392,9 @@
 	</div>
 
 		{#snippet provBadges(row: ProviderRow)}
-			{@const h = healthOf(row)}
-			{@const pin = priceShort(row.promptPrice)}
-			{@const pout = priceShort(row.price)}
+			{const h = $derived(healthOf(row))}
+			{const pin = $derived(priceShort(row.promptPrice))}
+			{const pout = $derived(priceShort(row.price))}
 			<div class="prov-badges">
 				{#if h}<span class="hdot hdot-{h}" title={h === 'ok' ? 'Healthy' : h === 'warn' ? 'Degraded' : 'Down / unstable'}></span>{/if}
 				{#if pin || pout}
@@ -431,7 +432,7 @@
 					{:else}
 						<ul class="picked">
 							{#each selectedRows as row, i (row.tag)}
-								{@const pinReason = disqualifyReason(row)}
+								{const pinReason = $derived(disqualifyReason(row))}
 								<li class="picked-row">
 									<span class="rank">{i + 1}</span>
 									<div class="prov-main">
@@ -485,7 +486,7 @@
 												bind:value={providerSearch}
 												autocomplete="off"
 												spellcheck="false"
-												use:autofocus
+												{@attach fromAction(autofocus)}
 											/>
 										</div>
 										<Select variant="compact" bind:value={availSort} aria-label="Sort providers">
@@ -500,8 +501,8 @@
 								{:else}
 									<ul class="available scrollable">
 										{#each filteredAvailable as row (row.tag)}
-											{@const reason = disqualifyReason(row)}
-											<li class="avail-row" class:dim={!!reason}>
+											{const reason = $derived(disqualifyReason(row))}
+											<li class={['avail-row', { 'dim': !!reason }]}>
 												<div class="prov-main">
 													<span class="prov-name">{row.providerName}</span>
 													{@render provBadges(row)}
@@ -551,7 +552,7 @@
 
 				<!-- Fallbacks -->
 				{#if order.length > 0}
-					<div class="toggle-row" use:toggleRow>
+					<div class="toggle-row" {@attach fromAction(toggleRow)}>
 						<div class="tr-text">
 							<span class="toggle-label">Allow fallback to other providers</span>
 							<span class="toggle-hint">Off = use only the pinned providers, fail if all are down.</span>
@@ -565,7 +566,7 @@
 			<section class="card">
 				<span class="card-title">Routing</span>
 
-				<div class="toggle-row" use:toggleRow>
+				<div class="toggle-row" {@attach fromAction(toggleRow)}>
 					<div class="tr-text">
 						<span class="toggle-label">Only providers that honor my sampling settings</span>
 						<span class="toggle-hint">Skip any provider that would silently drop temperature, top_p, etc.</span>
@@ -581,7 +582,7 @@
 					</div>
 					<div class="segmented">
 						{#each SORTS as s (s.mode)}
-							<button type="button" class="seg" class:is-active-tint={sort === s.mode} onclick={() => (sort = s.mode)}>
+							<button type="button" class={['seg', { 'is-active-tint': sort === s.mode }]} onclick={() => (sort = s.mode)}>
 								{s.label}
 							</button>
 						{/each}
@@ -614,7 +615,7 @@
 					</div>
 					<div class="chips">
 						{#each QUANTIZATION_LEVELS as q (q)}
-							<button type="button" class="chip" class:is-active-tint={quantizations.has(q)} onclick={() => toggleQuant(q)}>
+							<button type="button" class={['chip', { 'is-active-tint': quantizations.has(q) }]} onclick={() => toggleQuant(q)}>
 								{q}
 							</button>
 						{/each}
@@ -625,11 +626,11 @@
 			<!-- Privacy -->
 			<section class="card">
 				<span class="card-title">Privacy</span>
-				<div class="toggle-row compact" use:toggleRow>
+				<div class="toggle-row compact" {@attach fromAction(toggleRow)}>
 					<span class="toggle-label">Only providers that don't store data</span>
 					<Toggle checked={dataDeny} onchange={(v) => (dataDeny = v)} label="Only providers that don't store data" />
 				</div>
-				<div class="toggle-row compact" use:toggleRow>
+				<div class="toggle-row compact" {@attach fromAction(toggleRow)}>
 					<span class="toggle-label">Require zero-data-retention (ZDR) endpoints</span>
 					<Toggle checked={zdr} onchange={(v) => (zdr = v)} label="Require zero-data-retention (ZDR) endpoints" />
 				</div>

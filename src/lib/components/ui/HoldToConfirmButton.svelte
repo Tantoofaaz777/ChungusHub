@@ -96,8 +96,7 @@
 
 <button
 	type="button"
-	class="hold-confirm hold-{shape}"
-	class:is-holding={holding}
+	class={[`hold-confirm hold-${shape ?? ''}`, { 'is-holding': holding }]}
 	{disabled}
 	title={needsHold ? 'Press and hold to confirm' : undefined}
 	aria-label={needsHold ? 'Press and hold to confirm' : undefined}
@@ -110,7 +109,7 @@
 	onkeyup={cancel}
 >
 	<span class="hold-fill" style:transition-duration="{holding ? holdMs : 120}ms"></span>
-	<span class="hold-content" class:hint-visible={showHint}>
+	<span class={['hold-content', { 'hint-visible': showHint }]}>
 		{#if showHint}
 			<span class="hold-hint">Press and hold</span>
 		{:else}

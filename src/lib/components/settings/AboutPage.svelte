@@ -186,8 +186,7 @@
 			     and what the streak finally does is a row appearing in the settings list. -->
 			{#each pops as p (p.id)}
 				<span
-					class="pop"
-					class:pop-final={p.final}
+					class={['pop', { 'pop-final': p.final }]}
 					style="--pop-x: {p.x}rem"
 					aria-hidden="true">{p.text}</span
 				>

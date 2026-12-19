@@ -21,7 +21,7 @@
 
 <div class="chat-avatars" style="--avatar-size: {size}px;">
 	{#each shown as member (member.libraryEntryId)}
-		{@const url = imageService.thumbnailUrl(member.imageUrl ?? undefined)}
+		{const url = $derived(imageService.thumbnailUrl(member.imageUrl ?? undefined))}
 		<div
 			class="chat-avatar"
 			title={member.name || 'Unnamed'}

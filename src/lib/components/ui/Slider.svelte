@@ -103,7 +103,7 @@
 	let fill = $derived(max > min ? (value - min) / (max - min) : 0);
 </script>
 
-<div class="slider" class:disabled>
+<div class={['slider', { 'disabled': disabled }]}>
 	<input
 		type="range"
 		{min}

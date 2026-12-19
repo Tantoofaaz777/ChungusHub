@@ -41,8 +41,7 @@
 		{:else}
 			<button
 				type="button"
-				class="pager-btn"
-				class:is-current={item === page}
+				class={['pager-btn', { 'is-current': item === page }]}
 				aria-current={item === page ? 'page' : undefined}
 				onclick={() => onPage(item)}
 			>

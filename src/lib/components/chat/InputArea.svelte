@@ -899,8 +899,7 @@
 		<button
 			type="button"
 			onclick={() => (authorsNotesOpen = true)}
-			class="composer-icon-btn steering-trigger"
-			class:steering-trigger--active={authorsNotesActive}
+			class={['composer-icon-btn steering-trigger', { 'steering-trigger--active': authorsNotesActive }]}
 			aria-label="Author's notes"
 			aria-haspopup="dialog"
 			aria-expanded={authorsNotesOpen}
@@ -921,8 +920,7 @@
 		<button
 			type="button"
 			onclick={toggleSteering}
-			class="composer-icon-btn steering-trigger"
-			class:steering-trigger--active={steeringActive}
+			class={['composer-icon-btn steering-trigger', { 'steering-trigger--active': steeringActive }]}
 			aria-label="Steering"
 			aria-haspopup="dialog"
 			aria-expanded={steeringOpen}
@@ -936,7 +934,7 @@
 	{/if}
 {/snippet}
 
-<div class="input-shell" class:input-shell--float={compact}>
+<div class={['input-shell', { 'input-shell--float': compact }]}>
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
 		     so the transcript shortens and nothing about the story is covered. -->
@@ -967,10 +965,11 @@
 		<!-- The composer is the drop target for pictures. Other files are refused by name
 		     rather than quietly ignored. -->
 		<div
-			class="composer-shell input-base"
-			class:composer-shell--frozen={transformOpen}
-			class:composer-shell--command={commandOpen}
-			class:composer-shell--compact={compact}
+			class={['composer-shell input-base', {
+				'composer-shell--frozen': transformOpen,
+				'composer-shell--command': commandOpen,
+				'composer-shell--compact': compact
+			}]}
 			style="box-shadow: var(--shadow-sm);"
 			ondragenter={handleDragEnter}
 			ondragover={handleDragOver}
@@ -1015,14 +1014,15 @@
 					{/if}
 				</div>
 			{/if}
-			<div class="composer-main" class:is-tall={compact}>
+			<div class={['composer-main', { 'is-tall': compact }]}>
 				{#if compact && hasMore}
 					<div class="composer-menu-wrap relative self-end" bind:this={moreWrap}>
 						<button
 							type="button"
-							class="composer-icon-btn steering-trigger composer-more-btn"
-							class:composer-icon-btn--active={moreOpen}
-							class:steering-trigger--active={oocMode}
+							class={['composer-icon-btn steering-trigger composer-more-btn', {
+								'composer-icon-btn--active': moreOpen,
+								'steering-trigger--active': oocMode
+							}]}
 							onclick={() => (moreOpen = !moreOpen)}
 							aria-label={oocMode ? 'More (OOC mode is on)' : 'More'}
 							title="More"
@@ -1159,8 +1159,7 @@
 						<button
 							type="button"
 							onclick={() => (menuOpen = !menuOpen)}
-							class="composer-icon-btn"
-							class:composer-icon-btn--active={menuOpen}
+							class={['composer-icon-btn', { 'composer-icon-btn--active': menuOpen }]}
 							aria-label="Chat actions"
 							title="Chat actions"
 							aria-haspopup="dialog"
@@ -1289,8 +1288,7 @@
 					{#if featurePromptsStore.impersonateEnabled && chatStore.activeChatId}
 						<button
 							type="button"
-							class="composer-icon-btn"
-							class:composer-icon-btn--active={transformKind === 'impersonate'}
+							class={['composer-icon-btn', { 'composer-icon-btn--active': transformKind === 'impersonate' }]}
 							disabled={isStreaming || transformOpen || !content.trim()}
 							aria-label="Impersonate"
 							title={transformOpen
@@ -1305,14 +1303,14 @@
 					{/if}
 
 					{#if featurePromptsStore.oocEnabled && chatStore.activeChatId}
-						<button type="button" class="composer-icon-btn ooc-trigger" class:ooc-trigger--active={oocMode}
+						<button type="button" class={['composer-icon-btn ooc-trigger', { 'ooc-trigger--active': oocMode }]}
 							onclick={toggleOocMode} aria-label="OOC mode" aria-pressed={oocMode} title="OOC mode">
 							<Icon name="robot" class="w-4 h-4" />
 						</button>
 					{/if}
 
 					{#if chatStore.activeChatId}
-						<button type="button" class="composer-icon-btn" class:composer-icon-btn--active={bookmarksOpen}
+						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': bookmarksOpen }]}
 							onclick={() => bookmarksOpen = true} aria-label="Bookmarks" title="Bookmarks"
 							aria-haspopup="dialog" aria-expanded={bookmarksOpen}>
 							<Icon name="star" class="w-4 h-4" />

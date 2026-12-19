@@ -25,6 +25,7 @@
 		type BackupInterval,
 		type SnapshotManifest
 	} from '#shared/backups.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	const INTERVALS = [
@@ -311,7 +312,7 @@
 				text="A snapshot of everything you have made: chats, characters, lorebooks, presets and their pictures. One is always taken before the app upgrades its database, whatever this is set to. Your password and device list are never included."
 			/>
 		</div>
-		<div class="toggle-row" use:toggleRow>
+		<div class="toggle-row" {@attach fromAction(toggleRow)}>
 			<span class="toggle-label">Back up on a schedule</span>
 			<Toggle
 				checked={settings.automatic}
@@ -430,8 +431,8 @@
 		{:else}
 			<ul class="list">
 				{#each snapshots as s (s.id)}
-					{@const stale = tooNew(s)}
-					<li class="row" class:selected={selected.has(s.id)} class:stale>
+					{const stale = $derived(tooNew(s))}
+					<li class={['row', { 'selected': selected.has(s.id), 'stale': stale }]}>
 						{#if selecting}
 							<label class="pick">
 								<input
@@ -444,8 +445,7 @@
 						{:else}
 							<button
 								type="button"
-								class="pin"
-								class:on={s.pinned}
+								class={['pin', { 'on': s.pinned }]}
 								onclick={() => togglePin(s)}
 								disabled={operationBusy || !!pendingRestoreId}
 								title={s.pinned ? 'Pinned: never removed automatically' : 'Pin so it is never removed automatically'}

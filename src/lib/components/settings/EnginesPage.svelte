@@ -29,7 +29,7 @@
 		<section class="card">
 			<div class="rows">
 				{#each ENGINES as engine (engine.id)}
-					<div class="engine" class:is-off={!engine.enabled.get()}>
+					<div class={['engine', { 'is-off': !engine.enabled.get() }]}>
 						<button
 							type="button"
 							class="row-main"

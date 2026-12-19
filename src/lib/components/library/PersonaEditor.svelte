@@ -552,7 +552,7 @@
 	</div>
 
 	{#if framing}
-		{@const target = framing}
+		{const target = $derived(framing)}
 		<PortraitFramingDialog
 			open={true}
 			onSave={(next) => target.versionId

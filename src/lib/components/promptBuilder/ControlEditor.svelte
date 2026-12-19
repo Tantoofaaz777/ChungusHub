@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, type DndEvent } from 'svelte-dnd-action';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
@@ -17,6 +17,8 @@
 		PromptControlOption,
 		PromptSection
 	} from '#lib/types/database.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	interface Props {
 		control: PromptControl;
@@ -197,7 +199,7 @@
 			id="ctrl-help-{control.id}"
 			value={control.help ?? ''}
 			oninput={(e) => update({ help: (e.target as HTMLTextAreaElement).value })}
-			use:autoResize={220}
+			{@attach fromAction(autoResize, () => 220)}
 			placeholder="Explain what this does for the reader, a sentence or a paragraph"
 			class="input-base w-full px-3 py-2 text-text-primary font-ui text-sm resize-none"
 		></textarea>
@@ -414,14 +416,14 @@
 			{:else}
 				<div
 					class="ce-options"
-					use:dragHandleZone={{ items: optionList, type: 'pb-control-options', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180 }}
+					{@attach dragZone(() => ({ items: optionList, type: 'pb-control-options', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180 }))}
 					onconsider={considerOptions}
 					onfinalize={finalizeOptions}
 				>
 					{#each optionList as option (option.id)}
 						<div class="ce-option">
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
-							<span class="ce-option-grip" use:dragHandle aria-label="Drag to reorder" title="Drag to reorder">
+							<span class="ce-option-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
 								<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
 							</span>
 							<!-- Default marker -->

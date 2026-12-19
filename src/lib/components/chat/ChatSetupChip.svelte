@@ -552,8 +552,7 @@
 	<div class="setup-chip-wrap">
 		<button
 			type="button"
-			class="setup-chip"
-			class:is-open={open}
+			class={['setup-chip', { 'is-open': open }]}
 			onclick={() => (open ? close() : (open = true))}
 			aria-haspopup="dialog"
 			aria-expanded={open}
@@ -584,10 +583,10 @@
 			placement={sheet ? 'sheet' : 'center'}
 			bare
 		>
-			<div class="setup-panel" class:is-sheet={sheet} bind:this={panelRef}>
+			<div class={['setup-panel', { 'is-sheet': sheet }]} bind:this={panelRef}>
 				<!-- One header for both levels: the panel's title, or the category drilled into
 				     and the way back out. -->
-				<div class="setup-head" class:is-root={!active}>
+				<div class={['setup-head', { 'is-root': !active }]}>
 					{#if active}
 						<!-- The whole "‹ Category" line is the way back, not just the chevron: the line
 						     reads as one control, and a 22px icon alone left the name a dead spot
@@ -662,15 +661,14 @@
 					     not one of the things being searched, so it stands down while a query is
 					     typed rather than sitting unmatched inside a filtered list. -->
 					{#if active.app && !query.trim()}
-						{@const following = active.picked.size === 0}
+						{const following = $derived(active.picked.size === 0)}
 						<button
 							type="button"
-							class="setup-row setup-app-row"
-							class:is-picked={following}
+							class={['setup-row setup-app-row', { 'is-picked': following }]}
 							disabled={busy}
 							onclick={() => active?.pick(null)}
 						>
-							<span class="setup-check" class:is-visible={following}>
+							<span class={['setup-check', { 'is-visible': following }]}>
 								<Icon name="check" class="w-3.5 h-3.5" />
 							</span>
 							<span class="setup-app-main">
@@ -687,17 +685,16 @@
 						<p class="setup-group">{active.noun}</p>
 					{/if}
 
-					<div class="setup-list" class:is-grid={asFaces}>
+					<div class={['setup-list', { 'is-grid': asFaces }]}>
 						{#if shown.length === 0}
 							<p class="setup-note">Nothing matches that</p>
 						{:else if asFaces}
 							<div class="setup-grid">
 								{#each shown as option (option.id)}
-									{@const isPicked = active.picked.has(option.id)}
+									{const isPicked = $derived(active.picked.has(option.id))}
 									<button
 										type="button"
-										class="setup-tile"
-										class:is-picked={isPicked}
+										class={['setup-tile', { 'is-picked': isPicked }]}
 										title={option.name}
 										disabled={busy}
 										onclick={() => active?.pick(option.id)}
@@ -715,24 +712,25 @@
 							</div>
 						{:else}
 							{#each shown as option (option.id)}
-								{@const isPicked = active.picked.has(option.id)}
+								{const isPicked = $derived(active.picked.has(option.id))}
 								<!-- The check is what is in force, a different question from what this chat
 								     claimed: a row something else brings is in the story too, and a
 								     muted one is out of it however it got there. -->
-								{@const inPlay = (isPicked || !!option.held) && !option.muted}
+								{const inPlay = $derived((isPicked || !!option.held) && !option.muted)}
 								<!-- A row that toggles announces itself as one: its check is a state the press
 								     changes, not a pick that answers the panel and dismisses it. -->
 								<button
 									type="button"
 									aria-pressed={active.multi ? inPlay : undefined}
-									class="setup-row"
-									class:is-picked={isPicked && !option.muted}
-									class:is-held={!!option.held && !isPicked && !option.muted}
-									class:is-muted={option.muted}
+									class={['setup-row', {
+										'is-picked': isPicked && !option.muted,
+										'is-held': !!option.held && !isPicked && !option.muted,
+										'is-muted': option.muted
+									}]}
 									disabled={busy}
 									onclick={() => active?.pick(option.id)}
 								>
-									<span class="setup-check" class:is-visible={inPlay}>
+									<span class={['setup-check', { 'is-visible': inPlay }]}>
 										<Icon name="check" class="w-3.5 h-3.5" />
 									</span>
 									{#if active.faces}

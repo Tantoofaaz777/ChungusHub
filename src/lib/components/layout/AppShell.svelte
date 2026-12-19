@@ -261,7 +261,11 @@
 
 </script>
 
-<div class="app-shell surface-shell" class:desktop-shell={viewport.desktopLayout} class:desktop-right={viewport.desktopLayout && desktopLayoutStore.side === 'right'} class:touch-shell={!viewport.desktopLayout}>
+<div class={['app-shell surface-shell', {
+	'desktop-shell': viewport.desktopLayout,
+	'desktop-right': viewport.desktopLayout && desktopLayoutStore.side === 'right',
+	'touch-shell': !viewport.desktopLayout
+}]}>
 	{#if viewport.desktopLayout}<TitleBar />{/if}
 	<ToastContainer />
 	{#if !viewport.desktopLayout}<ScrollIndicator />{/if}

@@ -87,14 +87,13 @@
 		<Icon name="chevronDown" class="w-3 h-3" strokeWidth={2} />
 	</button>
 	{#if open}
-		<div class="popover surface-float slide-up" class:popover-start={align === 'start'} bind:this={popover}>
+		<div class={['popover surface-float slide-up', { 'popover-start': align === 'start' }]} bind:this={popover}>
 			{#if sources}
 				<div class="sources" role="radiogroup" aria-label={label}>
 					{#each sources as s (s.value)}
 						<button
 							type="button"
-							class="source"
-							class:is-active-tint={s.value === source}
+							class={['source', { 'is-active-tint': s.value === source }]}
 							role="radio"
 							aria-checked={s.value === source}
 							onclick={() => pickSource(s.value)}

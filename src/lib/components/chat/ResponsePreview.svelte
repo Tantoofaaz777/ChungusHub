@@ -13,6 +13,7 @@
 	import { imageService } from '#lib/services/imageService.ts';
 	import MessageReasoning from './MessageReasoning.svelte';
 	import ImageLightbox from '#lib/components/ui/ImageLightbox.svelte';
+	import { fromAction } from 'svelte/attachments';
 
 	let { message, depth = 0 }: { message: Message; depth?: number } = $props();
 	const character = $derived(characterLibraryStore.entries.find(entry => entry.id === chatStore.activeChat?.characterId));
@@ -37,7 +38,7 @@
 	</div>
 	<ImageLightbox {images} bind:index={viewerIndex} alt="Response attachment" onClose={() => viewerIndex = null} />
 {/if}
-<div class="prose-chat response-preview" use:renderedHtml={html}></div>
+<div class="prose-chat response-preview" {@attach fromAction(renderedHtml, () => html)}></div>
 
 <style>
 	.response-preview { overflow-wrap:anywhere; line-height:1.75; }

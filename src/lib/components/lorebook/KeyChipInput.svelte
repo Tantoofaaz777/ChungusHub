@@ -26,6 +26,7 @@
 		type LorebookKeyRules
 	} from '#lib/lorebook/types.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		/** Current keys (source of truth lives in the store). */
@@ -179,8 +180,9 @@
 	{#each keys as key, i (key + '|' + i)}
 		<span
 			in:scale={{ duration: reduce ? 0 : 120, start: 0.85 }}
-			class="chip inline-flex items-center gap-1 rounded-full pl-2 pr-1 py-0.5"
-			class:is-broken={isBroken(key)}
+			class={['chip inline-flex items-center gap-1 rounded-full pl-2 pr-1 py-0.5', {
+				'is-broken': isBroken(key)
+			}]}
 		>
 			<button
 				type="button"
@@ -225,9 +227,9 @@
 </label>
 
 {#snippet picker(key: string)}
-	{@const { effective, inherited } = matchOf(key)}
-	{@const regex = parseRegexKey(key)}
-	<div class="kp" tabindex="-1" bind:this={pickerEl} use:anchorTo={anchorEl}>
+	{const { effective, inherited } = $derived(matchOf(key))}
+	{const regex = $derived(parseRegexKey(key))}
+	<div class="kp" tabindex="-1" bind:this={pickerEl} {@attach fromAction(anchorTo, () => anchorEl)}>
 		<p class="kp-key font-mono">{key}</p>
 		{#if regex}
 			<p class="kp-note">
@@ -240,8 +242,7 @@
 				{#each LOREBOOK_KEY_MODES as mode (mode.id)}
 					<button
 						type="button"
-						class="kp-mode"
-						class:is-active={effective.mode === mode.id}
+						class={['kp-mode', { 'is-active': effective.mode === mode.id }]}
 						role="radio"
 						aria-checked={effective.mode === mode.id}
 						title={mode.hint}

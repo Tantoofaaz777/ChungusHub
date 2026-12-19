@@ -21,6 +21,7 @@
 		type RangeValue
 	} from '#lib/utils/prompt-controls.ts';
 	import type { PromptControl, PromptControlAdvice } from '#lib/types/database.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	interface Props {
 		control: PromptControl;
@@ -119,9 +120,9 @@
 	let optionsCarryReasons = $derived((control.options ?? []).some((o) => o.description));
 </script>
 
-<div class="pcf-card" class:is-modified={modified}>
+<div class={['pcf-card', { 'is-modified': modified }]}>
 	<!-- Toggles act right in the header row: no lonely switch floating in a card body. -->
-	<div class="pcf-head" class:pcf-head--inline={control.type === 'toggle'}>
+	<div class={['pcf-head', { 'pcf-head--inline': control.type === 'toggle' }]}>
 		<div class="pcf-head-text">
 			<span class="pcf-label-row">
 				<span class="pcf-label">{control.label || 'Untitled'}</span>
@@ -166,7 +167,7 @@
 		/>
 	{:else if control.type === 'textarea'}
 		<textarea
-			use:autoResize={300}
+			{@attach fromAction(autoResize, () => 300)}
 			value={value as string}
 			oninput={(e) => onChange((e.target as HTMLTextAreaElement).value)}
 			placeholder={control.placeholder ?? ''}
@@ -182,14 +183,14 @@
 				value={value as number}
 				aria-label={control.label || 'Untitled'}
 				oninput={(e) => onChange(Number((e.target as HTMLInputElement).value))}
-				use:rangeReset={{ defaultValue: baselineValue as number, apply: (v) => onChange(v) }}
+				{@attach fromAction(rangeReset, () => ({ defaultValue: baselineValue as number, apply: (v) => onChange(v) }))}
 				class="flex-1 h-2 bg-bg-tertiary rounded-lg appearance-none cursor-pointer accent-accent"
 			/>
 			<span class="pcf-slider-value">{value}</span>
 		</div>
 	{:else if control.type === 'range'}
 		<div class="pcf-slider">
-			<div class="pcf-range" class:low-on-top={lowOnTop}>
+			<div class={['pcf-range', { 'low-on-top': lowOnTop }]}>
 				<span class="pcf-range-rail"></span>
 				<span
 					class="pcf-range-fill"
@@ -226,13 +227,12 @@
 			<p class="pcf-option-note">{selectedOption.description}</p>
 		{/if}
 	{:else if control.type === 'radio'}
-		<div class="pcf-radios" class:pcf-radios--reasoned={optionsCarryReasons}>
+		<div class={['pcf-radios', { 'pcf-radios--reasoned': optionsCarryReasons }]}>
 			{#each control.options ?? [] as option (option.id)}
-				{@const selected = value === option.id}
+				{const selected = $derived(value === option.id)}
 				<button
 					type="button"
-					class="pcf-radio"
-					class:is-selected={selected}
+					class={['pcf-radio', { 'is-selected': selected }]}
 					onclick={() => onChange(option.id)}
 				>
 					<span class="pcf-radio-label">{option.label || 'Untitled'}</span>
@@ -245,11 +245,10 @@
 	{:else if control.type === 'tags'}
 		<div class="pcf-tags">
 			{#each control.options ?? [] as option (option.id)}
-				{@const selected = tags.includes(option.id)}
+				{const selected = $derived(tags.includes(option.id))}
 				<button
 					type="button"
-					class="pcf-tag"
-					class:is-selected={selected}
+					class={['pcf-tag', { 'is-selected': selected }]}
 					title={option.description}
 					onclick={() => toggleTag(option.id)}
 				>

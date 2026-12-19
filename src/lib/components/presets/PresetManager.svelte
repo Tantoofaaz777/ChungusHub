@@ -268,9 +268,7 @@
 		{#snippet trigger({ toggle, open })}
 			<button
 				type="button"
-				class="pm-menu-btn"
-				class:pm-compact={compact}
-				class:is-open={open}
+				class={['pm-menu-btn', { 'pm-compact': compact, 'is-open': open }]}
 				disabled={busy}
 				title="Preset actions"
 				aria-label="Preset actions"

@@ -85,7 +85,7 @@
 
 <div bind:this={container} class="flex items-center flex-nowrap gap-1 overflow-hidden {className}">
 	{#each tags.slice(0, shown) as tag}
-		{@const sizing = fit === 0 ? 'truncate min-w-0' : 'shrink-0 whitespace-nowrap'}
+		{const sizing = $derived(fit === 0 ? 'truncate min-w-0' : 'shrink-0 whitespace-nowrap')}
 		{#if onTagClick}
 			<!-- No whitespace around {tag}: the mirror measures a bare span, and a
 			     collapsed space either side would make the real chip wider than measured. -->

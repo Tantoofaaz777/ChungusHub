@@ -74,8 +74,7 @@
 			<div class="ex-segment" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
 				<button
 					type="button"
-					class="ex-seg-btn"
-					class:is-active={format === 'png'}
+					class={['ex-seg-btn', { 'is-active': format === 'png' }]}
 					onclick={() => (format = 'png')}
 				>
 					<Icon name="image" class="w-4 h-4" />
@@ -83,14 +82,13 @@
 				</button>
 				<button
 					type="button"
-					class="ex-seg-btn"
-					class:is-active={format === 'json'}
+					class={['ex-seg-btn', { 'is-active': format === 'json' }]}
 					onclick={() => (format = 'json')}
 				>
 					<Icon name="download" class="w-4 h-4" />
 					JSON
 				</button>
-				<button type="button" class="ex-seg-btn" class:is-active={format === 'charx'} onclick={() => { format = 'charx'; schema = 'v3'; }}>
+				<button type="button" class={['ex-seg-btn', { 'is-active': format === 'charx' }]} onclick={() => { format = 'charx'; schema = 'v3'; }}>
 					<Icon name="download" class="w-4 h-4" /> CHARX
 				</button>
 			</div>
@@ -104,8 +102,8 @@
 			<div class="flex flex-col gap-2">
 				<span class="ex-label">Card version</span>
 				<div class="ex-segment">
-					<button type="button" class="ex-seg-btn" class:is-active={schema === 'v3'} onclick={() => (schema = 'v3')}>V3</button>
-					<button type="button" class="ex-seg-btn" class:is-active={schema === 'v2'} onclick={() => (schema = 'v2')}>V2 compatibility</button>
+					<button type="button" class={['ex-seg-btn', { 'is-active': schema === 'v3' }]} onclick={() => (schema = 'v3')}>V3</button>
+					<button type="button" class={['ex-seg-btn', { 'is-active': schema === 'v2' }]} onclick={() => (schema = 'v2')}>V2 compatibility</button>
 				</div>
 			</div>
 		{/if}
@@ -116,7 +114,7 @@
 				<div class="flex flex-col gap-2">
 					<span class="ex-label">Version</span>
 					<div class="flex flex-col gap-1">
-						<label class="ex-radio" class:is-active={versionSel === 'all'}>
+						<label class={['ex-radio', { 'is-active': versionSel === 'all' }]}>
 							<input type="radio" name="version" value="all" bind:group={versionSel} />
 							<span class="ex-radio-body">
 								<span class="ex-radio-name">All versions</span>
@@ -126,8 +124,8 @@
 							</span>
 						</label>
 						{#each single.versions as version (version.id)}
-							{@const isActive = version.id === single.entry.activeVersionId}
-							<label class="ex-radio" class:is-active={versionSel === version.id}>
+							{const isActive = $derived(version.id === single.entry.activeVersionId)}
+							<label class={['ex-radio', { 'is-active': versionSel === version.id }]}>
 								<input type="radio" name="version" value={version.id} bind:group={versionSel} />
 								<span class="ex-radio-body">
 									<span class="ex-radio-name">

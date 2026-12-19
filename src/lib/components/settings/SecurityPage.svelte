@@ -23,6 +23,7 @@
 	import MockupTip from '#lib/components/mockups/MockupTip.svelte';
 	import IpAllowlistMockup from '#lib/components/mockups/IpAllowlistMockup.svelte';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	const MIN_PASSWORD_LENGTH = 4;
@@ -338,7 +339,7 @@
 		</header>
 
 		<div class="card-body">
-			<div class="row" use:toggleRow>
+			<div class="row" {@attach fromAction(toggleRow)}>
 				<div class="row-copy">
 					<span class="row-label">Open on the network</span>
 					<span class="row-desc">
@@ -380,7 +381,7 @@
 			</header>
 
 			<div class="card-body">
-				<div class="row" use:toggleRow>
+				<div class="row" {@attach fromAction(toggleRow)}>
 					<div class="row-copy">
 						<span class="row-label">Require approval</span>
 						{#if !allowlistEnabled}
@@ -426,9 +427,7 @@
 
 						<div class="row">
 							<span
-								class="device-dot"
-								class:is-you={isHostDevice}
-								class:is-online={hostOnline}
+								class={['device-dot', { 'is-you': isHostDevice, 'is-online': hostOnline }]}
 								title={hostOnline ? 'Connected right now' : undefined}
 							></span>
 							<div class="row-copy">
@@ -442,9 +441,7 @@
 						{#each listedDevices as ip (ip)}
 							<div class="row" transition:slide={{ duration: 160 }}>
 								<span
-									class="device-dot"
-									class:is-you={ip === yourIp}
-									class:is-online={online.includes(ip)}
+									class={['device-dot', { 'is-you': ip === yourIp, 'is-online': online.includes(ip) }]}
 									title={online.includes(ip) ? 'Connected right now' : undefined}
 								></span>
 								<div class="row-copy">
@@ -495,7 +492,7 @@
 									placeholder="e.g. 192.168.1.23"
 									autocomplete="off"
 									spellcheck="false"
-									use:focusOnMount
+									{@attach fromAction(focusOnMount)}
 								/>
 								<button class="primary-btn" type="submit" disabled={busy || !newIp.trim()}>
 									Allow
@@ -565,7 +562,7 @@
 					</div>
 				{:else}
 					<!-- Password exists: an on/off switch, the idle window, a folded change form. -->
-					<div class="row" use:toggleRow>
+					<div class="row" {@attach fromAction(toggleRow)}>
 						<div class="row-copy">
 							<span class="row-label">Require password</span>
 							<span class="row-desc">
@@ -644,7 +641,7 @@
 										placeholder="New password ({MIN_PASSWORD_LENGTH}+ characters)"
 										autocomplete="new-password"
 										spellcheck="false"
-										use:focusOnMount
+										{@attach fromAction(focusOnMount)}
 									/>
 									<button
 										class="eye-btn"

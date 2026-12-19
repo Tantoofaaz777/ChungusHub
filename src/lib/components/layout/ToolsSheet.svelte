@@ -44,11 +44,10 @@
 <Dialog {open} {onClose} title="Tools" titleAlign="center" titleDivider={false} hideClose size="sm" placement="sheet" bare>
 	<div class="tools-grid">
 		{#each TOOLS as tool (tool.overlay)}
-			{@const reporting = tool.overlay === 'memory' && memoryStanding.kind !== 'idle'}
+			{const reporting = $derived(tool.overlay === 'memory' && memoryStanding.kind !== 'idle')}
 			<button
 				type="button"
-				class="tools-tile"
-				class:is-active={uiStore.activeOverlay === tool.overlay}
+				class={['tools-tile', { 'is-active': uiStore.activeOverlay === tool.overlay }]}
 				onclick={() => openTool(tool.overlay)}
 			>
 				<span class="tools-head">
@@ -61,7 +60,7 @@
 					</span>
 					<span class="tools-name">{tool.label}</span>
 				</span>
-				<span class="tools-hint" class:is-status={reporting}>{hintFor(tool)}</span>
+				<span class={['tools-hint', { 'is-status': reporting }]}>{hintFor(tool)}</span>
 			</button>
 		{/each}
 		<button type="button" class="tools-tile" onclick={openBuilder}>
@@ -71,14 +70,14 @@
 			</span>
 			<span class="tools-hint">Edit the preset in use</span>
 		</button>
-		<button type="button" class="tools-tile" class:is-active={uiStore.debugPanelOpen} onclick={openDebug}>
+		<button type="button" class={['tools-tile', { 'is-active': uiStore.debugPanelOpen }]} onclick={openDebug}>
 			<span class="tools-head">
-				<span class="tools-icon" class:has-warning={!!promptTokensStore.warning}>
+				<span class={['tools-icon', { 'has-warning': !!promptTokensStore.warning }]}>
 					<Icon name={promptTokensStore.warning ? 'warning' : 'wrench'} class="w-3.5 h-3.5" />
 				</span>
 				<span class="tools-name">Prompt Debug</span>
 			</span>
-			<span class="tools-hint" class:is-warning={!!promptTokensStore.warning}>
+			<span class={['tools-hint', { 'is-warning': !!promptTokensStore.warning }]}>
 				{promptTokensStore.warning || 'The prompt as sent'}
 			</span>
 		</button>

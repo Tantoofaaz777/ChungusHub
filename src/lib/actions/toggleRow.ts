@@ -21,7 +21,7 @@
  * press that lands where it started is a click and belongs to the row; neither
  * asks what is selected elsewhere on the page.
  *
- * Usage: <div class="toggle-row" use:toggleRow> … <Toggle … /> </div>
+ * Usage: <div class="toggle-row" {@attach fromAction(toggleRow)}> … <Toggle … /> </div>
  * It works on any row shape, not just the `.toggle-row` recipe: Security's
  * password lock and the lorebook globals both roll their own markup. The action
  * stamps `data-row-toggle` so app.css can hand

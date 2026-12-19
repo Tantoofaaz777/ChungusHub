@@ -112,7 +112,7 @@
 	}
 </script>
 
-<div class="chats-controls" class:compact class:round class:mobile-search-row={mobileSearchRow}>
+<div class={['chats-controls', { 'compact': compact, 'round': round, 'mobile-search-row': mobileSearchRow }]}>
 	{#if leading}{@render leading()}{/if}
 	{#if showSearch}
 	<div class="chats-search input-base">
@@ -155,8 +155,7 @@
 		{#if allowMessageSearch}
 		<button
 			type="button"
-			class="chats-search-btn chats-search-deep"
-			class:is-on={searchInMessages}
+			class={['chats-search-btn chats-search-deep', { 'is-on': searchInMessages }]}
 			aria-pressed={searchInMessages}
 			title={searchInMessages
 				? 'Searching message text too (the branch each chat is on)'
@@ -174,8 +173,7 @@
 	     own line on phones so the complete action row fits below it. -->
 	<button
 		type="button"
-		class="chats-toggle"
-		class:is-on={filterMode === 'favorites'}
+		class={['chats-toggle', { 'is-on': filterMode === 'favorites' }]}
 		aria-pressed={filterMode === 'favorites'}
 		title="Show favorites only"
 		aria-label="Show favorites only"
@@ -189,9 +187,7 @@
 	{#if twinsInScope || filterMode === 'duplicates'}
 		<button
 			type="button"
-			class="chats-toggle"
-			class:mobile-secondary={!mobileActions}
-			class:is-on={filterMode === 'duplicates'}
+			class={['chats-toggle', { 'mobile-secondary': !mobileActions, 'is-on': filterMode === 'duplicates' }]}
 			aria-pressed={filterMode === 'duplicates'}
 			title="Show only chats whose content is identical to another chat's"
 			aria-label="Show identical chats only"
@@ -203,9 +199,7 @@
 
 	<button
 		type="button"
-		class="chats-toggle"
-		class:mobile-secondary={!mobileActions}
-		class:is-on={selecting}
+		class={['chats-toggle', { 'mobile-secondary': !mobileActions, 'is-on': selecting }]}
 		aria-pressed={selecting}
 		title="Pick several chats"
 		aria-label="Pick several chats"
@@ -219,8 +213,7 @@
 			bind:this={sortButton}
 			onkeydown={closeMenus}
 			type="button"
-			class="chats-sort-btn"
-			class:chats-sort-icon={iconSort}
+			class={['chats-sort-btn', { 'chats-sort-icon': iconSort }]}
 			aria-label={iconSort ? 'Sort chats' : undefined}
 			title={iconSort ? `Sort by ${sortLabel(sortKey)}` : undefined}
 			aria-haspopup="menu"
@@ -259,8 +252,7 @@
 						type="button"
 						role="menuitemradio"
 						aria-checked={sortKey === opt.key}
-						class="chats-menu-item"
-						class:is-active={sortKey === opt.key}
+						class={['chats-menu-item', { 'is-active': sortKey === opt.key }]}
 						onclick={() => chooseSort(opt.key)}
 					>
 						<span>{opt.label}</span>
@@ -273,7 +265,7 @@
 					{#each ['asc', 'desc'] as direction}
 						<button
 							type="button" role="menuitemradio" aria-checked={sortDir === direction}
-							class="chats-menu-item" class:is-active={sortDir === direction}
+							class={['chats-menu-item', { 'is-active': sortDir === direction }]}
 							onclick={() => { sortDir = direction as SortDir; sortMenuOpen = false; }}
 						>
 							<Icon name={direction === 'asc' ? 'chevronUp' : 'chevronDown'} class="w-4 h-4" />
@@ -290,7 +282,7 @@
 		<button
 			bind:this={moreButton}
 			onkeydown={closeMenus}
-			type="button" class="chats-toggle" class:is-on={selecting || filterMode === 'duplicates'}
+			type="button" class={['chats-toggle', { 'is-on': selecting || filterMode === 'duplicates' }]}
 			aria-label="More chat options" title="More chat options"
 			aria-haspopup="menu" aria-expanded={moreMenuOpen}
 			onclick={() => { sortMenuOpen = false; moreMenuOpen = !moreMenuOpen; }}
@@ -301,14 +293,14 @@
 			<div transition:menuMotion class="chats-sort-menu surface-float" role="menu" aria-label="More chat options" tabindex="-1" onkeydown={closeMenus}>
 				{#if twinsInScope || filterMode === 'duplicates'}
 					<button type="button" role="menuitemcheckbox" aria-checked={filterMode === 'duplicates'}
-						class="chats-menu-item" class:is-active={filterMode === 'duplicates'}
+						class={['chats-menu-item', { 'is-active': filterMode === 'duplicates' }]}
 						onclick={() => { setFilter('duplicates'); moreMenuOpen = false; }}>
 						<Icon name="copy" class="w-4 h-4" /><span>Identical chats</span>
 						{#if filterMode === 'duplicates'}<Icon name="check" class="w-4 h-4" />{/if}
 					</button>
 				{/if}
 				<button type="button" role="menuitemcheckbox" aria-checked={selecting}
-					class="chats-menu-item" class:is-active={selecting}
+					class={['chats-menu-item', { 'is-active': selecting }]}
 					onclick={() => { toggleSelecting(); moreMenuOpen = false; }}>
 					<Icon name="checkCircle" class="w-4 h-4" /><span>{selecting ? 'Exit selection' : 'Select chats'}</span>
 					{#if selecting}<Icon name="check" class="w-4 h-4" />{/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
  import { onMount } from 'svelte';
- import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
+ import { dragHandle, type DndEvent } from 'svelte-dnd-action';
  import Button from '#lib/components/ui/Button.svelte';
  import Select from '#lib/components/ui/Select.svelte';
  import Toggle from '#lib/components/ui/Toggle.svelte';
@@ -9,6 +9,8 @@
  import { saveGeneratedDownload } from '#lib/services/libraryExport.ts';
  import { appendSpeechRules, parseSpeechRulesImport, serializeSpeechRules, SPEECH_RULE_FILE_LIMIT } from '#lib/utils/speech-rules-io.ts';
  import type { SpeechRule } from '#lib/utils/speech-rules.ts';
+ import { fromAction } from 'svelte/attachments';
+ import { dragZone } from '#lib/actions/dragZone.ts';
 
  let rules = $state<SpeechRule[]>([]);
  let loading = $state(true);
@@ -118,12 +120,12 @@
    {/if}
    {#if !canNameRules}<p class="help">Update the Android app to 0.1.10 or newer to save rule names.</p>{/if}
    {#if !canReplace}<p class="help">Update the Android app to 0.1.13 or newer to save replacements.</p>{/if}
-   <div class="rules" use:dragHandleZone={{ items: rules, type: 'speech-rules', flipDurationMs: 160, dropTargetStyle: {}, delayTouchStart: 180, dragDisabled: busy }} onconsider={event => rules = event.detail.items} onfinalize={reorder}>
+   <div class="rules" {@attach dragZone(() => ({ items: rules, type: 'speech-rules', flipDurationMs: 160, dropTargetStyle: {}, delayTouchStart: 180, dragDisabled: busy }))} onconsider={event => rules = event.detail.items} onfinalize={reorder}>
     {#each rules as rule, index (rule.id)}
-     <div class="rule" class:off={!rule.enabled} class:has-error={!!errors[rule.id]}>
+     <div class={['rule', { 'off': !rule.enabled, 'has-error': !!errors[rule.id] }]}>
       <div class="rule-head">
        <!-- svelte-ignore a11y_no_static_element_interactions -->
-       <span class="grip" use:dragHandle aria-label="Drag to reorder {label(rule, index)}" title="Drag to reorder"><Icon name="menu" class="w-4 h-4" /></span>
+       <span class="grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder {label(rule, index)}" title="Drag to reorder"><Icon name="menu" class="w-4 h-4" /></span>
        <button type="button" class="rule-toggle" disabled={busy} aria-expanded={expandedId === rule.id} aria-controls="speech-rule-editor-{rule.id}" aria-label="Edit {label(rule, index)}" onclick={() => expandedId = expandedId === rule.id ? null : rule.id}>
         <Icon name={expandedId === rule.id ? 'chevronDown' : 'chevronRight'} class="w-3.5 h-3.5 shrink-0" />
         <span class="rule-label"><span class="rule-name" title={label(rule, index)}>{label(rule, index)}</span><span class="rule-kind">{rule.regex ? 'Regex' : 'Text'}</span></span>

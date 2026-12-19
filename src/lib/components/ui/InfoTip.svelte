@@ -16,6 +16,7 @@
 	import { fade } from 'svelte/transition';
 	import Icon from './Icon.svelte';
 	import { anchorTo } from '#lib/actions/anchorTo.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	let { text, trigger }: { text: string; trigger?: Snippet } = $props();
@@ -74,7 +75,7 @@
 {#if open}
 	<span
 		class="info-bubble surface-float"
-		use:anchorTo={rootEl}
+		{@attach fromAction(anchorTo, () => rootEl)}
 		out:fade={{ duration: 100 }}
 		role="tooltip"
 		aria-hidden="true">{text}</span

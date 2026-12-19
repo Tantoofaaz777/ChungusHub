@@ -105,8 +105,7 @@
 					type="button"
 					role="radio"
 					aria-checked={selectedPath === null}
-					class="bg-tile"
-					class:active={selectedPath === null}
+					class={['bg-tile', { 'active': selectedPath === null }]}
 					onclick={selectNone}
 				>
 					<span class="bg-tile-image bg-tile-none" aria-hidden="true">
@@ -120,8 +119,7 @@
 						type="button"
 						role="radio"
 						aria-checked={selectedPath === entry.path}
-						class="bg-tile"
-						class:active={selectedPath === entry.path}
+						class={['bg-tile', { 'active': selectedPath === entry.path }]}
 						title={entry.name}
 						onclick={() => select(entry.path)}
 					>

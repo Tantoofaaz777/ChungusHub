@@ -15,7 +15,7 @@
 			{#if !candidates.length}<p>No available sources in the selected conversation. Create or review the source summaries first.</p>{/if}
 			<div class="source-list">
 				{#each candidates as item (item.scene.id)}
-					<label class:selected={selection.ids.includes(item.scene.id)}>
+					<label class={{ 'selected': selection.ids.includes(item.scene.id) }}>
 						<input type="checkbox" checked={selection.ids.includes(item.scene.id)} onchange={() => memoryStore.toggleCompactionSource(item.scene.id)} />
 						<span>{chapterTitle(item.scene.title)}<small>Messages {item.start + 1} to {item.end + 1}</small></span>
 					</label>

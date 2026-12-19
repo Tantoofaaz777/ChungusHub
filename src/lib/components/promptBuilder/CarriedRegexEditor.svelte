@@ -24,7 +24,7 @@
 	import RegexRoutingIcons from '#lib/components/regex/RegexRoutingIcons.svelte';
 	import RegexRuleEditor from '#lib/components/regex/RegexRuleEditor.svelte';
 	import { untrack } from 'svelte';
-	import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, type DndEvent } from 'svelte-dnd-action';
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import {
@@ -36,6 +36,8 @@
 		REGEX_TESTER_SEED,
 		type RegexRule
 	} from '#lib/utils/regex-rules.ts';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	interface Props {
 		rules: RegexRule[];
@@ -131,18 +133,18 @@
 	{#if list.length > 0}
 		<div
 			class="cr-list"
-			use:dragHandleZone={{ items: list, type: 'pb-carried', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180 }}
+			{@attach dragZone(() => ({ items: list, type: 'pb-carried', flipDurationMs, dropTargetStyle: {}, delayTouchStart: 180 }))}
 			onconsider={consider}
 			onfinalize={finalize}
 		>
 			{#each list as rule (rule.id)}
-				{@const error = regexRuleError(rule)}
-				{@const inert = isRuleInert(rule)}
-				{@const open = expandedId === rule.id}
-				<div class="cr-rule" class:is-off={!rule.enabled} class:is-open={open}>
+				{const error = $derived(regexRuleError(rule))}
+				{const inert = $derived(isRuleInert(rule))}
+				{const open = $derived(expandedId === rule.id)}
+				<div class={['cr-rule', { 'is-off': !rule.enabled, 'is-open': open }]}>
 					<div class="cr-row">
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="cr-grip" use:dragHandle aria-label="Drag to reorder" title="Drag to reorder">
+						<span class="cr-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
 							<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
 						</span>
 						<Toggle

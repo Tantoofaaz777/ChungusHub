@@ -37,6 +37,7 @@
 	import { anchorTo } from '#lib/actions/anchorTo.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import type { ContrastLevel, GlassLevel, PaletteMode } from '#lib/types/theme.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const CONTRAST_OPTIONS: { value: ContrastLevel; label: string }[] = [
 		{ value: 'soft', label: 'Soft' },
@@ -219,8 +220,7 @@
 							type="button"
 							role="radio"
 							aria-checked={appearance.accent === accent.id}
-							class="accent-swatch"
-							class:active={appearance.accent === accent.id}
+							class={['accent-swatch', { 'active': appearance.accent === accent.id }]}
 							style="background: {themeStore.accentSwatch(accent)}"
 							title={accent.name}
 							aria-label={accent.name}
@@ -231,8 +231,7 @@
 						<button
 							type="button"
 							bind:this={customAnchor}
-							class="accent-swatch accent-custom"
-							class:active={appearance.accent === 'custom'}
+							class={['accent-swatch accent-custom', { 'active': appearance.accent === 'custom' }]}
 							style="background: {appearance.accent === 'custom'
 								? appearance.customAccent
 								: 'transparent'}"
@@ -247,7 +246,7 @@
 							<div
 								class="accent-popover surface-float"
 								bind:this={customPopover}
-								use:anchorTo={customAnchor}
+								{@attach fromAction(anchorTo, () => customAnchor)}
 							>
 								<ColorPicker
 									value={appearance.customAccent}
@@ -266,8 +265,7 @@
 							type="button"
 							role="radio"
 							aria-checked={appearance.palette === palette.id}
-							class="palette-card"
-							class:active={appearance.palette === palette.id}
+							class={['palette-card', { 'active': appearance.palette === palette.id }]}
 							onclick={() => themeStore.update({ palette: palette.id })}
 						>
 							<span
@@ -311,9 +309,10 @@
 							type="button"
 							role="radio"
 							aria-checked={appearance.contrast === opt.value}
-							class="seg-pill"
-							class:active={appearance.contrast === opt.value}
-							class:seg-lift={appearance.contrast === opt.value}
+							class={['seg-pill', {
+								'active': appearance.contrast === opt.value,
+								'seg-lift': appearance.contrast === opt.value
+							}]}
 							onclick={() => themeStore.update({ contrast: opt.value })}
 						>
 							{opt.label}
@@ -358,9 +357,10 @@
 							type="button"
 							role="radio"
 							aria-checked={appearance.glass === opt.value}
-							class="seg-pill"
-							class:active={appearance.glass === opt.value}
-							class:seg-lift={appearance.glass === opt.value}
+							class={['seg-pill', {
+								'active': appearance.glass === opt.value,
+								'seg-lift': appearance.glass === opt.value
+							}]}
 							onclick={() => themeStore.update({ glass: opt.value })}
 						>
 							{opt.label}
@@ -369,7 +369,7 @@
 				</div>
 			</div>
 
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Reduce animations</span>
 				<Toggle
 					checked={appearance.motion === 'reduced'}
@@ -388,7 +388,7 @@
 		</div>
 
 		<div class="card-body">
-			<div class="toggle-row" use:toggleRow>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<div class="slider-label-wrap">
 					<span class="slider-label">Use the character's avatar in chat</span>
 					<InfoTip
@@ -408,9 +408,7 @@
 						type="button"
 						role="radio"
 						aria-checked={!ownScene}
-						class="seg-pill"
-						class:active={!ownScene}
-						class:seg-lift={!ownScene}
+						class={['seg-pill', { 'active': !ownScene, 'seg-lift': !ownScene }]}
 						onclick={() => chatSceneStore.release()}
 					>
 						Everywhere
@@ -419,9 +417,7 @@
 						type="button"
 						role="radio"
 						aria-checked={ownScene}
-						class="seg-pill"
-						class:active={ownScene}
-						class:seg-lift={ownScene}
+						class={['seg-pill', { 'active': ownScene, 'seg-lift': ownScene }]}
 						disabled={!canScope}
 						title={canScope ? undefined : 'Open a chat to give it a background of its own.'}
 						onclick={() => chatSceneStore.adopt(backgroundStore.config)}
@@ -431,7 +427,7 @@
 				</div>
 				<p class="scope-note font-ui">{scopeNote}</p>
 
-				<div class="bg-hero" class:bg-hero-unset={!backgroundUrl}>
+				<div class={['bg-hero', { 'bg-hero-unset': !backgroundUrl }]}>
 					{#if backgroundUrl}
 						<img class="bg-hero-img" src={backgroundUrl} alt="Current workspace background" decoding="async" />
 						<div class="bg-hero-scrim">
@@ -480,10 +476,10 @@
 						step="0.01"
 						value={background.dim}
 						oninput={(e) => backgroundStore.setDim(parseFloat(e.currentTarget.value))}
-						use:rangeReset={{
+						{@attach fromAction(rangeReset, () => ({
 							defaultValue: DEFAULT_BACKGROUND.dim,
 							apply: (v) => backgroundStore.setDim(v)
-						}}
+						}))}
 					/>
 				</div>
 				<div class="slider-block">
@@ -500,10 +496,10 @@
 						step="1"
 						value={background.blur}
 						oninput={(e) => backgroundStore.setBlur(parseFloat(e.currentTarget.value))}
-						use:rangeReset={{
+						{@attach fromAction(rangeReset, () => ({
 							defaultValue: DEFAULT_BACKGROUND.blur,
 							apply: (v) => backgroundStore.setBlur(v)
-						}}
+						}))}
 					/>
 				</div>
 			{/if}

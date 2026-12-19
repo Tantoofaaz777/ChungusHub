@@ -509,8 +509,7 @@
 			<div class="chats-scope" role="group" aria-label="Which chats to list">
 				<button
 					type="button"
-					class="chats-scope-btn"
-					class:is-active={scope === 'character'}
+					class={['chats-scope-btn', { 'is-active': scope === 'character' }]}
 					aria-pressed={scope === 'character'}
 					onclick={() => setScope('character')}
 				>
@@ -524,8 +523,7 @@
 				</button>
 				<button
 					type="button"
-					class="chats-scope-btn"
-					class:is-active={scope === 'all'}
+					class={['chats-scope-btn', { 'is-active': scope === 'all' }]}
 					aria-pressed={scope === 'all'}
 					onclick={() => setScope('all')}
 				>
@@ -604,7 +602,7 @@
 						{/if}
 						<div class="chats-section-body" role="group" aria-label={section.label ?? 'Chats'}>
 							{#each section.chats as chat (chat.id)}
-								{@const index = indexById.get(chat.id) ?? 0}
+								{const index = $derived(indexById.get(chat.id) ?? 0)}
 								<ChatListRow
 									{chat}
 									position={index + 1}

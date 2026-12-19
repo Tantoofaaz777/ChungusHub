@@ -35,7 +35,7 @@
 </script>
 <Dialog open={draft !== null} onClose={() => { if (!memoryStore.saving) memoryStore.cancelDraft(); }} title={draft ? memoryLabel(draft.level) : 'Memory'} size="xl" titleAlign="left" placement="center" dismissible={!memoryStore.saving}>
  {#if draft}
-  {@const currentDraft = draft}
+  {const currentDraft = $derived(draft)}
   <div class="scene-draft">
    <label>Title<input class="input-base px-3 py-2 text-text-primary" bind:value={draft.title} maxlength="200" disabled={memoryStore.saving || draft.phase === 'generating'} /></label>
    <p>{draft.source.length} {draft.source.length === 1 ? 'message' : 'messages'} · <span class="source-tokens" title={`Estimated original message text tokens, before summarizing${model ? ` · ${model}` : ''}. Excludes reasoning and prompt instructions.`}>{sources === null ? '-' : sourceTokens === null ? '…' : `~${sourceTokens.toLocaleString()}`} tokens</span>{#if draft.level !== 'chapter'} · {draft.children.length} {draft.level === 'arc' ? 'chapters' : 'arcs'}{/if}</p>

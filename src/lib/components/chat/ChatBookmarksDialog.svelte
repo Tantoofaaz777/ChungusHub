@@ -70,8 +70,8 @@
 	{#if bookmarks.length}
 		<div class="bookmarks-list">
 			{#each bookmarks as bookmark (bookmark.key)}
-				{@const name = speaker(bookmark.message)}
-				{@const snippet = preview(bookmark.message)}
+				{const name = $derived(speaker(bookmark.message))}
+				{const snippet = $derived(preview(bookmark.message))}
 				<div class="bookmark-row">
 					<button type="button" class="bookmark-target" disabled={navigating}
 						aria-label="{bookmark.onPath ? 'Go to' : 'Inspect'} message #{bookmark.ordinal}: {snippet}" onclick={() => jump(bookmark)}>

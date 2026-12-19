@@ -211,17 +211,16 @@
 		<div class="banner error">Couldn't load the shared log: {promptLogStore.error}</div>
 	{/if}
 
-	<div class="panel-body" class:mobile-detail={mobileDetail}>
+	<div class={['panel-body', { 'mobile-detail': mobileDetail }]}>
 		<aside class="list panel-scroll">
 			{#if entries.length === 0}
 				<p class="empty">{standalone || advancedSettingsStore.promptDebugPanel ? 'No prompts logged yet. Send a message and it will appear here.' : 'No prompts logged yet. Enable prompt logging to capture requests.'}</p>
 			{:else}
 				{#each entries as entry (entry.id)}
-					{@const rowSize = tokenEstimate(() => promptSize(entry))}
-					{@const rowImages = entryImages(entry).length}
+					{const rowSize = $derived(tokenEstimate(() => promptSize(entry)))}
+					{const rowImages = $derived(entryImages(entry).length)}
 					<div
-						class="row"
-						class:selected={selected?.id === entry.id}
+						class={['row', { 'selected': selected?.id === entry.id }]}
 						role="button"
 						tabindex="0"
 						onclick={() => pick(entry.id)}
@@ -234,8 +233,7 @@
 							</span>
 							<span class="row-time">{formatTime(entry.startedAt)}</span>
 							<button
-								class="cmp-btn"
-								class:on={compareIds.includes(entry.id)}
+								class={['cmp-btn', { 'on': compareIds.includes(entry.id) }]}
 								type="button"
 								title="Add to compare"
 								onclick={(e) => {
@@ -255,8 +253,7 @@
 							{/if}
 							<span class="sep">·</span>
 							<span
-								class="tok"
-								class:reported={rowSize?.reported}
+								class={['tok', { 'reported': rowSize?.reported }]}
 								title={rowSize?.reported ? 'Prompt tokens reported by the provider' : 'Our estimate; the provider has not reported prompt usage for this request'}
 								>{rowSize?.reported ? '' : '~'}{rowSize?.tokens.toLocaleString() ?? '…'} tok</span>
 							{#if formatDuration(entry.startedAt, entry.endedAt)}
@@ -281,7 +278,7 @@
 			{:else if compareIds.length === 1}
 				<div class="hint">Pick a second prompt (⇄) to compare against the one you selected.</div>
 			{:else if selected}
-				{@const entry = selected}
+				{const entry = $derived(selected)}
 				<div class="detail-head" style={`--st:${statusColor(entry.status)}`}>
 					<div class="dh-line">
 						{#if viewport.isMobile}
@@ -302,8 +299,8 @@
 						     identity line there squeezes the view switch down to unreadable stubs. -->
 						<div class="dh-tools">
 							<div class="seg">
-								<button class="seg-btn" class:on={!rawView} type="button" onclick={() => (rawView = false)}>Pretty</button>
-								<button class="seg-btn" class:on={rawView} type="button" onclick={() => (rawView = true)}>Raw</button>
+								<button class={['seg-btn', { 'on': !rawView }]} type="button" onclick={() => (rawView = false)}>Pretty</button>
+								<button class={['seg-btn', { 'on': rawView }]} type="button" onclick={() => (rawView = true)}>Raw</button>
 							</div>
 							<CopyButton
 								label={viewport.isMobile ? undefined : 'Copy all'}
@@ -332,7 +329,7 @@
 						{/if}
 						<div class="stat">
 							<span class="k">prompt · {size?.reported ? 'reported' : 'estimated'}</span>
-							<span class="v" class:est={!size?.reported}>{size?.reported ? '' : '~'}{size?.tokens.toLocaleString() ?? '…'}</span>
+							<span class={['v', { 'est': !size?.reported }]}>{size?.reported ? '' : '~'}{size?.tokens.toLocaleString() ?? '…'}</span>
 						</div>
 						{#if entry.usage}
 							<div class="stat">

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import { dragHandle, dragHandleZone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { fromAction } from 'svelte/attachments';
+	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	type TagItem = { id: string; text: string; isDndShadowItem?: boolean };
 	const flipDurationMs = 150;
@@ -121,12 +123,12 @@
 		onblur={() => commit()} readonly={drag !== null} placeholder="Add a tag and press Enter…" />
 	{#if items.length}
 		<ul class="tag-list" aria-label="Tags" bind:this={tagList}
-			use:dragHandleZone={{ items, type: 'threads-ao3-tags', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: true, dragDisabled: editing !== null, delayTouchStart: 180, useCursorForDetection: true }}
+			{@attach dragZone(() => ({ items, type: 'threads-ao3-tags', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: true, dragDisabled: editing !== null, delayTouchStart: 180, useCursorForDetection: true }))}
 			onconsider={considerReorder} onfinalize={finalizeReorder}>
 			{#each items as { id: tagId, text: tag, isDndShadowItem }, index (isDndShadowItem ? `shadow:${tagId}` : tagId)}
 				<li class="tag" aria-label={tag} data-is-dnd-shadow-item-hint={isDndShadowItem} animate:flip={{ duration: flipDurationMs }}>
 					{#if tags.length > 1}
-						<span class="tag-grip" use:dragHandle aria-label={`Drag to reorder ${tag}`} title="Drag to reorder">
+						<span class="tag-grip" {@attach fromAction(dragHandle)} aria-label={`Drag to reorder ${tag}`} title="Drag to reorder">
 							<Icon name="menu" class="w-3 h-3" />
 						</span>
 					{/if}

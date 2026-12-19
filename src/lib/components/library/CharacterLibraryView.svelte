@@ -37,6 +37,7 @@
 	} from './browse';
 	import { libraryViewPrefs, DEFAULTS as BROWSE_DEFAULTS } from '#lib/stores/browseViewPrefs.svelte.ts';
 	import { rangeReset } from '#lib/actions/rangeReset.ts';
+	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
 	// Characters half of the merged Library (see LibraryView): the browse list. The
@@ -652,7 +653,7 @@
 	}
 </script>
 
-<div class="brw" class:guard-flash={guardFlash}>
+<div class={['brw', { 'guard-flash': guardFlash }]}>
 	<!-- Browse list only. The entry editor pops out centered over the chat
 	     (LibraryEditorOverlay), so it isn't rendered here. -->
 	{#if sectionEntries.length > 0}
@@ -676,8 +677,7 @@
 				{#snippet trigger({ toggle, open })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={open || activeFilterCount > 0}
+						class={['brw-btn', { 'is-active': open || activeFilterCount > 0 }]}
 						onclick={toggle}
 						aria-haspopup="true"
 						aria-expanded={open}
@@ -699,8 +699,7 @@
 						{#each CHARACTER_SORT_OPTIONS as opt}
 							<button
 								type="button"
-								class="brw-opt"
-								class:is-active={sortOption === opt.id}
+								class={['brw-opt', { 'is-active': sortOption === opt.id }]}
 								onclick={() => applySort(opt.id)}
 							>
 								{opt.label}
@@ -715,8 +714,7 @@
 					</div>
 					<button
 						type="button"
-						class="brw-opt brw-opt--full"
-						class:is-active={favoritesOnly}
+						class={['brw-opt brw-opt--full', { 'is-active': favoritesOnly }]}
 						onclick={toggleFavoritesOnly}
 						aria-pressed={favoritesOnly}
 					>
@@ -733,7 +731,7 @@
 								<div class="brw-mini-seg" role="group" aria-label="Tag match mode">
 									<button
 										type="button"
-										class:is-active={tagFilterMode === 'any'}
+										class={{ 'is-active': tagFilterMode === 'any' }}
 										onclick={() => { tagFilterMode = 'any'; currentPage = 1; }}
 										title="Entries with any selected tag"
 									>
@@ -741,7 +739,7 @@
 									</button>
 									<button
 										type="button"
-										class:is-active={tagFilterMode === 'all'}
+										class={{ 'is-active': tagFilterMode === 'all' }}
 										onclick={() => { tagFilterMode = 'all'; currentPage = 1; }}
 										title="Entries with all selected tags"
 									>
@@ -770,9 +768,10 @@
 									type="button"
 									role="option"
 									aria-selected={selectedTags.includes(tag)}
-									class="brw-tag-row"
-									class:is-checked={selectedTags.includes(tag)}
-									class:is-highlighted={i === highlightedIndex}
+									class={['brw-tag-row', {
+										'is-checked': selectedTags.includes(tag),
+										'is-highlighted': i === highlightedIndex
+									}]}
 									onclick={() => toggleTag(tag)}
 								>
 									<span class="brw-tag-check">
@@ -794,8 +793,7 @@
 				{#snippet trigger({ toggle, open })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={open}
+						class={['brw-btn', { 'is-active': open }]}
 						onclick={toggle}
 						aria-haspopup="true"
 						aria-expanded={open}
@@ -813,8 +811,7 @@
 					<div class="brw-opts" role="group" aria-label="View mode">
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={viewMode === 'grid'}
+							class={['brw-opt', { 'is-active': viewMode === 'grid' }]}
 							onclick={() => setViewMode('grid')}
 							aria-pressed={viewMode === 'grid'}
 						>
@@ -823,8 +820,7 @@
 						</button>
 						<button
 							type="button"
-							class="brw-opt"
-							class:is-active={viewMode === 'list'}
+							class={['brw-opt', { 'is-active': viewMode === 'list' }]}
 							onclick={() => setViewMode('list')}
 							aria-pressed={viewMode === 'list'}
 						>
@@ -873,7 +869,7 @@
 								step="1"
 								value={gridColumns}
 								oninput={handleGridColumnsChange}
-								use:rangeReset={{ defaultValue: BROWSE_DEFAULTS.gridColumns, apply: (v) => libraryViewPrefs.setGridColumns(v) }}
+								{@attach fromAction(rangeReset, () => ({ defaultValue: BROWSE_DEFAULTS.gridColumns, apply: (v) => libraryViewPrefs.setGridColumns(v) }))}
 								class="brw-range"
 								aria-label="Grid columns"
 								aria-valuetext={`${gridColumns} ${gridColumns === 1 ? 'column' : 'columns'}`}
@@ -898,8 +894,7 @@
 						{#each PER_PAGE_OPTIONS as count}
 							<button
 								type="button"
-								class="brw-opt"
-								class:is-active={perPage === count}
+								class={['brw-opt', { 'is-active': perPage === count }]}
 								onclick={() => applyPerPage(count)}
 							>
 								{count}
@@ -914,8 +909,7 @@
 				{#snippet trigger({ toggle, open })}
 					<button
 						type="button"
-						class="brw-btn"
-						class:is-active={open}
+						class={['brw-btn', { 'is-active': open }]}
 						onclick={toggle}
 						aria-haspopup="menu"
 						aria-expanded={open}
