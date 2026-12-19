@@ -56,7 +56,7 @@
 	} from '#lib/config/sampling.ts';
 	import { toggleRow } from '#lib/actions/toggleRow.ts';
 	import { parseCustomBody } from '#shared/custom-body.ts';
-	import { googleAiModelId, supportsGoogleAiServiceTiers } from '#shared/google-ai.ts';
+	import { googleAiModelId } from '#shared/google-ai.ts';
 	
 	type Status = 'idle' | 'binding' | 'valid' | 'invalid';
 
@@ -191,10 +191,9 @@
 		label: t.label,
 		title: t.hint
 	}));
-	const googleAiTierSupported = $derived(googleAi && supportsGoogleAiServiceTiers(pickerModel));
 	const tierOptions = $derived(googleAi ? TIER_OPTIONS.map(option => option.value === 'default'
 		? { ...option, label: 'Standard' }
-		: { ...option, disabled: !googleAiTierSupported }) : TIER_OPTIONS);
+		: option) : TIER_OPTIONS);
 
 	const effortPills = $derived(reasoningEffortOptions.map((l) => ({ value: l as string, label: EFFORT_LABELS[l] })));
 	const effortCurrent = $derived(selectedReasoningEffort(gen.reasoningEffort, reasoningEffortOptions));
@@ -642,7 +641,7 @@
 						<div class="slider-label-wrap">
 							<span class="slider-label">Service tier</span>
 							<InfoTip
-								text={googleAi ? 'Flex costs less and can take longer. Priority can fall back to Standard.'
+								text={googleAi ? 'Flex costs less and can take longer. Priority can fall back to Standard. Not every model offers them.'
 									: 'How the provider prioritizes this request. An unavailable tier falls back to standard.'}
 							/>
 						</div>
@@ -652,13 +651,6 @@
 							onpick={(v) => updateGen('serviceTier', v as ServiceTier)}
 							label="Service tier"
 						/>
-						{#if googleAi && !googleAiTierSupported}
-							{#if gen.serviceTier !== 'default'}
-								<p class="text-xs text-error" role="alert">Choose Standard or a model that supports the selected tier, such as Gemini 3.8 Flash.</p>
-							{:else}
-								<p class="mode-hint">Flex and Priority require a supported Gemini model.</p>
-							{/if}
-						{/if}
 					</div>
 					{#if meta?.retry}
 						<div class="slider-block">

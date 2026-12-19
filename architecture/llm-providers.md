@@ -32,7 +32,7 @@ Temperature uses a per-connection parameter pill, included in **Accepted by this
 
 ## Google AI Studio
 
-**Request → Delivery → Service tier** offers Standard, Flex and Priority. Gemini models with tier support can use `service_tier` through the OpenAI-compatible chat endpoint. Flex capacity errors surface directly, and the stream allows up to fifteen minutes for the first chunk after headers. The provider checks the reported tier when Google includes it and rejects a Custom Body whose `service_tier` conflicts with selected Flex. [Google AI Studio Flex](https://aistudio.google.com/docs/flex-inference#supported-models)
+**Request → Delivery → Service tier** offers Standard, Flex and Priority. Any model can ask for `service_tier` through the OpenAI-compatible chat endpoint: the models API does not say which ones support a tier, so the app keeps no list and Google decides. Flex capacity errors surface directly, and the stream allows up to fifteen minutes for the first chunk after headers. The provider checks the reported tier when Google includes it and rejects a Custom Body whose `service_tier` conflicts with selected Flex. [Google AI Studio Flex](https://aistudio.google.com/docs/flex-inference#supported-models)
 
 The picker loads Google's live `/v1beta/openai/models` catalog when the connection is opened or refreshed. It displays short model IDs. Saved model names with a `models/` prefix still work in generation.
 

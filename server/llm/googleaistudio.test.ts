@@ -47,7 +47,6 @@ test('Google AI Studio honors Flex for both response modes and fails without ret
 		const flex: LLMCompletionOptions = {
 			...standard, params: { service_tier: 'flex' }, onServiceTier: (source, tier) => { tiers[source] = tier; }
 		};
-		await expect(provider.complete({ ...flex, model: 'gemini-2.0-flash' })).rejects.toThrow('selected service tier');
 		await expect(provider.complete({ ...flex, customBody: { service_tier: 'standard' } })).rejects.toThrow('conflicts with service_tier');
 		expect(requests).toHaveLength(0);
 		expect(tiers).toEqual({});

@@ -9,12 +9,13 @@
  *     extra_body.google (generationConfig.topK), which this layer doesn't build,
  *     so surfacing a Top K slider would silently do nothing.
  *   - min_p / top_a / repetition_penalty aren't Gemini concepts at all.
- * service_tier selects Flex or Priority on supported models. The live /models
- * endpoint can return resource names prefixed with models/.
+ * service_tier selects Flex or Priority. No API field says which models take
+ * them, so every model may ask and Google decides. The live /models endpoint can
+ * return resource names prefixed with models/.
  * Docs: https://ai.google.dev/gemini-api/docs/openai
  */
 import type { ProviderProfile } from './types';
-import { googleAiModelId, supportsGoogleAiServiceTiers } from '../../../shared/google-ai';
+import { googleAiModelId } from '../../../shared/google-ai';
 
 export const googleaistudio: ProviderProfile = {
 	name: 'googleaistudio',
@@ -33,9 +34,6 @@ export const googleaistudio: ProviderProfile = {
 		body.model = model;
 		if (options.params?.service_tier === 'flex' && body.service_tier !== 'flex') {
 			throw new Error('Google AI Studio Flex conflicts with service_tier in Custom body. Remove that field or set it to flex.');
-		}
-		if ((body.service_tier === 'flex' || body.service_tier === 'priority') && !supportsGoogleAiServiceTiers(model)) {
-			throw new Error(`Google AI Studio does not list ${model} for the selected service tier. Choose Standard or a supported model such as gemini-3.8-flash.`);
 		}
 		if (typeof body.service_tier === 'string' && body.service_tier) options.onServiceTier?.('requested', body.service_tier);
 	},
