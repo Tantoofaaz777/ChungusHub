@@ -251,6 +251,8 @@
 		moreOpen = false;
 		transformKind = null;
 		commandArmed = false;
+		// The box was sized for the last chat's draft; shrink it once it has emptied.
+		void tick().then(handleInput);
 		if (!chatId) return;
 		void inputDraftStore.load(chatId).then(async (draft) => {
 			// An empty box may have just SENT the draft. Reject reads superseded by
