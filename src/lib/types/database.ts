@@ -187,7 +187,7 @@ export interface PromptPresetBundle {
 	id: string;
 	name: string;
 	description?: string;
-	/** Macro name → the raw stored value, exactly as `presetControlValues` holds it. */
+	/** Macro name → the raw stored value, exactly as a chat's preset controls hold it. */
 	values: Record<string, unknown>;
 }
 

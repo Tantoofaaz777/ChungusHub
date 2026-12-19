@@ -21,7 +21,7 @@
 	const userName = $derived(openChatSetup.persona ? storyRoleName(openChatSetup.persona.identity) || 'You' : 'You');
 	const preset = $derived(openChatSetup.preset);
 	const html = $derived(renderMarkdown(displaySelfRefs(
-		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset), presetToggles(preset)), charName, userName, openChatSetup.persona?.identity.pronouns)));
+		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset), presetToggles(preset, chatStore.activeChat)), charName, userName, openChatSetup.persona?.identity.pronouns)));
 	const images = $derived((message.attachments ?? []).filter(attachment => attachment.kind === 'image').map(attachment => attachment.path));
 	let viewerIndex = $state<number | null>(null);
 	$effect(() => { void message.selectedVariantId; viewerIndex = null; });

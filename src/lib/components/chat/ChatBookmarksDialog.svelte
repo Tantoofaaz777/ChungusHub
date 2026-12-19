@@ -35,7 +35,7 @@
 		return persona ? storyRoleName(persona.identity) || userName : userName;
 	}
 	function preview(message: Message): string {
-		const shown = applyIfBlocks(message.content, presetToggles(openChatSetup.preset));
+		const shown = applyIfBlocks(message.content, presetToggles(openChatSetup.preset, chatStore.activeChat));
 		const text = displaySelfRefs(shown.slice(0, 5000), charName, userName, openChatSetup.persona?.identity.pronouns);
 		return stripMarkdown(text).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280)
 			|| (message.attachments?.length ? 'Image attachment' : 'Empty message');

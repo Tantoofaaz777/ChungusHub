@@ -146,6 +146,16 @@ export interface ChatFeatureState {
 	 *  id sits in this list. Nothing else can exempt one story from a book the wider setup
 	 *  brings. Applied last, so it outranks every layer including the list above it. */
 	mutedLorebooks: string[];
+	/** This chat's own preset controls, by preset id. A preset with no entry reads every
+	 *  control on its author's default. Absent until the reader first touches one. */
+	presetControls?: Record<string, ChatPresetControls>;
+}
+
+export interface ChatPresetControls {
+	/** Macro name → the raw stored value. */
+	values: Record<string, unknown>;
+	/** The author's setup adopted as the baseline; absent = the per-control defaults. */
+	setup?: string;
 }
 
 function defaultChatFeatureState(): ChatFeatureState {
@@ -195,6 +205,31 @@ function normalizeClaimedIds(raw: unknown): string[] {
 	return raw.filter((id): id is string => typeof id === 'string' && id.length > 0);
 }
 
+function normalizePresetControls(raw: unknown): ChatFeatureState['presetControls'] {
+	if (!raw || typeof raw !== 'object') return undefined;
+	const entries: [string, ChatPresetControls][] = [];
+	for (const [presetId, held] of Object.entries(raw as Record<string, unknown>)) {
+		if (!held || typeof held !== 'object') continue;
+		const { values, setup } = held as Partial<ChatPresetControls>;
+		const claimed = normalizeClaimedId(setup);
+		entries.push([presetId, {
+			values: values && typeof values === 'object' ? values : {},
+			...(claimed ? { setup: claimed } : {})
+		}]);
+	}
+	return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
+/** One preset's control values as a chat row holds them. The generation path reads this off
+ *  the fresh row; reactive surfaces go through `presetControlsStore`. */
+export function chatPresetValues(
+	chat: Pick<Chat, 'featureState'> | null | undefined,
+	presetId: string | null
+): Record<string, unknown> {
+	const held = presetId ? normalizeChatFeatureState(chat?.featureState).presetControls?.[presetId] : null;
+	return held?.values ?? {};
+}
+
 /** A chat with no scene of its own reads as null, which is what "follows the app's" is.
  *  A stored one is coerced through the same normalizer the background store uses. */
 export function normalizeChatScene(raw: unknown): ChatScene | null {
@@ -230,6 +265,7 @@ export function normalizeChatFeatureState(raw: unknown): ChatFeatureState {
 	const persona = normalizeClaimedId(obj.persona);
 	const personaVersion = persona ? normalizeClaimedId(obj.personaVersion) : null;
 	const androidVoice = normalizeAndroidVoice(obj.androidVoice);
+	const presetControls = normalizePresetControls(obj.presetControls);
 	return {
 		...(memoryReminder ? { memoryReminder } : {}),
 		...(obj.oocMode === true ? { oocMode: true } : {}),
@@ -242,7 +278,8 @@ export function normalizeChatFeatureState(raw: unknown): ChatFeatureState {
 		preset: normalizeClaimedId(obj.preset),
 		...(androidVoice ? { androidVoice } : {}),
 		lorebooks: normalizeClaimedIds(obj.lorebooks),
-		mutedLorebooks: normalizeClaimedIds(obj.mutedLorebooks)
+		mutedLorebooks: normalizeClaimedIds(obj.mutedLorebooks),
+		...(presetControls ? { presetControls } : {})
 	};
 }
 

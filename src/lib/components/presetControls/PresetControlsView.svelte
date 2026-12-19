@@ -6,7 +6,8 @@
   baseline picker (the author's setups plus their defaults, exactly one lit), then their
   sections in their order,
   each with its heading note and its own fold. Everything on this page is the author
-  speaking except the values and the chosen baseline, which are the reader's.
+  speaking except the values and the chosen baseline, which are the reader's, and the
+  open chat's: every chat keeps its own, and one nobody touched sits on the defaults.
 
   The page holds exactly one idea of "unchanged": the lit baseline. Every modified dot,
   the status line, per-card Reset and Reset-all measure against it and return to it, so a
@@ -45,9 +46,10 @@
 	// overlay is open, sync reloads, with no snapshot to go stale.
 	let activePreset = $derived(presetService.getActiveEffectivePreset());
 	let activeControls = $derived(activePreset?.controls ?? []);
-	// This preset's values, which is the only set this page may read or write: another
-	// preset's knobs are not this page's business even where they share a macro name.
-	let values = $derived(presetControlsStore.valuesFor(activePreset?.id ?? null));
+	// The open chat's values for this preset, the only set this page may read or write.
+	// With no chat open there is nowhere to keep a choice, so the form is shown inert.
+	let chat = $derived(chatStore.activeChat);
+	let values = $derived(presetControlsStore.valuesFor(chat, activePreset?.id ?? null));
 
 	/**
 	 * Controls grouped into the author's declared sections, in the author's order. A group a
@@ -207,7 +209,7 @@
 	// only in a draft) derives to null: the defaults baseline takes over on screen while the
 	// stored selection waits for the kit to come back.
 	let selectedSetup = $derived(
-		bundles.find((b) => b.id === presetControlsStore.appliedSetups[activePreset?.id ?? '']) ?? null
+		bundles.find((b) => b.id === presetControlsStore.setupFor(chat, activePreset?.id ?? null)) ?? null
 	);
 
 	/** The raw baseline value for one control: the adopted setup's, where it names the
@@ -231,26 +233,26 @@
 	let modifiedCount = $derived(activeControls.filter(isModified).length);
 
 	function setControlValue(control: PromptControl, value: unknown): void {
-		if (!activePreset) return;
-		presetControlsStore.setValue(activePreset.id, control.macro, value);
+		if (!chat || !activePreset) return;
+		presetControlsStore.setValue(chat, activePreset.id, control.macro, value);
 	}
 
 	/** Put one control back on the baseline: re-write the setup's value where it names the
 	 *  macro, otherwise forget the stored value so the author's default takes over live. */
 	function resetControl(control: PromptControl): void {
-		if (!activePreset) return;
+		if (!chat || !activePreset) return;
 		const raw = baselineRaw(control);
-		if (raw === undefined) presetControlsStore.clearValue(activePreset.id, control.macro);
-		else presetControlsStore.setValue(activePreset.id, control.macro, raw);
+		if (raw === undefined) presetControlsStore.clearValue(chat, activePreset.id, control.macro);
+		else presetControlsStore.setValue(chat, activePreset.id, control.macro, raw);
 	}
 
 	// --- adopting a configuration --------------------------------------------------------
 	// Clicking any chip means "become exactly this", so adopting always lands with zero
-	// drift. Only this preset's macros are touched, and the write lands in this preset's
-	// own bucket, so no other preset's knob moves because two authors picked one name.
+	// drift. Only this preset's macros are touched, and the write lands in this chat's entry
+	// for this preset, so no other preset's knob moves because two authors picked one name.
 
 	function adoptSetup(bundle: PromptPresetBundle): void {
-		if (!activePreset) return;
+		if (!chat || !activePreset) return;
 		const writes: Record<string, unknown> = {};
 		const clears: string[] = [];
 		for (const control of activeControls) {
@@ -262,14 +264,12 @@
 				clears.push(control.macro);
 			}
 		}
-		presetControlsStore.applyValues(activePreset.id, writes, clears);
-		presetControlsStore.setAppliedSetup(activePreset.id, bundle.id);
+		presetControlsStore.adopt(chat, activePreset.id, bundle.id, writes, clears);
 	}
 
 	function adoptDefaults(): void {
-		if (!activePreset) return;
-		presetControlsStore.applyValues(activePreset.id, {}, activeControls.map((c) => c.macro));
-		presetControlsStore.setAppliedSetup(activePreset.id, null);
+		if (!chat || !activePreset) return;
+		presetControlsStore.adopt(chat, activePreset.id, null, {}, activeControls.map((c) => c.macro));
 	}
 
 	function applyBundle(bundle: PromptPresetBundle): void {
@@ -377,7 +377,7 @@
 <!-- One card, wherever a row puts it. The props are the same in both places, so they
      live here rather than twice in the row loop. -->
 {#snippet field(control: PromptControl)}
-	<div {@attach fromAction(measureCard, () => control.id)}>
+	<div {@attach fromAction(measureCard, () => control.id)} inert={!chat}>
 		<CustomControlField
 			{control}
 			raw={values[control.macro]}
@@ -493,7 +493,7 @@
 							     grid the moment there are three. Every card carries the same
 							     anatomy (mark, name, one line of why), so the only thing that
 							     varies between them is what they say. -->
-							<div class="pcv-kits-grid" role="radiogroup" aria-label="Starting configuration">
+							<div class="pcv-kits-grid" role="radiogroup" aria-label="Starting configuration" inert={!chat}>
 								<!-- The defaults are a configuration the author built too, so they
 								     take a card like the rest and the picker is complete: there is
 								     always a way back out of a setup. -->
@@ -533,7 +533,9 @@
 					<!-- The reader's own status line: how far from the lit baseline they have
 					     wandered and the one way back. -->
 					<div class="pcv-status">
-						{#if modifiedCount > 0}
+						{#if !chat}
+							<span class="pcv-status-text pcv-status-text--calm">Open a chat to change these. Each chat keeps its own.</span>
+						{:else if modifiedCount > 0}
 							<span class="pcv-status-dot"></span>
 							<span class="pcv-status-text">
 								{modifiedCount} control{modifiedCount === 1 ? '' : 's'} changed from {selectedSetup ? `“${selectedSetup.name}”` : "the author's defaults"}

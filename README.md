@@ -79,7 +79,7 @@ ChungusHub is under active development. So there might be some rough edges. Plea
 ### The prompt
 
 - **Prompt Builder:** order, toggle and edit every block that becomes the prompt.
-- **Preset Controls:** author-made controls that let users adjust a preset without opening the full prompt builder.
+- **Preset Controls:** author-made controls that let users adjust a preset without opening the full prompt builder. Each chat keeps its own settings; a new chat starts on the preset's defaults.
 - **Prompt debug panel:** every request and response lands here, with token counts corrected against what the provider reported.
 
 <p><br></p>

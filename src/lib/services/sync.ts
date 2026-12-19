@@ -11,7 +11,6 @@ import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 import { steeringStore } from '#lib/stores/steering.svelte.ts';
 import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
-import { presetControlsStore } from '#lib/stores/presetControls.svelte.ts';
 import { inputDraftStore } from '#lib/stores/inputDraft.svelte.ts';
 import { inputHistoryStore } from '#lib/stores/inputHistory.svelte.ts';
 import { presetService } from '#lib/services/presets.svelte.ts';
@@ -59,15 +58,10 @@ const HANDLERS: Record<SyncScope, () => Promise<void>> = {
 	steering: () => steeringStore.refresh(),
 	presets: () => presetService.syncReload(),
 	settings: async () => {
-		// Preset-control values are stored as settings.
 		// Every store that rides the synced-setting primitive (theme,
 		// view prefs, …) re-reads here, so a setting changed on one
 		// device shows up live on the others instead of only on next boot.
-		const results = await Promise.allSettled([
-			presetControlsStore.syncReload(), reloadAllSyncedSettings()
-		]);
-		const errors = results.flatMap(result => result.status === 'rejected' ? [result.reason] : []);
-		if (errors.length) throw new AggregateError(errors, 'Some settings could not be synchronized');
+		await reloadAllSyncedSettings();
 	},
 	// A composer draft changed on another device; only the open chat's matters
 	// here. The rest are read when their chat opens.

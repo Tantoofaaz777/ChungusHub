@@ -35,7 +35,6 @@
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { steeringStore } from '#lib/stores/steering.svelte.ts';
 	import { lorebookSettingsStore } from '#lib/lorebook/settings.svelte.ts';
-	import { presetControlsStore } from '#lib/stores/presetControls.svelte.ts';
 	import { tokenCalibration } from '#lib/tokenizer/index.ts';
 	import {
 		AccessDeniedError,
@@ -178,7 +177,7 @@
 				await connectionStore.initialize();
 				await llmService.initialize();
 				await tokenCalibration.init();
-				// The library + global persona/preset-control values back generation, so
+				// The library + global persona values back generation, so
 				// load them before anything resolves the active chat's context.
 				await characterLibraryStore.load();
 				await lorebookStore.load();
@@ -187,7 +186,6 @@
 				// readout and the chat meter both resolve them the moment a chat opens, so
 				// they load before chatStore does.
 				await steeringStore.load();
-				await presetControlsStore.initialize();
 			});
 
 			// Boot the global chat list, restoring the last viewed chat (or

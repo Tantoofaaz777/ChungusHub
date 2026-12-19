@@ -247,7 +247,7 @@
 		const persona = chatCastStore.personaForChat(chat.id);
 		const userName = persona?.name?.trim() || 'You';
 		return displaySelfRefs(
-			applyIfBlocks(raw, presetToggles(chatPreset(chat))).replace(/\s+/g, ' ').trim(),
+			applyIfBlocks(raw, presetToggles(chatPreset(chat), chat)).replace(/\s+/g, ' ').trim(),
 			charName,
 			userName,
 			persona ? persona.pronouns ?? {} : undefined

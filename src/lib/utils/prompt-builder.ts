@@ -10,7 +10,7 @@
 import { sideMacroValues } from '#shared/side-prompts.ts';
 import type { CallTarget, LLMMessage } from '#lib/types/llm.ts';
 import type { Chat, Message } from '#lib/types/chat.ts';
-import { chatAuthorsNote } from '#lib/types/chat.ts';
+import { chatAuthorsNote, chatPresetValues } from '#lib/types/chat.ts';
 import { activeSteeringNotes, resolveSteeringForPrompt, steeringTargetForChat } from '#lib/types/steering.ts';
 import type { PromptPreset } from '#lib/types/database.ts';
 import type { Lorebook, LorebookTrace, LorebookTrigger } from '#lib/lorebook/types.ts';
@@ -19,7 +19,6 @@ import type { MemoryScene } from '#shared/memory-scenes.ts';
 import { characterNoteVersionId } from '#shared/character-authors-note.ts';
 import { db } from '#lib/services/database.ts';
 import { presetService } from '#lib/services/presets.svelte.ts';
-import { readPresetControlValues } from '#lib/stores/presetControls.svelte.ts';
 import { lorebookSettingsStore } from '#lib/lorebook/settings.svelte.ts';
 import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
@@ -112,16 +111,16 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 			const entry = entries.find(row => row.id === chat?.characterId && row.type === 'character');
 			return entry?.activeVersionId ? db.getCharacterVersion(entry.activeVersionId) : null;
 		});
-	const [libraryEntries, allLorebooks, recall, steeringNotes, customFields, version, personaVersions, sideResults] = await Promise.all([
+	const [libraryEntries, allLorebooks, recall, steeringNotes, version, personaVersions, sideResults] = await Promise.all([
 		libraryRead,
 		db.getAllLorebooks(),
 		recallRead,
 		featurePromptsStore.steeringEnabled ? db.getAllSteeringNotes() : Promise.resolve([]),
-		readPresetControlValues(preset?.id ?? null),
 		characterVersionRead,
 		personaVersionsRead,
 		chatId ? db.getSidePromptResults(chatId) : Promise.resolve([])
 	]);
+	const customFields = chatPresetValues(chat, preset?.id ?? null);
 	let character = chat?.characterId
 		? libraryEntries.find((entry) => entry.id === chat.characterId && entry.type === 'character') ?? null
 		: null;

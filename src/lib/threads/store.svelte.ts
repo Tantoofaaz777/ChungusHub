@@ -207,7 +207,7 @@ export class ThreadsStore {
 			resolvedCharacters: character ? [character] : [],
 			resolvedPersona: persona,
 			fallbackNames: { char: character?.name || 'Narrator', user: persona?.name || 'User' },
-			toggles: presetToggles(chatPreset(chat))
+			toggles: presetToggles(chatPreset(chat), chat)
 		};
 	}
 	private templateContext(cast: MacroContext, source: ThreadsMessage[], byId: ReadonlyMap<string, Message>): MacroContext {

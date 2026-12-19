@@ -151,7 +151,7 @@
 		}),
 		lorebookSettings: lorebookSettingsStore.settings,
 		controls: currentPreset?.controls ?? [],
-		customFields: presetControlsStore.valuesFor(currentPreset?.id ?? null),
+		customFields: presetControlsStore.valuesFor(chatStore.activeChat, currentPreset?.id ?? null),
 		chatMessages: chatStore.currentChatState?.activePath ?? [],
 		recall: { text: null, archivedIds: memoryStore.archivedMessageIds, scenes: memoryStore.scenes },
 		model: promptTarget.model,
@@ -1080,7 +1080,7 @@
 			<BundleListEditor
 				bundles={currentPreset.bundles ?? []}
 				controls={currentPreset.controls ?? []}
-				values={presetControlsStore.valuesFor(currentPreset.id)}
+				values={presetControlsStore.valuesFor(chatStore.activeChat, currentPreset.id)}
 				onChange={setBundles}
 			/>
 		</section>

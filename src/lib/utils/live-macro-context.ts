@@ -65,7 +65,7 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 	const chatMessages = sceneHistory(opts.chatMessages ?? chatStore.currentChatState?.activePath ?? [], memoryStore.scenes);
 	const persona = chatPersonaEntry(chatStore.activeChat);
 	// Read on demand: the preset is consulted only when some text actually holds a condition.
-	const toggles: ToggleState = (name) => presetToggles(chatPreset(chatStore.activeChat))(name);
+	const toggles: ToggleState = (name) => presetToggles(chatPreset(chatStore.activeChat), chatStore.activeChat)(name);
 	const historyContext: MacroContext = withIfBlocks({
 		// Resolved against the raw turns: memory summaries stand in for turns that a saved
 		// answer may be anchored on.
@@ -90,7 +90,7 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 					count: (text: string) => countTokens(text, promptTarget.model)
 				}
 			: undefined;
-	const customFields = presetControlsStore.valuesFor(preset?.id ?? null);
+	const customFields = presetControlsStore.valuesFor(chatStore.activeChat, preset?.id ?? null);
 	const items = resolveIfItems((preset?.items ?? []).filter((item) => item.enabled), toggles);
 	const base: MacroContext = {
 		...historyContext,

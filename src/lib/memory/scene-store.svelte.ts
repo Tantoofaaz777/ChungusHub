@@ -5,6 +5,7 @@ import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 import { personaEntryFor, presetForClaim, toPromptCharacter } from '#lib/utils/chat-setup.ts';
 import { presetToggles } from '#lib/utils/chat-toggles.ts';
+import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { expandPromptSelfRefs, expandPromptTemplate, withIfBlocks, type MacroContext } from '#lib/macros.ts';
 import { markSceneBoundary } from './scene-selection';
 import { parseChapterResponse } from './chapter-response';
@@ -232,7 +233,7 @@ export class SceneMemoryStore {
 			const context: MacroContext = withIfBlocks({
 				resolvedCharacters: character ? [character] : [], resolvedPersona: persona, chatMessages: messages,
 				fallbackNames: { char: charName, user: userName }
-			}, presetToggles(presetForClaim(this.ctx?.presetClaim ?? null)));
+			}, presetToggles(presetForClaim(this.ctx?.presetClaim ?? null), chatStore.activeChat));
 			const expandSource = (text: string) => expandPromptSelfRefs(text, context);
 			let transcript: string;
 			if (draft.level === 'chapter') {

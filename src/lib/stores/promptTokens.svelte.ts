@@ -71,7 +71,7 @@ class PromptTokensStore {
 		}),
 		lorebookSettings: lorebookSettingsStore.settings,
 		controls: this.currentPreset!.controls ?? [],
-		customFields: presetControlsStore.valuesFor(this.currentPreset!.id),
+		customFields: presetControlsStore.valuesFor(this.chat, this.currentPreset!.id),
 		chatMessages: this.pricedPath,
 		recall: { text: null, archivedIds: memoryStore.archivedMessageIds, scenes: memoryStore.scenes },
 		model: this.target.model, postProcessing: this.target.postProcessing,

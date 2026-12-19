@@ -17,7 +17,7 @@ class ChatDisplay {
 	private pronouns = $derived(openChatSetup.persona ? openChatSetup.persona.identity.pronouns ?? {} : undefined);
 
 	expand(content: string): string {
-		const shown = applyIfBlocks(content, presetToggles(openChatSetup.preset));
+		const shown = applyIfBlocks(content, presetToggles(openChatSetup.preset, chatStore.activeChat));
 		return displaySelfRefs(shown, this.character, this.user, this.pronouns);
 	}
 

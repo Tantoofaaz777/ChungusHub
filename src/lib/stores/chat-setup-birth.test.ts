@@ -201,7 +201,8 @@ const { characterLibraryStore } = await import('./characterLibrary.svelte');
 const { connectionStore } = await import('./connections.svelte');
 const { personaStore } = await import('./persona.svelte');
 const { presetService } = await import('#lib/services/presets.svelte.ts');
-const { presetControlsStore, readPresetControlValues } = await import('./presetControls.svelte');
+const { presetControlsStore } = await import('./presetControls.svelte');
+const { chatPresetValues } = await import('../types/chat');
 const { reloadAllSyncedSettings } = await import('#lib/services/syncedSetting.ts');
 const {
 	chatConnectionId,
@@ -898,104 +899,62 @@ describe('one blob, every feature', () => {
 	});
 });
 
-describe("a preset's control values", () => {
-	const VALUES_KEY = 'presetControlValuesByPreset';
-	const GLOBAL_KEY = 'presetControlValues';
+describe("a chat's preset controls", () => {
+	/** What the send reads: the stored row, never the reactive cache. */
+	const sent = (chatId: string, presetId: string) => chatPresetValues(asChat(chatId), presetId);
+	const born = async () => chatStore.createChat({ characterId: await character() });
+	/** Writes are queued behind the chat's other feature state; this waits them out. */
+	const settled = (chatId: string) => chatStore.updateChatFeatureState(chatId, {});
 
-	/** The stored row, as the next boot and every other device read it. */
-	const row = (): string | null => server.settings.get(VALUES_KEY) ?? null;
-	const bucket = (presetId: string): Record<string, unknown> => JSON.parse(row() ?? '{}')[presetId] ?? {};
+	test('tuning one chat leaves every other chat on the defaults', async () => {
+		const first = await born();
+		const second = await born();
 
-	test('two presets sharing a macro name no longer share its value', async () => {
-		// The whole point. Duplicating a preset is the normal way to get two documents
-		// declaring the same macro, and while values were one flat map keyed by macro name,
-		// tuning a knob for the chat on one silently rewrote the prompt of the chat on the
-		// other, with nothing on either screen saying so.
-		await presetControlsStore.initialize();
+		presetControlsStore.setValue(asChat(first), APP_PRESET, 'tone', 'warm');
+		// Readable before the server has answered, or a text field would fight the typing.
+		expect(presetControlsStore.valuesFor(asChat(first), APP_PRESET).tone).toBe('warm');
+		await settled(first);
 
-		presetControlsStore.setValue(APP_PRESET, 'tone', 'warm');
-		presetControlsStore.setValue(OWN_PRESET, 'tone', 'cold');
-
-		expect(presetControlsStore.valuesFor(APP_PRESET).tone).toBe('warm');
-		expect(presetControlsStore.valuesFor(OWN_PRESET).tone).toBe('cold');
-		// And what the send actually reads, which is the row rather than the cache.
-		expect(await readPresetControlValues(APP_PRESET)).toEqual({ tone: 'warm' });
-		expect(await readPresetControlValues(OWN_PRESET)).toEqual({ tone: 'cold' });
+		expect(sent(first, APP_PRESET)).toEqual({ tone: 'warm' });
+		expect(sent(second, APP_PRESET)).toEqual({});
+		expect(presetControlsStore.valuesFor(asChat(second), APP_PRESET)).toEqual({});
 	});
 
-	test('a preset nobody has tuned reads as every control on its default', async () => {
-		await presetControlsStore.initialize();
+	test('two presets sharing a macro name hold two values in one chat', async () => {
+		const chatId = await born();
 
-		expect(presetControlsStore.valuesFor(OWN_PRESET)).toEqual({});
-		expect(await readPresetControlValues(OWN_PRESET)).toEqual({});
+		presetControlsStore.setValue(asChat(chatId), APP_PRESET, 'tone', 'warm');
+		presetControlsStore.setValue(asChat(chatId), OWN_PRESET, 'tone', 'cold');
+		await settled(chatId);
+
+		expect(sent(chatId, APP_PRESET)).toEqual({ tone: 'warm' });
+		expect(sent(chatId, OWN_PRESET)).toEqual({ tone: 'cold' });
 	});
 
-	test('an install that had tuned knobs keeps them, on every preset it holds', async () => {
-		// The carry-over. Copying the whole flat map to each preset is what makes it exact:
-		// every preset goes on resolving each macro to the value it resolved to yesterday,
-		// and they diverge only from the next edit.
-		server.settings.set(GLOBAL_KEY, JSON.stringify({ tone: 'warm', bannedPhrases: ['slop'] }));
+	test('adopting a setup belongs to the chat and replaces the named values', async () => {
+		const chatId = await born();
 
-		await presetControlsStore.initialize();
+		presetControlsStore.setValue(asChat(chatId), APP_PRESET, 'stray', 'x');
+		presetControlsStore.adopt(asChat(chatId), APP_PRESET, 'kit', { tone: 'warm' }, ['stray']);
+		await settled(chatId);
 
-		expect(bucket(APP_PRESET)).toEqual({ tone: 'warm', bannedPhrases: ['slop'] });
-		expect(bucket(OWN_PRESET)).toEqual({ tone: 'warm', bannedPhrases: ['slop'] });
-		// Never destructive: the row it read is the reader's data and an older build still
-		// reads it, so it is left exactly where it was.
-		expect(server.settings.get(GLOBAL_KEY)).toBe(JSON.stringify({ tone: 'warm', bannedPhrases: ['slop'] }));
+		expect(sent(chatId, APP_PRESET)).toEqual({ tone: 'warm' });
+		expect(presetControlsStore.setupFor(asChat(chatId), APP_PRESET)).toBe('kit');
+
+		presetControlsStore.adopt(asChat(chatId), APP_PRESET, null, {}, ['tone']);
+		await settled(chatId);
+
+		expect(sent(chatId, APP_PRESET)).toEqual({});
+		expect(presetControlsStore.setupFor(asChat(chatId), APP_PRESET)).toBeNull();
 	});
 
-	test('running it a second time changes nothing', async () => {
-		server.settings.set(GLOBAL_KEY, JSON.stringify({ tone: 'warm' }));
-		await presetControlsStore.initialize();
-		const afterFirst = row();
+	test('a later write of other chat state keeps them', async () => {
+		const chatId = await born();
 
-		await presetControlsStore.initialize();
+		presetControlsStore.setValue(asChat(chatId), APP_PRESET, 'tone', 'warm');
+		presetControlsStore.clearValue(asChat(chatId), APP_PRESET, 'missing');
+		await chatStore.updateChatFeatureState(chatId, { preset: OWN_PRESET });
 
-		expect(row()).toBe(afterFirst);
-	});
-
-	test('it never reaches a bucket that already exists', async () => {
-		// The failure this class of change is guarded against: a re-fire would hand every
-		// preset the old flat map again and wipe whatever the reader had tuned since.
-		server.settings.set(GLOBAL_KEY, JSON.stringify({ tone: 'warm' }));
-		await presetControlsStore.initialize();
-
-		presetControlsStore.setValue(APP_PRESET, 'tone', 'cold');
-		await presetControlsStore.syncReload();
-
-		expect(presetControlsStore.valuesFor(APP_PRESET).tone).toBe('cold');
-	});
-
-	test('a preset made after the carry-over starts on its author defaults', async () => {
-		// Writing the row IS the marker, so a preset imported later cannot inherit a
-		// stranger's tuning off a flat map that is still sitting on disk.
-		server.settings.set(GLOBAL_KEY, JSON.stringify({ tone: 'warm' }));
-		await presetControlsStore.initialize();
-
-		await presetService.createPreset('later-preset');
-		await presetControlsStore.syncReload();
-
-		expect(presetControlsStore.valuesFor('later-preset')).toEqual({});
-		await presetService.deletePreset('later-preset');
-	});
-
-	test('a fresh install carries nothing across and still marks itself', async () => {
-		await presetControlsStore.initialize();
-
-		expect(row()).toBe('{}');
-		expect(presetControlsStore.valuesFor(APP_PRESET)).toEqual({});
-	});
-
-	test("a deleted preset's tuning is kept, so restoring the preset restores it", async () => {
-		// Same rule the adopted-setup key follows: an orphan bucket sits inert rather than
-		// turning a delete into permanent loss of everything the reader had tuned.
-		await presetControlsStore.initialize();
-		presetControlsStore.setValue(OWN_PRESET, 'tone', 'cold');
-
-		await presetService.deletePreset(OWN_PRESET);
-		await presetControlsStore.syncReload();
-
-		expect(presetControlsStore.valuesFor(OWN_PRESET).tone).toBe('cold');
+		expect(sent(chatId, APP_PRESET)).toEqual({ tone: 'warm' });
 	});
 });
