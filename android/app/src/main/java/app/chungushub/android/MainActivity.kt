@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.HttpAuthHandler
 import android.webkit.SslErrorHandler
@@ -510,6 +511,7 @@ class MainActivity : AppCompatActivity() {
         val view = browser ?: run { showSetup(); return }
         if (backPending) return
         backPending = true
+        hideKeyboard() // Android can report the IME hidden while it is still on screen.
         view.evaluateJavascript("Boolean(window.ChungusAndroidClient?.back())") { handled ->
             backPending = false
             if (browser === view && handled != "true") moveTaskToBack(true)
@@ -518,6 +520,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideKeyboard() { WindowInsetsControllerCompat(window, root).hide(WindowInsetsCompat.Type.ime()) }
+    /** A field left focused in the background can come back with a keyboard that types nowhere. */
+    private fun releaseInput() {
+        val view = browser ?: return
+        if (server?.trusts(view.url.orEmpty()) == true) view.evaluateJavascript("document.activeElement?.blur?.()", null)
+        hideKeyboard()
+        view.clearFocus()
+    }
+    private fun restoreInput() {
+        val view = browser ?: return
+        if (view.visibility != View.VISIBLE || setup.visibility == View.VISIBLE) return
+        view.requestFocus()
+        getSystemService(InputMethodManager::class.java).restartInput(view)
+    }
     private fun toast(message: String) { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
     private fun openExternal(uri: Uri) {
         if (uri.scheme !in setOf("https", "http", "mailto", "tel")) return
@@ -543,6 +558,7 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onStop() {
         appLock.stop()
+        releaseInput()
         super.onStop()
     }
     override fun onResume() {
@@ -556,6 +572,7 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (::appLock.isInitialized) appLock.windowFocusChanged(hasFocus)
+        if (hasFocus) restoreInput()
     }
     override fun onDestroy() {
         SpeechEnginePool.release(speechWarmOwner)

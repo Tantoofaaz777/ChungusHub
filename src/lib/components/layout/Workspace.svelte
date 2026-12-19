@@ -294,7 +294,11 @@
 		window.dispatchEvent(event);
 		if (event.defaultPrevented || layer) return true;
 		if (!uiStore.welcomeOpen) {
-			if (!uiStore.guardBlocksNav()) uiStore.openWelcome();
+			if (!uiStore.guardBlocksNav()) {
+				// Home only covers the chat: let go of the field so the keyboard leaves with it.
+				(document.activeElement as HTMLElement | null)?.blur();
+				uiStore.openWelcome();
+			}
 			return true;
 		}
 		return false;
