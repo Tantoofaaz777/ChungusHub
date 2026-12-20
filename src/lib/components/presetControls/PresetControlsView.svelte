@@ -1017,7 +1017,7 @@
 	.pcv-grid {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 0.5rem;
 	}
 
 	/* Below the breakpoint this is one grid column and the two halves stack. That is why
@@ -1026,13 +1026,13 @@
 	.pcv-columns {
 		display: grid;
 		grid-template-columns: 1fr;
-		gap: 0.9rem 1rem;
+		gap: 0.5rem 0.6rem;
 	}
 
 	.pcv-column {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 0.5rem;
 		/* Or a long unbroken option label stretches its column past its share. */
 		min-width: 0;
 	}
@@ -1041,7 +1041,7 @@
 		.pcv-grid,
 		.pcv-columns,
 		.pcv-column {
-			gap: 1rem;
+			gap: 0.6rem;
 		}
 
 		.pcv-columns {

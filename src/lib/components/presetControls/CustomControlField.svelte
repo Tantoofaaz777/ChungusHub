@@ -294,7 +294,7 @@
 		padding: 1rem;
 		border: 1px solid var(--color-border-subtle);
 		border-radius: var(--radius-lg);
-		background: color-mix(in srgb, var(--color-bg-secondary) 92%, transparent);
+		background: color-mix(in srgb, var(--color-bg-secondary) 55%, transparent);
 		transition: border-color 140ms ease;
 	}
 
