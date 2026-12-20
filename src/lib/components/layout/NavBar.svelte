@@ -2,18 +2,18 @@
 	/**
 	 * The touch layout's navigation: a bar docked to the bottom edge (the desktop uses the
 	 * TitleBar rail instead). Four destinations, each an icon over its name: Chats (Home, or
-	 * the chat you were in), Library, Preset (Preset Controls) and Settings. The other
+	 * the chat you were in), Library, Builder (Settings → Prompt Builder) and Settings. The
 	 * chat-area panels belong to a chat and live behind the chat header's Tools. Left out
 	 * while a chat is on screen (AppShell, `inChat`), where the chat header carries the way
 	 * back and Tools.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
-	import { closeAllPanels, flushPanels, goHome, panelOpen } from './nav-actions.ts';
+	import { builderOpen, closeAllPanels, flushPanels, goHome, panelOpen, toggleBuilder, toggleSettingsTab } from './nav-actions.ts';
 
 	// Chats is where you are whenever nothing covers Home, and on the Chats browser.
 	let chatsActive = $derived(!panelOpen() || uiStore.activeOverlay === 'chats');
-	let presetActive = $derived(uiStore.activeOverlay === 'presetControls');
+	let builderActive = $derived(builderOpen());
 
 	// From a panel, Chats lowers it and shows what was under it, the open chat included;
 	// otherwise it goes back to Home.
@@ -26,8 +26,8 @@
 	let items = $derived<Item[]>([
 		{ label: 'Chats', icon: 'chat', active: chatsActive, act: chats },
 		{ label: 'Library', icon: 'bookOpen', active: uiStore.libraryOpen, act: () => uiStore.toggleLibrary(flushPanels) },
-		{ label: 'Preset', icon: 'slidersH', active: presetActive, act: () => uiStore.toggleOverlay('presetControls', flushPanels) },
-		{ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen, act: () => uiStore.toggleSettings(flushPanels) }
+		{ label: 'Builder', icon: 'promptBuilder', active: builderActive, act: toggleBuilder },
+		{ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen && !builderActive, act: toggleSettingsTab }
 	]);
 	// The capsule is one element sliding under the four tabs, not one per tab, so a change of
 	// tab reads as the capsule travelling there. Faded out when no tab is current.

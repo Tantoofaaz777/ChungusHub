@@ -71,22 +71,44 @@ export function toolsNeedLook(): boolean {
 	return !!promptTokensStore.warning || standing.kind === 'behind' || standing.kind === 'error';
 }
 
+/** Settings is showing the Prompt Builder, which the touch bar names as its own tab. */
+export function builderOpen(): boolean {
+	return uiStore.settingsOpen && uiStore.settingsPage === 'prompt-builder';
+}
+
+/** The bar's Builder tab: into Settings → Prompt Builder, or back out of it. */
+export function toggleBuilder(): void {
+	if (builderOpen()) {
+		uiStore.closeSettings();
+		return;
+	}
+	uiStore.gotoSettingsPage('prompt-builder');
+	uiStore.openSettings(flushPanels);
+}
+
+/** The bar's Settings tab. From the builder, and whenever it was the last page left open, it
+ *  lands on the list, so this tab never opens the screen the Builder tab names. */
+export function toggleSettingsTab(): void {
+	const fromBuilder = builderOpen();
+	if (uiStore.settingsPage === 'prompt-builder') uiStore.gotoSettingsPage('root');
+	if (!fromBuilder) uiStore.toggleSettings(flushPanels);
+}
+
 /** The chat is on screen with nothing but its own tools over it. The touch layout leaves
  *  the navigation bar out there: the header carries the way back and the tools, and
- *  the bottom of the screen belongs to the composer. Preset Controls is one of the bar's
- *  destinations, so the bar stays up under it wherever it was opened from. */
+ *  the bottom of the screen belongs to the composer. The Preset Controls panel has no close
+ *  of its own, so the bar stays up under it (a window narrowed with it open). */
 export function inChat(): boolean {
 	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen &&
 		uiStore.activeOverlay !== 'presetControls';
 }
 
 /** Where the screen on view sits along the touch navigation bar (Chats 0, Library 1,
- *  Preset 2, Settings 3), or null for a panel the bar does not name (Memory, Threads, the
- *  prompt inspector, the Chats browser). Home and an open chat with nothing over it are
+ *  Builder 2, Settings 3), or null for a panel the bar does not name (Preset Controls,
+ *  Memory, Threads, the prompt inspector, the Chats browser). Home and an open chat with nothing over it are
  *  both Chats. */
 export function navIndex(): number | null {
-	if (uiStore.settingsOpen) return 3;
-	if (uiStore.activeOverlay === 'presetControls') return 2;
+	if (uiStore.settingsOpen) return builderOpen() ? 2 : 3;
 	if (uiStore.libraryOpen) return 1;
 	if (uiStore.activeOverlay === null && !uiStore.debugPanelOpen) return 0;
 	return null;

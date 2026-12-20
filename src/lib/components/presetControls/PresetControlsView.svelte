@@ -786,6 +786,11 @@
 		color: var(--color-accent);
 	}
 
+	/* With no chat open the form is inert, and has to look it. */
+	.pcv-sheet [inert] {
+		opacity: 0.45;
+	}
+
 	/* ---- Kits ---- */
 	.pcv-kits {
 		display: flex;
