@@ -18,9 +18,9 @@
 		regexRuleError,
 		routingSentence,
 		serializeRegexRules,
-		REGEX_TESTER_SEED,
 		type RegexRule
 	} from '#lib/utils/regex-rules.ts';
+	import { regexSample } from '#lib/stores/regexSample.svelte.ts';
 	import { fromAction } from 'svelte/attachments';
 	import { dragZone } from '#lib/actions/dragZone.ts';
 
@@ -52,9 +52,8 @@
 	let confirmRestore = $state(false);
 
 	// The live tester's sample, shared across rules so a phrase you're tuning
-	// against survives switching between them. Seeded so every shipped default
-	// rule has something to light up out of the box.
-	let sampleText = $state(REGEX_TESTER_SEED);
+	// against survives switching between them, and across visits (regexSample). Seeded
+	// so every shipped default rule has something to light up out of the box.
 
 	// The story's own last reply, offered to the tester as a one-click sample: a synthetic
 	// seed proves a pattern compiles, real output proves it does what was meant. Undefined
@@ -288,7 +287,7 @@
 							<RegexRuleEditor
 								{rule}
 								onPatch={(patch) => regexRulesStore.updateRule(rule.id, patch)}
-								bind:sampleText
+								bind:sampleText={regexSample.text}
 								{lastReply}
 							>
 								{#snippet footer()}
@@ -380,7 +379,7 @@
 						     stranger's find & replace actually does to your story. -->
 						{#if open}
 							<div class="rx-editor-shell">
-								<RegexRuleEditor {rule} bind:sampleText {lastReply}>
+								<RegexRuleEditor {rule} bind:sampleText={regexSample.text} {lastReply}>
 									{#snippet footer()}
 										<p class="rx-carried-note">
 											This rule is the author's. A copy becomes yours to edit, and the

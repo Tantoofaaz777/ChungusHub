@@ -33,9 +33,9 @@
 		parseRegexRulesImport,
 		regexRuleError,
 		routingSentence,
-		REGEX_TESTER_SEED,
 		type RegexRule
 	} from '#lib/utils/regex-rules.ts';
+	import { regexSample } from '#lib/stores/regexSample.svelte.ts';
 	import { fromAction } from 'svelte/attachments';
 	import { dragZone } from '#lib/actions/dragZone.ts';
 
@@ -53,7 +53,6 @@
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let expandedId = $state<string | null>(null);
 	let pickerOpen = $state(false);
-	let sampleText = $state(REGEX_TESTER_SEED);
 
 	// Local list the drag zone reorders: `consider` fires continuously through a drag and
 	// must not write the preset draft on every frame, so only `finalize` does. Seeded
@@ -180,7 +179,7 @@
 							<RegexRuleEditor
 								{rule}
 								onPatch={(changes) => patch(rule.id, changes)}
-								bind:sampleText
+								bind:sampleText={regexSample.text}
 								{lastReply}
 							>
 								{#snippet footer()}

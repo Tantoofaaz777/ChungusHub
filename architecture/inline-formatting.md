@@ -8,7 +8,7 @@ Only listed properties with accepted values survive. Declarations are rebuilt as
 | --- | --- |
 | Colour | `color`, `background-color`, `text-decoration-color`: named/hex colours and non-nested rgb/rgba/hsl/hsla functions |
 | Font size | `font-size`: 8–64px, 0.5–3em, 0.5–4rem or 50–300%; emitted inside `clamp(8px, value, 64px)` to bound nested relative sizes |
-| Font family | `font-family`: up to eight literal family names, quoted multiword names and generic families; uses fonts available to the browser, without fetching additional fonts |
+| Font family | `font-family`: up to eight literal family names, quoted multiword names and generic families; uses fonts available to the browser and the app's bundled families (loaded on first use by `ensureFontsForStyle`); never fetches anything else. A name that is neither stays unloaded and falls to the browser's default serif unless a generic family follows it |
 | Font face | `font-weight`: normal/bold/lighter/bolder or 1–1000; `font-style`: normal/italic/oblique; `font-variant`: normal/small-caps |
 | Line spacing | `line-height`: normal, 1–3, 100–300%, 12–128px, 1–3em or 0.75–8rem |
 | Character spacing | `letter-spacing`: normal, -2–8px, -0.1–0.5em or -0.125–0.5rem; `word-spacing`: normal, 0–16px or 0–1em/rem |

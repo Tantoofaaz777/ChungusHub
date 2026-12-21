@@ -37,6 +37,27 @@ function watchFontCache(): void {
 	void document.fonts.ready.then(warmUsedFonts);
 }
 
+/** Every family under static/fonts/, by stylesheet name (the family name, lowercased, spaces to hyphens). */
+const BUNDLED_FAMILIES = new Set([
+	'atkinson-hyperlegible', 'figtree', 'ibm-plex-sans', 'inter', 'jetbrains-mono', 'libre-baskerville',
+	'literata', 'lora', 'manrope', 'newsreader', 'nunito-sans', 'poppins', 'source-sans-3',
+	'source-serif-4', 'work-sans'
+]);
+
+/**
+ * A message may name a bundled family in a `font-family` (a regex replacement, a preset's own
+ * markup). Those families load only when the theme picks one, so without this the name falls
+ * through to the browser's default serif. Called with the style a sanitized message kept.
+ */
+export function ensureFontsForStyle(style: string): void {
+	const match = /(?:^|;)\s*font-family:\s*([^;]*)/i.exec(style);
+	if (!match) return;
+	for (const part of match[1].split(',')) {
+		const slug = part.trim().replace(/^['"]|['"]$/g, '').trim().toLowerCase().replace(/\s+/g, '-');
+		if (BUNDLED_FAMILIES.has(slug)) ensureFontLoaded(slug);
+	}
+}
+
 export function ensureFontLoaded(bundledFont: string | undefined, stylesheet?: string): void {
 	watchFontCache();
 	const href = stylesheet ?? (bundledFont ? `/fonts/${bundledFont}.css` : undefined);

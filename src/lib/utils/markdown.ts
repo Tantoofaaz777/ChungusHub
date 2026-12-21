@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { isDecorationColor, sanitizeDecorations } from './inline-decoration';
+import { ensureFontsForStyle } from '../services/fonts';
 import { prepareModelMarkup } from './model-markup';
 
 // Configure marked for safe rendering
@@ -29,7 +30,10 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 	const style = node.getAttribute('style');
 	if (style !== null) {
 		const safe = sanitizeDecorations(style);
-		if (safe) node.setAttribute('style', safe);
+		if (safe) {
+			node.setAttribute('style', safe);
+			ensureFontsForStyle(safe);
+		}
 		else node.removeAttribute('style');
 	}
 
