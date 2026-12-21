@@ -148,7 +148,9 @@
 	--msg-row-gap: clamp(0.45rem, 0.36rem + 0.42vw, 0.75rem);
 	--msg-hidden-brightness: 0.6;
 
-	--avatar-scale: 1;
+	/* Portrait width multiplier: 80% for Bubbles, Flat and Byline; the Portraits
+	   style overrides it to 100% below. */
+	--avatar-scale: 0.8;
 
 	/* Story prose accents. Only the colours and the halo are vars; each accent's
 	   face rides a `data-*-face` attribute on <html> (see the .prose block). */
@@ -2365,4 +2367,9 @@ input[inputmode='decimal'] {
 
 .group:hover .browse-card-portrait {
 	transform: scale(calc(var(--portrait-zoom, 1) * 1.04));
+}
+
+/* Portraits chat style: full-size portrait column. */
+:root[data-chat-style='portrait'] {
+	--avatar-scale: 1;
 }

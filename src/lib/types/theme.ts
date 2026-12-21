@@ -175,8 +175,6 @@ export interface AppearanceState {
 	/* --- Portraits. Always circular, except the Portraits chat style, which owns
 	   its in-card 2:3 frame. --- */
 	showAvatars: boolean;
-	/** Multiplier over the portrait frame's width (1 = default). */
-	avatarSize: number;
 
 	/* --- Meta row + per-message controls --- */
 	/** Show each turn's position in the visible transcript (#1, #2, …) under its portrait. */

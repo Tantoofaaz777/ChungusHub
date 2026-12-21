@@ -415,29 +415,6 @@
 					onchange={(on) => themeStore.update({ showAvatars: on })}
 				/>
 			</div>
-
-			{#if appearance.showAvatars}
-				<div class="slider-block">
-					<div class="slider-top">
-						<label for="avatar-size" class="slider-label">Size</label>
-						<span class="slider-value">{pct(appearance.avatarSize)}</span>
-					</div>
-					<input
-						id="avatar-size"
-						type="range"
-						class="slider"
-						min="0.7"
-						max="1.6"
-						step="0.05"
-						value={appearance.avatarSize}
-						oninput={(e) => themeStore.update({ avatarSize: parseFloat(e.currentTarget.value) })}
-						{@attach fromAction(rangeReset, () => ({
-							defaultValue: DEFAULT_APPEARANCE.avatarSize,
-							apply: (v) => themeStore.update({ avatarSize: v })
-						}))}
-					/>
-				</div>
-			{/if}
 		</div>
 	</section>
 

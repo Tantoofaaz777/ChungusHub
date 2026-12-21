@@ -263,7 +263,6 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		),
 		archivedOpacity: clamp(raw?.archivedOpacity, 0, 1, d.archivedOpacity),
 		showAvatars: bool(raw?.showAvatars, d.showAvatars),
-		avatarSize: clamp(raw?.avatarSize, 0.7, 1.6, d.avatarSize),
 		showMessageNumbers: bool(raw?.showMessageNumbers, d.showMessageNumbers),
 		showTimestamps: bool(raw?.showTimestamps, d.showTimestamps),
 		timestampFormat: oneOf<TimestampFormat>(
@@ -771,8 +770,6 @@ class ThemeStore {
 			'--user-bubble-width': String(a.bubbleWidth),
 			'--msg-row-gap': MESSAGE_SPACING[a.messageSpacing],
 			'--msg-hidden-brightness': String(a.archivedOpacity),
-
-			'--avatar-scale': String(a.avatarSize),
 
 			// --- Story prose accents. Only the COLORS ride vars; each accent's face is
 			//     an attribute below, for the reason stated there. ---
