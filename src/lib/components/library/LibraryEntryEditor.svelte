@@ -261,9 +261,13 @@
 			{/snippet}
 		</LibraryEditorHeader>
 
+		<!-- Two quiet disclosures, stacked tight while closed: the gap between them is only there
+		     once one is open, so a closed pair does not read as two sections of the card. -->
 		{#snippet identityPanels()}
-			{@render regexPanel()}
-			{@render chatDefaultsPanel()}
+			<div>
+				{@render regexPanel()}
+				{@render chatDefaultsPanel()}
+			</div>
 		{/snippet}
 
 		<!-- Seeds, not claims: each one stamps a chat at birth and has no say afterwards, so
@@ -274,7 +278,7 @@
 		     section headings the card fields wear, since this is not part of the card and the
 		     eye should not read it as one more of them. A fourth seed is one more row. -->
 		{#snippet chatDefaultsPanel()}
-			<div class="pt-3">
+			<div class={defaultsOpen ? 'pb-3' : ''}>
 				<button
 					type="button"
 					class="group w-full flex items-center gap-1.5 py-1 text-text-muted transition-colors"
@@ -368,7 +372,7 @@
 		{/snippet}
 
 		{#snippet regexPanel()}
-			<div class="pt-3">
+			<div class={rulesOpen ? 'pb-3' : ''}>
 				<button
 					type="button"
 					class="group w-full flex items-center gap-1.5 py-1 text-text-muted transition-colors"
