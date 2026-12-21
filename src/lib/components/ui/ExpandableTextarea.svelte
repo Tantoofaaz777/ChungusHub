@@ -438,8 +438,8 @@
 		grid-area: 1 / 1;
 		box-sizing: border-box;
 		min-width: 0;
-		/* IBM Plex Mono, bundled so every platform draws the same face, not the app's --font-mono. */
-		font-family: 'IBM Plex Mono', monospace !important;
+		/* JetBrains Mono, bundled so every platform draws the same face, whatever --font-mono is. */
+		font-family: 'JetBrains Mono', monospace !important;
 		font-size: 1rem;
 		font-weight: 400;
 		font-style: normal;

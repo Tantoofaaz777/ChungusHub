@@ -12,9 +12,6 @@ Atkinson Hyperlegible
 Figtree
     Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
-IBM Plex Mono
-    Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
-
 IBM Plex Sans
     Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 

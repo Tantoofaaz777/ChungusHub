@@ -52,6 +52,11 @@
 		credentialFields
 	}: Props = $props();
 
+	// The connection types the picker offers. The rest still exist and still work for a
+	// connection already using one (its own type is always listed); they are only not offered.
+	const OFFERED: readonly ProviderName[] = ['openai-compatible', 'nanogpt', 'googleaistudio', 'vertexai', 'openrouter'];
+	const options = $derived(providers.filter((p) => OFFERED.includes(p.name) || p.name === selectedProvider));
+
 	let showKey = $state(false);
 	let menuOpen = $state(false);
 	let chipEl = $state<HTMLButtonElement | null>(null);
@@ -127,7 +132,7 @@
 
 			{#if menuOpen}
 				<div bind:this={menuEl} transition:menuMotion class="provider-menu surface-float" role="listbox">
-					{#each providers as p (p.name)}
+					{#each options as p (p.name)}
 						<button
 							type="button"
 							class={['provider-opt', { 'active': p.name === selectedProvider }]}
