@@ -157,7 +157,6 @@
 	--prose-quote-color: color-mix(in srgb, #d08961 80%, #edeef1 20%);
 	--prose-em-color: #adb0b8;
 	--prose-strong-color: #edeef1;
-	--prose-shadow: none;
 }
 
 /* Registered so the feathers interpolate: a docking panel transitions its side's
@@ -934,10 +933,6 @@
 	.prose {
 		max-width: min(var(--spacing-content-max), 100%);
 		color: var(--color-text-primary);
-		/* The legibility halo (Settings → Chat → Story Text). Off by default, and
-		   it earns its place the moment prose is read straight off the workspace: a card
-		   dragged to zero opacity, or Byline, which never draws one. */
-		text-shadow: var(--prose-shadow, none);
 	}
 
 	/* Anything that paints its own background has nothing to be lifted off, and a halo

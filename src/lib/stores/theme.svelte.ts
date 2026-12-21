@@ -255,7 +255,6 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		strongColor: hex(raw?.strongColor, d.strongColor),
 		strongBold: bool(raw?.strongBold, d.strongBold),
 		strongItalic: bool(raw?.strongItalic, d.strongItalic),
-		proseShadow: clamp(raw?.proseShadow, 0, 1, d.proseShadow),
 		messageSpacing: oneOf<MessageSpacing>(
 			raw?.messageSpacing,
 			['compact', 'cozy', 'roomy'],
@@ -594,16 +593,6 @@ class ThemeStore {
 						? custom
 						: fallback;
 
-		// The story's legibility halo, for prose read straight off the workspace (a card
-		// faded out, or Byline, which never draws one). Always the counterpart of the
-		// palette's own ink (black behind light text, white behind dark), so it is one
-		// number and not a color question, exactly like the two workspace scrims.
-		const shadowInk = dark ? '0 0 0' : '255 255 255';
-		const proseShadow =
-			a.proseShadow <= 0
-				? 'none'
-				: `0 1px 2px rgb(${shadowInk} / ${(a.proseShadow * 62).toFixed(1)}%), 0 0 0.55em rgb(${shadowInk} / ${(a.proseShadow * 42).toFixed(1)}%)`;
-
 		const pad = BUBBLE_PAD[a.bubblePadding];
 		// The outline and the drop shadow are parts of the card, so they fade WITH it:
 		// every alpha on this card rides `bubbleOpacity`, which is what makes a drag of
@@ -776,8 +765,7 @@ class ThemeStore {
 				proseQuoteDefault(c.textPrimary)
 			),
 			'--prose-em-color': proseColor(a.emphasisColorSource, a.emphasisColor, textSecondary),
-			'--prose-strong-color': proseColor(a.strongColorSource, a.strongColor, c.textPrimary),
-			'--prose-shadow': proseShadow
+			'--prose-strong-color': proseColor(a.strongColorSource, a.strongColor, c.textPrimary)
 		};
 
 		// Story-face attributes state only departures from the shipped prose styles,

@@ -161,10 +161,6 @@ export interface AppearanceState {
 	strongColor: string;
 	strongBold: boolean;
 	strongItalic: boolean;
-	/** Strength of the legibility halo behind story text, 0 (none) .. 1. Always the
-	 *  counterpart of the palette's own ink, never a color the reader picks: like the
-	 *  workspace scrims, its whole job is to disappear behind what it protects. */
-	proseShadow: number;
 
 	/* --- Transcript density --- */
 	messageSpacing: MessageSpacing;

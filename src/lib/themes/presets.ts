@@ -467,8 +467,6 @@ export const DEFAULT_APPEARANCE: AppearanceState = {
 	strongColor: '#d08961',
 	strongBold: true,
 	strongItalic: false,
-	// Zero: the shipped story reads exactly as it did until someone asks for a halo.
-	proseShadow: 0,
 	messageSpacing: 'cozy',
 	archivedOpacity: 0.6,
 	showAvatars: true,
@@ -532,7 +530,6 @@ export const APPEARANCE_SCOPE: Record<keyof AppearanceState, AppearanceScope> = 
 	strongColor: 'chat',
 	strongBold: 'chat',
 	strongItalic: 'chat',
-	proseShadow: 'chat',
 	archivedOpacity: 'chat',
 	showMessageNumbers: 'chat',
 	showTimestamps: 'chat',

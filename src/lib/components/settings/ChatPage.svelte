@@ -316,33 +316,6 @@
 				})}
 			</div>
 
-			<!-- Card-wide rather than per-accent: it is the whole story being lifted off
-			     whatever sits behind it, not one run being decorated. -->
-			<div class="slider-block">
-				<div class="slider-top">
-					<label for="prose-shadow" class="slider-label">Text shadow</label>
-					<span class="slider-value">{pct(appearance.proseShadow)}</span>
-				</div>
-				<input
-					id="prose-shadow"
-					type="range"
-					class="slider"
-					min="0"
-					max="1"
-					step="0.01"
-					value={appearance.proseShadow}
-					oninput={(e) => themeStore.update({ proseShadow: parseFloat(e.currentTarget.value) })}
-					{@attach fromAction(rangeReset, () => ({
-						defaultValue: DEFAULT_APPEARANCE.proseShadow,
-						apply: (v) => themeStore.update({ proseShadow: v })
-					}))}
-				/>
-				<p class="field-hint">
-					Lifts the story off a background showing through a faded card. Dark behind light
-					text, light behind dark, so it never becomes a color to pick.
-				</p>
-			</div>
-
 			<div class="slider-block">
 				<label for="story-font" class="slider-label">Story font</label>
 				<FontPicker id="story-font" field="bodyFont" />
