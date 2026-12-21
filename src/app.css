@@ -1121,6 +1121,14 @@
 		margin-top: 0;
 	}
 
+	/* ...but that pad is only 0.54rem, narrower than the 0.85em left between two panels, so a
+	   panel straight under the thinking bar sat closer to it than to the panel after it.
+	   Top up the difference, and only there: nothing above the first panel means no gap to
+	   even out. */
+	:is(.message-thinking, .stream-thinking) + :is(.message-content, .stream-content) > .prose > details:first-child {
+		margin-top: max(0px, calc(0.85em - 0.54rem));
+	}
+
 	/* A closed panel is its header and nothing else. The body's breathing room arrives
 	   with the body, or the fold leaves a strip of dead space under every title. */
 	.prose details[open] {
