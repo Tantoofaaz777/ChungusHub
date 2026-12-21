@@ -48,7 +48,8 @@
 	// Resolved on its own line: `displayContent` recomputes per streamed token, and resolving
 	// a preset parses the chat's feature-state blob.
 	const displayPreset = $derived(openChatSetup.preset);
-	let displayContent = $derived(regexRulesStore.forDisplay(content, 'assistant', 0, displayPreset));
+	const cardRules = $derived(characterLibraryStore.regexRulesFor(chatStore.activeChat?.characterId));
+	let displayContent = $derived(regexRulesStore.forDisplay(content, 'assistant', 0, displayPreset, cardRules));
 	// Timed: what this costs paces the next repaint (stream-paint-budget.ts).
 	let bodyHtml = $derived(timedForStream(() => renderMarkdown(displayContent)));
 	// Counts the raw stream, not the display transform: it estimates what the model emits.

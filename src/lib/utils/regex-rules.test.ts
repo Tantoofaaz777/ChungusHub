@@ -24,6 +24,7 @@ import {
 	parseRegexRulesImport,
 	regexRuleError,
 	routingSentence,
+	rulesForChat,
 	rulesWithCarried,
 	serializeRegexRules,
 	type RegexRule
@@ -422,6 +423,40 @@ describe('normalizeCarriedRules', () => {
 		expect(normalizeCarriedRules({ pattern: 'a' })).toBeUndefined();
 		expect(normalizeCarriedRules([])).toBeUndefined();
 		expect(normalizeCarriedRules(['garbage', null])).toBeUndefined();
+	});
+});
+
+describe('rulesForChat', () => {
+	const mine = [rule({ name: 'Mine', pattern: 'm' })];
+	const preset = [rule({ id: 'p1', name: 'Preset', pattern: 'p', enabled: true })];
+	const card = [
+		rule({ id: 'k-on', name: 'Card on', pattern: 'k', enabled: true }),
+		rule({ id: 'k-off', name: 'Card off', pattern: 'o', enabled: false })
+	];
+
+	test('runs the reader\'s rules, then the preset\'s, then the card\'s', () => {
+		expect(rulesForChat(mine, preset, card).map((r) => r.name)).toEqual(['Mine', 'Preset', 'Card on', 'Card off']);
+	});
+
+	test('a card with no rules leaves the other layers exactly as they were', () => {
+		expect(rulesForChat(mine, undefined, undefined)).toBe(mine);
+		expect(rulesForChat(mine, undefined, [])).toBe(mine);
+		expect(rulesForChat(mine, preset, undefined)).toEqual(rulesWithCarried(mine, preset));
+	});
+
+	test('the card\'s rules answer to the reader\'s switch like a preset\'s', () => {
+		const out = rulesForChat(mine, preset, card, { 'k-on': false, 'k-off': true });
+		expect(out.find((r) => r.id === 'k-on')?.enabled).toBe(false);
+		expect(out.find((r) => r.id === 'k-off')?.enabled).toBe(true);
+	});
+
+	test('the card gets the last word over the layers before it', () => {
+		const layers = rulesForChat(
+			[rule({ pattern: 'a', replacement: 'b' })],
+			[rule({ pattern: 'b', replacement: 'c' })],
+			[rule({ pattern: 'c', replacement: 'd' })]
+		);
+		expect(applyRegexRules('a', layers, 'assistant', 'display', 0)).toBe('d');
 	});
 });
 

@@ -44,9 +44,14 @@
 		onChange: (rules: RegexRule[] | undefined) => void;
 		/** The active chat's last AI reply, for the tester's sample. */
 		lastReply?: string;
+		/** Whose rules these are: a preset's (the default) or a character card's. Only the
+		 *  wording changes; the rules, the editor and the order contract are the same. */
+		owner?: 'preset' | 'character';
 	}
 
-	let { rules, onChange, lastReply }: Props = $props();
+	let { rules, onChange, lastReply, owner = 'preset' }: Props = $props();
+	const isCard = $derived(owner === 'character');
+	const ownerNoun = $derived(isCard ? 'card' : 'preset');
 
 	const flipDurationMs = 160;
 
@@ -76,7 +81,7 @@
 			if (file.size > 2 * 1024 * 1024) throw new Error('Rule files must be smaller than 2 MB.');
 			const imported = parseRegexRulesImport(await file.text());
 			set([...rules, ...imported]);
-			toastStore.success(`Added ${imported.length} rule${imported.length === 1 ? '' : 's'} to this preset`);
+			toastStore.success(`Added ${imported.length} rule${imported.length === 1 ? '' : 's'} to this ${ownerNoun}`);
 		} catch (e) {
 			toastStore.failed('import those rules', e);
 		}
@@ -100,7 +105,7 @@
 		const { id: _ownId, ...body } = source;
 		const copy = createRegexRule({ ...body, targets: [...source.targets], scopes: [...source.scopes] });
 		set([...rules, copy]);
-		toastStore.success(`Added “${copy.name}” to this preset`);
+		toastStore.success(`Added “${copy.name}” to this ${ownerNoun}`);
 	}
 
 	function remove(id: string): void {
@@ -186,7 +191,7 @@
 									<span class="cr-foot-note">Readers can switch this, never edit it.</span>
 									<button type="button" class="cr-remove" onclick={() => remove(rule.id)}>
 										<Icon name="trash" class="w-3.5 h-3.5" />
-										Remove from preset
+										Remove from {ownerNoun}
 									</button>
 								{/snippet}
 							</RegexRuleEditor>
@@ -196,13 +201,18 @@
 			{/each}
 		</div>
 		{#if list.length > 1}
-			<p class="cr-hint">Rules run top to bottom, after the reader's own, each seeing the last one's output.</p>
+			<p class="cr-hint">Rules run top to bottom, after the reader's own{isCard ? ' and the preset\'s' : ''}, each seeing the last one's output.</p>
 		{/if}
 	{:else}
 		<div class="cr-empty">
 			<p>
-				No rules. A preset that prints its own panels usually carries the rules that style
-				them, so it looks right the moment somebody imports it.
+				{#if isCard}
+					No rules. A card can carry the rules that style what its character prints or clean
+					up what it sends, and they travel with the card when it is exported.
+				{:else}
+					No rules. A preset that prints its own panels usually carries the rules that style
+					them, so it looks right the moment somebody imports it.
+				{/if}
 			</p>
 		</div>
 	{/if}
@@ -234,7 +244,7 @@
 	     three clicks and no selection state. -->
 	{#if pickerOpen}
 		<div class="cr-picker">
-			<p class="cr-picker-head">Each one lands as a copy. Later edits to yours leave the preset's alone.</p>
+			<p class="cr-picker-head">Each one lands as a copy. Later edits to yours leave the {ownerNoun}'s alone.</p>
 			{#each regexRulesStore.rules as own (own.id)}
 				<button type="button" class="cr-pick" onclick={() => adopt(own)}>
 					<Icon name="plus" class="w-3 h-3 flex-shrink-0" />

@@ -11,6 +11,7 @@
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
+	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import {
 		isRuleInert,
@@ -41,7 +42,11 @@
 	// broken or inert says so on its own row rather than being quietly subtracted here.
 	let carried = $derived(regexRulesStore.carriedFrom(presetService.getActiveEffectivePreset()));
 	let carriedFrom = $derived(presetService.getActiveEffectivePreset()?.name ?? 'the active preset');
-	let carriedActive = $derived(carried.filter((r) => regexRulesStore.carriedEnabled(r)).length);
+	let cardCharacter = $derived(
+		characterLibraryStore.entries.find((e) => e.id === chatStore.activeChat?.characterId && e.type === 'character')
+	);
+	let cardRules = $derived(cardCharacter?.identity.regexRules ?? []);
+	let cardFrom = $derived(cardCharacter?.identity.name || 'this character');
 
 	// One rule's editor open at a time, so the tab reads as a list, not a wall of forms. The
 	// two groups keep their own, so opening a preset's rule to read it doesn't close the
@@ -324,18 +329,18 @@
 	     and the next preset update would silently disagree with it. The switch is the
 	     reader's, and it is stored as a deviation from what the author shipped, so a rule
 	     nobody touched keeps following the preset. -->
-	{#if carried.length > 0}
+	{#snippet carriedGroup(group: { from: string; tip: string; noun: string; rules: RegexRule[] })}
 		<div class="rx-carried">
 			<div class="rx-carried-head">
 				<Icon name="sliders" class="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
-				<span class="rx-carried-title">From “{carriedFrom}”</span>
+				<span class="rx-carried-title">From “{group.from}”</span>
 				<InfoTip
-					text="These belong to the active preset, not to you. They run after your own rules and leave when you switch presets. Switch one off and it stays off for you; the rule itself is the author's, so copy it to change it."
+					text={group.tip}
 				/>
-				<span class="rx-carried-count">{carriedActive}/{carried.length} on</span>
+				<span class="rx-carried-count">{group.rules.filter((r) => regexRulesStore.carriedEnabled(r)).length}/{group.rules.length} on</span>
 			</div>
 			<div class="rx-carried-list">
-				{#each carried as rule (rule.id)}
+				{#each group.rules as rule (rule.id)}
 					{const on = $derived(regexRulesStore.carriedEnabled(rule))}
 					{const error = $derived(regexRuleError(rule))}
 					{const open = $derived(expandedCarriedId === rule.id)}
@@ -383,7 +388,7 @@
 									{#snippet footer()}
 										<p class="rx-carried-note">
 											This rule is the author's. A copy becomes yours to edit, and the
-											preset's own switches off so the two cannot both run.
+											{group.noun}'s own switches off so the two cannot both run.
 										</p>
 										<button type="button" class="rx-btn" onclick={() => copyCarried(rule)}>
 											<Icon name="copy" class="w-3.5 h-3.5" />
@@ -397,6 +402,27 @@
 				{/each}
 			</div>
 		</div>
+	{/snippet}
+
+	{#if carried.length > 0}
+		{@render carriedGroup({
+			from: carriedFrom,
+			noun: 'preset',
+			tip: 'These belong to the active preset, not to you. They run after your own rules and leave when you switch presets. Switch one off and it stays off for you; the rule itself is the author\'s, so copy it to change it.',
+			rules: carried
+		})}
+	{/if}
+
+	<!-- The character the open chat is with carries rules of its own, which run after the
+	     preset's. Same contract as above: read, test, switch, copy; the card's copy stays the
+	     author's. Absent with no chat open or with a card that carries none. -->
+	{#if cardRules.length > 0}
+		{@render carriedGroup({
+			from: cardFrom,
+			noun: 'card',
+			tip: 'These belong to the character the open chat is with, not to you. They run after your own rules and the preset\'s, and leave when you change character. Switch one off and it stays off for you; the rule itself is the card\'s, so copy it to change it.',
+			rules: cardRules
+		})}
 	{/if}
 </section>
 

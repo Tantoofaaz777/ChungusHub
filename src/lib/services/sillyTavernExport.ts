@@ -22,6 +22,7 @@ import {
 	saveGeneratedDownload
 } from '#lib/services/libraryExport.ts';
 import type { ExportedLibraryEntry, ExportDestination } from '#lib/services/libraryExport.ts';
+import type { RegexRule } from '#lib/utils/regex-rules.ts';
 import { buildTextChunk, encodeBase64Utf8, insertTextChunk } from '#lib/services/pngText.ts';
 import { createZip, type ZipEntry } from '#lib/services/zip.ts';
 import type { CharacterCardV3 } from '#lib/types/character-card.ts';
@@ -121,7 +122,10 @@ function buildExportBlock(
 		type: entry.type,
 		identity: {
 			name: entry.identity.name,
-			tags: entry.identity.tags ? [...entry.identity.tags] : []
+			tags: entry.identity.tags ? [...entry.identity.tags] : [],
+			...(entry.type === 'character' && entry.identity.regexRules?.length
+				? { regexRules: JSON.parse(JSON.stringify(entry.identity.regexRules)) as RegexRule[] }
+				: {})
 		},
 		data: surfaceData,
 		...(withVersions

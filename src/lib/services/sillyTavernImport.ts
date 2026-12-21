@@ -5,6 +5,7 @@
 
 import type { LibrarySeed, CharacterTraits, LibraryEntryData } from '#lib/types/library.ts';
 import type { ExportedLibraryEntry } from '#lib/services/libraryExport.ts';
+import { normalizeCarriedRules } from '#lib/utils/regex-rules.ts';
 import type { Lorebook } from '#lib/lorebook/types.ts';
 import { lorebookFromCharacterBook } from '#lib/lorebook/sillytavern.ts';
 import { decodeBase64Utf8, readTextChunk, stripCardChunks } from '#lib/services/pngText.ts';
@@ -111,7 +112,10 @@ async function importChungusExport(entry: ExportedLibraryEntry): Promise<ImportR
 		traits: entry.data?.traits ?? { personality: '', description: '', background: '' },
 		traitLabels: entry.data?.traitLabels,
 		hiddenTraits: entry.data?.hiddenTraits,
-		alternateGreetings: entry.data?.alternateGreetings
+		alternateGreetings: entry.data?.alternateGreetings,
+		// A character's rules keep their declared ids, as a preset's do: the reader's switch
+		// for each one is stored against the id, so a re-import must not reset it.
+		...(entry.type === 'persona' ? {} : { regexRules: normalizeCarriedRules(entry.identity?.regexRules) })
 	};
 	const imageFile = entry.image ? await dataUrlToFile(entry.image, `${name || 'entry'}.png`) : null;
 	// v2 exports carry every variant of a versioned character; ids are only used to spot
@@ -327,6 +331,9 @@ export async function importSillyTavernCard(file: File): Promise<ImportResult> {
 	const character = mapSillyTavernToCharacter(stChar);
 	character.cardMetadata = metadata;
 	if (typeof body.nickname === 'string') character.alias = body.nickname;
+	// SillyTavern keeps a card's regex scripts under `extensions.regex_scripts`.
+	const scripts = normalizeCarriedRules((body.extensions as Record<string, unknown> | undefined)?.regex_scripts);
+	if (scripts) character.regexRules = scripts;
 
 	// Pull an embedded character_book (V2/V3) into a standalone lorebook, if present.
 	const rawBook = stChar.data?.character_book ?? stChar.character_book;

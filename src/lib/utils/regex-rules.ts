@@ -570,6 +570,21 @@ export function rulesWithCarried(
 	];
 }
 
+/**
+ * Every rule that runs for one chat: the reader's own, then the preset's, then the character
+ * card's. The card sits last because it is the most specific of the three: it names who the
+ * story is with, so it gets the final word over the layers that apply to every story.
+ * Each layer's switch is the reader's override over what its author shipped.
+ */
+export function rulesForChat(
+	userRules: RegexRule[],
+	preset: RegexRule[] | undefined,
+	card: RegexRule[] | undefined,
+	overrides: Readonly<Record<string, boolean>> = {}
+): RegexRule[] {
+	return rulesWithCarried(rulesWithCarried(userRules, preset, overrides), card, overrides);
+}
+
 /** hasOwnProperty rather than a plain read: a rule id arrives inside a downloaded preset,
  *  and "constructor" is a legal string. */
 function readOverride(overrides: Readonly<Record<string, boolean>>, id: string): boolean | undefined {

@@ -12,6 +12,7 @@ import type {
 } from '#lib/types/library.ts';
 import { createEmptyCharacter, createEmptyPersona } from '#lib/types/library.ts';
 import type { ImportResult } from '#lib/services/sillyTavernImport.ts';
+import type { RegexRule } from '#lib/utils/regex-rules.ts';
 import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 import type { BookIndex } from '#lib/lorebook/identity.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
@@ -148,6 +149,15 @@ class CharacterLibraryStore {
 
 	private getEntryById(id: string): LibraryEntry | null {
 		return this._entries.find((entry) => entry.id === id) ?? null;
+	}
+
+	/** The rules a character card carries, for the chat that is with it. Reads the live entry,
+	 *  so a caller inside `$derived` re-runs when the rules are edited. Empty for no character,
+	 *  a persona id, or a card that carries none. */
+	regexRulesFor(characterId: string | null | undefined): RegexRule[] | undefined {
+		if (!characterId) return undefined;
+		const entry = this._entries.find((row) => row.id === characterId && row.type === 'character');
+		return entry?.identity.regexRules;
 	}
 
 	findByName(type: LibraryEntryType, name: string): LibraryEntry | null {
@@ -296,7 +306,8 @@ class CharacterLibraryStore {
 			name: plain.name ?? '',
 			...(plain.alias ? { alias: plain.alias } : {}),
 			imageUrl: plain.imageUrl,
-			tags: plain.tags ? [...plain.tags] : []
+			tags: plain.tags ? [...plain.tags] : [],
+			...(type === 'character' && plain.regexRules?.length ? { regexRules: plain.regexRules } : {})
 		};
 		const data: LibraryEntryData = {
 			traits: plain.traits ?? this.getDefaultTraits(),

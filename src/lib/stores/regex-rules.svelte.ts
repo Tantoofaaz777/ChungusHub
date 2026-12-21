@@ -8,7 +8,7 @@ import {
 	defaultRegexRules,
 	normalizeCarriedOverrides,
 	normalizeRegexRules,
-	rulesWithCarried,
+	rulesForChat,
 	type RegexRule
 } from '#lib/utils/regex-rules.ts';
 
@@ -83,20 +83,21 @@ class RegexRulesStore {
 
 	/**
 	 * Every rule that actually runs under one preset: the reader's own, then the ones that
-	 * preset carries at their effective switch positions. This is what every consumer reads
+	 * preset carries, then the chat's character card's (`card`), each at its effective switch
+	 * position. This is what every consumer reads
 	 * (the three `AssembleInput` construction sites and the transcript below), so a preset's
 	 * presentation layer can never apply on one surface and not another.
 	 */
-	effectiveFor(preset: PromptPreset | null): RegexRule[] {
-		return rulesWithCarried(this.rules, this.carriedFrom(preset), this.carriedOverrides);
+	effectiveFor(preset: PromptPreset | null, card?: RegexRule[]): RegexRule[] {
+		return rulesForChat(this.rules, this.carriedFrom(preset), card, this.carriedOverrides);
 	}
 
 	/** Display-side transform for the chat transcript, under the preset the chat runs. Reads
 	 *  $state, so callers inside $derived re-run when the rules change. `depth` is the turn's
 	 *  distance from the newest one on screen (0 = newest), which is what a depth-bounded rule
 	 *  is measured against. */
-	forDisplay(text: string, role: string, depth: number, preset: PromptPreset | null): string {
-		return applyRegexRules(text, this.effectiveFor(preset), role, 'display', depth);
+	forDisplay(text: string, role: string, depth: number, preset: PromptPreset | null, card?: RegexRule[]): string {
+		return applyRegexRules(text, this.effectiveFor(preset, card), role, 'display', depth);
 	}
 
 	/** Append a fresh rule and return it (the UI opens its editor). */

@@ -22,7 +22,8 @@ class ChatDisplay {
 	}
 
 	text(content: string, role: string, depth: number): string {
-		return this.expand(regexRulesStore.forDisplay(content, role, depth, openChatSetup.preset));
+		const card = characterLibraryStore.regexRulesFor(chatStore.activeChat?.characterId);
+		return this.expand(regexRulesStore.forDisplay(content, role, depth, openChatSetup.preset, card));
 	}
 }
 

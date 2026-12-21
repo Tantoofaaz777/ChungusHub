@@ -9,6 +9,8 @@
 	import { speechSettingsStore as speech, isOfferedLanguage } from '#lib/stores/speech-settings.svelte.ts';
 	import EntryFormFields from './EntryFormFields.svelte';
 	import CharacterVersionMenu from './CharacterVersionMenu.svelte';
+	import CarriedRegexEditor from '#lib/components/promptBuilder/CarriedRegexEditor.svelte';
+	import type { RegexRule } from '#lib/utils/regex-rules.ts';
 	import LibraryEditorHeader from './LibraryEditorHeader.svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import ConvertEntryDialog from './ConvertEntryDialog.svelte';
@@ -76,6 +78,17 @@
 	function toggleDefaults() {
 		defaultsOpen = !defaultsOpen;
 		if (defaultsOpen && androidVoiceAvailable && !speech.unsaved) void speech.load(true);
+	}
+
+	// The card's own find & replace. Closed like the defaults above and for the same reason: it
+	// is written once and read rarely. It writes through the debounced identity edit, since the
+	// rule editor patches on every keystroke, and it is identity rather than data so that it
+	// belongs to the card whichever version is active.
+	let rulesOpen = $state(false);
+
+	function handleRegexRulesChange(rules: RegexRule[] | undefined) {
+		if (!entry) return;
+		characterLibraryStore.scheduleIdentityEdit(entry.id, { regexRules: rules });
 	}
 
 	let connectionOptions = $derived(connectionStore.list().map(({ id, name }) => ({ id, name })));
@@ -248,6 +261,11 @@
 			{/snippet}
 		</LibraryEditorHeader>
 
+		{#snippet identityPanels()}
+			{@render regexPanel()}
+			{@render chatDefaultsPanel()}
+		{/snippet}
+
 		<!-- Seeds, not claims: each one stamps a chat at birth and has no say afterwards, so
 		     changing anything here never touches a story already under way.
 		     It sits at the foot of the identity pane, quiet and closed: what a chat with this
@@ -349,6 +367,40 @@
 			</div>
 		{/snippet}
 
+		{#snippet regexPanel()}
+			<div class="pt-3 border-t border-border-subtle/60">
+				<button
+					type="button"
+					class="group w-full flex items-center gap-1.5 py-1 text-text-muted transition-colors"
+					onclick={() => (rulesOpen = !rulesOpen)}
+					aria-expanded={rulesOpen}
+				>
+					<Icon
+						name="chevronDown"
+						class="w-3 h-3 shrink-0 transition-transform {rulesOpen ? '' : '-rotate-90'}"
+					/>
+					<span class="section-label group-hover:text-text-secondary">Regex Rules</span>
+					{#if entry.identity.regexRules?.length}
+						<span class="text-[0.65rem] font-ui text-text-muted tabular-nums">{entry.identity.regexRules.length}</span>
+					{/if}
+				</button>
+
+				{#if rulesOpen}
+					<div class="mt-2 space-y-2">
+						<p class="text-xs font-ui leading-relaxed text-text-muted">
+							Find &amp; replace this card carries. They run in every chat with this character, after
+							your own rules and the preset's, and travel with the card when it is exported.
+						</p>
+						<CarriedRegexEditor
+							owner="character"
+							rules={entry.identity.regexRules ?? []}
+							onChange={handleRegexRulesChange}
+						/>
+					</div>
+				{/if}
+			</div>
+		{/snippet}
+
 		<div class="flex-1 panel-scroll">
 			<EntryFormFields
 					name={data.name}
@@ -367,7 +419,7 @@
 						characterLibraryStore.setPortraitFocus(entryId, focus)}
 					onTagsChange={handleTagsChange}
 					onAlternateGreetingsChange={handleAlternateGreetingsChange}
-					identityExtra={chatDefaultsPanel}
+					identityExtra={identityPanels}
 			/>
 		</div>
 

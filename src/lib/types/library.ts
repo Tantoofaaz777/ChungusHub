@@ -1,5 +1,6 @@
 /** Domain types for the character/persona library. Lorebooks live in `#lib/lorebook`. */
 import type { PortraitFocus } from '#lib/utils/portrait-focus.ts';
+import type { RegexRule } from '#lib/utils/regex-rules.ts';
 import type { CharacterCardMetadata } from './character-card';
 import type { CharacterAuthorsNote } from '../../../shared/character-authors-note';
 import type { AndroidVoiceChoice } from '#shared/android-speech.ts';
@@ -47,6 +48,15 @@ export interface LibraryEntryIdentity {
 	 * default portrait is replaced. Persona versions can override both in their own data.
 	 */
 	portraitFocus?: PortraitFocus;
+	/**
+	 * The find & replace a character carries with it, characters only. Identity rather than
+	 * data on purpose: it belongs to the card as a whole and no version of it, so a rule keeps
+	 * working when the reader switches variants and nothing has to be copied into a new one.
+	 * They run after the reader's own and the preset's, while a chat is with this character
+	 * (`rulesWithCarried`), and the reader's per-rule switch is a sparse override on the Regex
+	 * page, exactly like a preset's.
+	 */
+	regexRules?: RegexRule[];
 }
 
 /** The character or persona name used inside a story. Titles may be long organizational labels, while
@@ -246,6 +256,8 @@ export interface LibrarySeed {
 	hiddenTraits?: TraitKey[];
 	/** Alternate opening messages (characters only) */
 	alternateGreetings?: string[];
+	/** Rules the card carries (characters only); see `LibraryEntryIdentity.regexRules`. */
+	regexRules?: RegexRule[];
 }
 
 /** Create empty character seed with defaults */

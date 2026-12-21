@@ -20,8 +20,9 @@
 	const charName = $derived(character ? storyRoleName(character.identity) || 'Character' : 'Character');
 	const userName = $derived(openChatSetup.persona ? storyRoleName(openChatSetup.persona.identity) || 'You' : 'You');
 	const preset = $derived(openChatSetup.preset);
+	const cardRules = $derived(characterLibraryStore.regexRulesFor(chatStore.activeChat?.characterId));
 	const html = $derived(renderMarkdown(displaySelfRefs(
-		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset), presetToggles(preset, chatStore.activeChat)), charName, userName, openChatSetup.persona?.identity.pronouns)));
+		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset, cardRules), presetToggles(preset, chatStore.activeChat)), charName, userName, openChatSetup.persona?.identity.pronouns)));
 	const images = $derived((message.attachments ?? []).filter(attachment => attachment.kind === 'image').map(attachment => attachment.path));
 	let viewerIndex = $state<number | null>(null);
 	$effect(() => { void message.selectedVariantId; viewerIndex = null; });

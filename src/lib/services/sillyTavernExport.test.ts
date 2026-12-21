@@ -288,6 +288,38 @@ describe('SillyTavern PNG round-trip', () => {
 		expect(result.imageFile).toBe(file);
 	});
 
+	test('a character\'s regex rules ride the card and come back with their ids', async () => {
+		const rules = [
+			{ id: 'rule-a', name: 'Panel', description: '', enabled: true, pattern: 'x', flags: 'g', replacement: 'y', targets: ['assistant'], scopes: ['display'] },
+			{ id: 'rule-b', name: 'Off', description: '', enabled: false, pattern: 'q', flags: 'g', replacement: 'z', targets: ['assistant'], scopes: ['prompt'] }
+		] as unknown as NonNullable<LibraryEntry['identity']['regexRules']>;
+		const entry = makeEntry({ identity: { name: 'Redbeard', tags: [], regexRules: rules } });
+		const card = buildSillyTavernCard(entry, [], 'all');
+		const file = new File([embedCardInPng(minimalPng(), card)], 'redbeard.png', { type: 'image/png' });
+
+		const result = await importSillyTavernCard(file);
+		expect(result.character.regexRules?.map((r) => [r.id, r.name, r.enabled])).toEqual([
+			['rule-a', 'Panel', true],
+			['rule-b', 'Off', false]
+		]);
+	});
+
+	test('a card with no rules imports none', async () => {
+		const card = buildSillyTavernCard(makeEntry(), [], 'all');
+		expect(JSON.stringify(card)).not.toContain('regexRules');
+		const file = new File([embedCardInPng(minimalPng(), card)], 'redbeard.png', { type: 'image/png' });
+		expect((await importSillyTavernCard(file)).character.regexRules).toBeUndefined();
+	});
+
+	test('a plain SillyTavern card\'s regex_scripts become rules', async () => {
+		const card = buildSillyTavernCard(makeEntry(), [], 'all');
+		const { chungushub: _own, ...rest } = card.data.extensions;
+		const plain = { ...card, data: { ...card.data, extensions: { ...rest, regex_scripts: [{ scriptName: 'Strip', findRegex: '/a/g', replaceString: 'b', placement: [2], disabled: false }] } } };
+		const file = new File([embedCardInPng(minimalPng(), plain as typeof card)], 'plain.png', { type: 'image/png' });
+		const rules = (await importSillyTavernCard(file)).character.regexRules;
+		expect(rules?.map((r) => r.name)).toEqual(['Strip']);
+	});
+
 	test('strips a stale chara chunk so only the fresh card is read', async () => {
 		const stale = charaTextChunk('deadbeef-not-base64-of-anything');
 		const card = buildSillyTavernCard(makeEntry(), [], 'all');

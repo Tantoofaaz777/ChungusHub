@@ -12,6 +12,7 @@
  */
 
 import type { LibraryEntry } from '#lib/types/library.ts';
+import type { RegexRule } from '#lib/utils/regex-rules.ts';
 import { imageService } from '#lib/services/imageService.ts';
 import { isAndroidClient } from '#lib/services/android-client.ts';
 
@@ -37,6 +38,8 @@ export interface ExportedLibraryEntry {
 		name: string;
 		alias?: string;
 		tags: string[];
+		/** The find & replace a character card carries (`LibraryEntryIdentity.regexRules`). */
+		regexRules?: RegexRule[];
 	};
 	/** The active variant's content: what a version-unaware reader should use. */
 	data: LibraryEntry['data'];

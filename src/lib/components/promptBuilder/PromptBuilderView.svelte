@@ -157,7 +157,7 @@
 		model: promptTarget.model,
 		postProcessing: promptTarget.postProcessing,
 		contextBudget: promptTarget.contextBudget,
-		regexRules: regexRulesStore.effectiveFor(currentPreset)
+		regexRules: regexRulesStore.effectiveFor(currentPreset, characterLibraryStore.regexRulesFor(chatStore.activeChat?.characterId))
 	});
 	let macroContext = $derived(tokenEstimate(() => buildMacroContext(assembleInput)));
 	let activeModel = $derived(promptTarget.model);
