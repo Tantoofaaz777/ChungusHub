@@ -275,10 +275,8 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		showTokenCount: bool(raw?.showTokenCount, d.showTokenCount),
 		showReasoningTokenCount: bool(raw?.showReasoningTokenCount, d.showReasoningTokenCount),
 		showGenerationTime: bool(raw?.showGenerationTime, d.showGenerationTime),
-		showSpeakerName: bool(raw?.showSpeakerName, d.showSpeakerName),
 		glass: oneOf<GlassLevel>(raw?.glass, ['off', 'subtle', 'full'], d.glass),
-		motion: oneOf<MotionLevel>(raw?.motion, ['full', 'reduced'], d.motion),
-		shadeOpacity: clamp(raw?.shadeOpacity, 0, 1, d.shadeOpacity)
+		motion: oneOf<MotionLevel>(raw?.motion, ['full', 'reduced'], d.motion)
 	};
 }
 
@@ -737,7 +735,6 @@ class ThemeStore {
 			// column's overhang. Under one opacity the tint and its dither can only
 			// move together, and zero means gone.
 			'--theme-column-shade': c.bgSecondary,
-			'--theme-column-shade-opacity': String(a.shadeOpacity),
 			// The background image's dim is NOT here: it is plain black, hardcoded in
 			// Workspace's `.background-dim`, because darkening a photograph is what a
 			// dim IS and the palette has no say in it. Its strength lives with the

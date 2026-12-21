@@ -192,88 +192,157 @@
 {/snippet}
 
 <div class="chat-page">
-	<section class="card" data-setting="reading-column">
+	<section class="card" data-setting="chat-style">
 		<div class="card-head">
-			<span class="card-title">Reading Column</span>
-			<InfoTip
-				text="The band the story is read in: how wide it runs, how far it is shaded away from whatever sits behind it, and the air between turns."
-			/>
+			<span class="card-title">Chat Style</span>
+			<InfoTip text="How a turn renders. It also decides which of the cards below apply." />
+		</div>
+		<div class="style-grid" role="radiogroup" aria-label="Chat style">
+			{#each CHAT_STYLES as style (style.value)}
+				<button
+					type="button"
+					role="radio"
+					aria-checked={appearance.chatStyle === style.value}
+					class={['style-card', { 'active': appearance.chatStyle === style.value }]}
+					onclick={() => themeStore.update({ chatStyle: style.value })}
+				>
+					<span class="style-preview style-preview-{style.value}" aria-hidden="true">
+						{#if style.value === 'bubbles'}
+							<span class="sp-bubble"></span>
+							<span class="sp-bubble sp-right sp-user"></span>
+							<span class="sp-bubble sp-wide"></span>
+						{:else if style.value === 'flat'}
+							<span class="sp-bubble"></span>
+							<span class="sp-bubble sp-user"></span>
+							<span class="sp-bubble sp-wide"></span>
+						{:else if style.value === 'portrait'}
+							<span class="sp-card">
+								<span class="sp-portrait"></span>
+								<span class="sp-lines">
+									<span class="sp-line sp-name"></span>
+									<span class="sp-line"></span>
+									<span class="sp-line sp-short"></span>
+								</span>
+							</span>
+							<span class="sp-card">
+								<span class="sp-portrait"></span>
+								<span class="sp-lines">
+									<span class="sp-line sp-name"></span>
+									<span class="sp-line sp-short"></span>
+								</span>
+							</span>
+						{:else}
+							<span class="sp-byline-card">
+								<span class="sp-line sp-name"></span>
+								<span class="sp-line"></span>
+								<span class="sp-line"></span>
+								<span class="sp-line sp-short"></span>
+							</span>
+						{/if}
+					</span>
+					<span class="style-name">{style.label}</span>
+					<span class="style-hint">{style.hint}</span>
+				</button>
+			{/each}
+		</div>
+	</section>
+
+	<section class="card" data-setting="story-text">
+		<div class="card-head">
+			<span class="card-title">Story Text</span>
+			<InfoTip text="A custom color is used exactly as picked, never mixed into the palette. Fonts other than the default download the first time you pick them." />
 		</div>
 
 		<div class="card-body">
-			<!-- Chat width multiplies the chat column's screen share and the content
-			     and reading measures under it (--chat-col-max, --chat-content-max,
-			     --reading-measure). On a ≤640px screen even the narrowest setting
-			     stays wider than the viewport (the 94% width clamp always wins), so the
-			     knob is mathematically inert there and must not pretend it works. -->
-			{#if !viewport.isMobile}
-				<div class="slider-block">
-					<div class="slider-top">
-						<label for="chat-width" class="slider-label">Chat width</label>
-						<span class="slider-value">{pct(appearance.chatWidth)}</span>
-					</div>
-					<input
-						id="chat-width"
-						type="range"
-						class="slider"
-						min="0.75"
-						max="1.2"
-						step="0.01"
-						value={appearance.chatWidth}
-						oninput={(e) => themeStore.update({ chatWidth: parseFloat(e.currentTarget.value) })}
-						{@attach fromAction(rangeReset, () => ({
-							defaultValue: DEFAULT_APPEARANCE.chatWidth,
-							apply: (v) => themeStore.update({ chatWidth: v })
-						}))}
-					/>
-				</div>
-			{/if}
+			<!-- Live sample rather than a drawn mockup: these colors and faces ride the same
+			     global --prose-* properties and data-*-face attributes the transcript reads,
+			     so real .prose markup here IS the preview. Without it the only way to judge a
+			     pick is to leave Settings, open a chat, and hope the visible turns happen to
+			     contain all three. Two paragraphs, and dialogue in both: the second is what
+			     shows quoted speech carrying a line on its own. -->
+			<div class="prose story-preview">
+				<p>
+					<span class="quoted-text">&ldquo;You came back,&rdquo;</span> she said, and the words
+					landed <em>softer</em> than she meant them to. <strong>Nothing</strong> in the room
+					had moved since.
+				</p>
+				<p>
+					He set the lamp down between them.
+					<span class="quoted-text">&ldquo;I never really left.&rdquo;</span>
+				</p>
+			</div>
 
+			<div class="accent-list">
+				{@render proseAccent({
+					label: 'Quoted speech',
+					live: '--prose-quote-color',
+					source: appearance.quoteColorSource,
+					color: appearance.quoteColor,
+					shipped: proseQuoteDefault('var(--color-text-primary)'),
+					bold: appearance.quoteBold,
+					italic: appearance.quoteItalic,
+					onsource: (v) => themeStore.update({ quoteColorSource: v as ProseColorSource }),
+					oncolor: (hex) => themeStore.update({ quoteColor: hex }),
+					onbold: (on) => themeStore.update({ quoteBold: on }),
+					onitalic: (on) => themeStore.update({ quoteItalic: on })
+				})}
+
+				{@render proseAccent({
+					label: 'Emphasis',
+					live: '--prose-em-color',
+					source: appearance.emphasisColorSource,
+					color: appearance.emphasisColor,
+					shipped: 'var(--color-text-secondary)',
+					bold: appearance.emphasisBold,
+					italic: appearance.emphasisItalic,
+					onsource: (v) => themeStore.update({ emphasisColorSource: v as ProseColorSource }),
+					oncolor: (hex) => themeStore.update({ emphasisColor: hex }),
+					onbold: (on) => themeStore.update({ emphasisBold: on }),
+					onitalic: (on) => themeStore.update({ emphasisItalic: on })
+				})}
+
+				{@render proseAccent({
+					label: 'Strong text',
+					live: '--prose-strong-color',
+					source: appearance.strongColorSource,
+					color: appearance.strongColor,
+					shipped: 'var(--color-text-primary)',
+					bold: appearance.strongBold,
+					italic: appearance.strongItalic,
+					onsource: (v) => themeStore.update({ strongColorSource: v as ProseColorSource }),
+					oncolor: (hex) => themeStore.update({ strongColor: hex }),
+					onbold: (on) => themeStore.update({ strongBold: on }),
+					onitalic: (on) => themeStore.update({ strongItalic: on })
+				})}
+			</div>
+
+			<!-- Card-wide rather than per-accent: it is the whole story being lifted off
+			     whatever sits behind it, not one run being decorated. -->
 			<div class="slider-block">
 				<div class="slider-top">
-					<div class="slider-label-wrap">
-						<label for="shade-opacity" class="slider-label">Column shade</label>
-						<InfoTip
-							text="How solid the tinted band behind the story reads. At zero the background image shows straight through the text."
-						/>
-					</div>
-					<span class="slider-value">{pct(appearance.shadeOpacity)}</span>
+					<label for="prose-shadow" class="slider-label">Text shadow</label>
+					<span class="slider-value">{pct(appearance.proseShadow)}</span>
 				</div>
 				<input
-					id="shade-opacity"
+					id="prose-shadow"
 					type="range"
 					class="slider"
 					min="0"
 					max="1"
 					step="0.01"
-					value={appearance.shadeOpacity}
-					oninput={(e) => themeStore.update({ shadeOpacity: parseFloat(e.currentTarget.value) })}
+					value={appearance.proseShadow}
+					oninput={(e) => themeStore.update({ proseShadow: parseFloat(e.currentTarget.value) })}
 					{@attach fromAction(rangeReset, () => ({
-						defaultValue: DEFAULT_APPEARANCE.shadeOpacity,
-						apply: (v) => themeStore.update({ shadeOpacity: v })
+						defaultValue: DEFAULT_APPEARANCE.proseShadow,
+						apply: (v) => themeStore.update({ proseShadow: v })
 					}))}
 				/>
+				<p class="field-hint">
+					Lifts the story off a background showing through a faded card. Dark behind light
+					text, light behind dark, so it never becomes a color to pick.
+				</p>
 			</div>
 
-			<div class="sub-block">
-				<span class="section-label">Space between messages</span>
-				<PillRow
-					options={SPACING_OPTIONS}
-					current={appearance.messageSpacing}
-					onpick={(v) => themeStore.update({ messageSpacing: v as MessageSpacing })}
-					label="Space between messages"
-				/>
-			</div>
-		</div>
-	</section>
-
-	<section class="card" data-setting="story-type">
-		<div class="card-head">
-			<span class="card-title">Story Type</span>
-			<InfoTip text="Fonts other than the default download the first time you pick them." />
-		</div>
-
-		<div class="card-body">
 			<div class="slider-block">
 				<label for="story-font" class="slider-label">Story font</label>
 				<FontPicker id="story-font" field="bodyFont" />
@@ -345,79 +414,6 @@
 		</div>
 	</section>
 
-	<section class="card" data-setting="chat-style">
-		<div class="card-head">
-			<span class="card-title">Chat Style</span>
-			<InfoTip text="How a turn renders. It also decides which of the cards below apply." />
-		</div>
-		<div class="style-grid" role="radiogroup" aria-label="Chat style">
-			{#each CHAT_STYLES as style (style.value)}
-				<button
-					type="button"
-					role="radio"
-					aria-checked={appearance.chatStyle === style.value}
-					class={['style-card', { 'active': appearance.chatStyle === style.value }]}
-					onclick={() => themeStore.update({ chatStyle: style.value })}
-				>
-					<span class="style-preview style-preview-{style.value}" aria-hidden="true">
-						{#if style.value === 'bubbles'}
-							<span class="sp-bubble"></span>
-							<span class="sp-bubble sp-right sp-user"></span>
-							<span class="sp-bubble sp-wide"></span>
-						{:else if style.value === 'flat'}
-							<span class="sp-bubble"></span>
-							<span class="sp-bubble sp-user"></span>
-							<span class="sp-bubble sp-wide"></span>
-						{:else if style.value === 'portrait'}
-							<span class="sp-card">
-								<span class="sp-portrait"></span>
-								<span class="sp-lines">
-									<span class="sp-line sp-name"></span>
-									<span class="sp-line"></span>
-									<span class="sp-line sp-short"></span>
-								</span>
-							</span>
-							<span class="sp-card">
-								<span class="sp-portrait"></span>
-								<span class="sp-lines">
-									<span class="sp-line sp-name"></span>
-									<span class="sp-line sp-short"></span>
-								</span>
-							</span>
-						{:else}
-							<span class="sp-byline-card">
-								<span class="sp-line sp-name"></span>
-								<span class="sp-line"></span>
-								<span class="sp-line"></span>
-								<span class="sp-line sp-short"></span>
-							</span>
-						{/if}
-					</span>
-					<span class="style-name">{style.label}</span>
-					<span class="style-hint">{style.hint}</span>
-				</button>
-			{/each}
-		</div>
-	</section>
-
-	<section class="card" data-setting="message-avatars">
-		<div class="card-head">
-			<span class="card-title">Portraits</span>
-			<InfoTip text="The speaker portrait beside each turn. With it off, the message number and generation timer move into the meta row instead of vanishing." />
-		</div>
-
-		<div class="card-body">
-			<div class="toggle-row" {@attach fromAction(toggleRow)}>
-				<span class="slider-label">Show portraits</span>
-				<Toggle
-					checked={appearance.showAvatars}
-					label="Show portraits"
-					onchange={(on) => themeStore.update({ showAvatars: on })}
-				/>
-			</div>
-		</div>
-	</section>
-
 	<section class="card" data-setting="message-shape">
 		<div class="card-head">
 			<span class="card-title">Message Shape</span>
@@ -475,6 +471,44 @@
 					label="Shadow"
 				/>
 			</div>
+
+			<div class="sub-block">
+				<span class="section-label">Space between messages</span>
+				<PillRow
+					options={SPACING_OPTIONS}
+					current={appearance.messageSpacing}
+					onpick={(v) => themeStore.update({ messageSpacing: v as MessageSpacing })}
+					label="Space between messages"
+				/>
+			</div>
+
+			<!-- Chat width multiplies the chat column's screen share and the content
+			     and reading measures under it (--chat-col-max, --chat-content-max,
+			     --reading-measure). On a ≤640px screen even the narrowest setting
+			     stays wider than the viewport (the 94% width clamp always wins), so the
+			     knob is mathematically inert there and must not pretend it works. -->
+			{#if !viewport.isMobile}
+				<div class="slider-block">
+					<div class="slider-top">
+						<label for="chat-width" class="slider-label">Chat width</label>
+						<span class="slider-value">{pct(appearance.chatWidth)}</span>
+					</div>
+					<input
+						id="chat-width"
+						type="range"
+						class="slider"
+						min="0.75"
+						max="1.2"
+						step="0.01"
+						value={appearance.chatWidth}
+						oninput={(e) => themeStore.update({ chatWidth: parseFloat(e.currentTarget.value) })}
+						{@attach fromAction(rangeReset, () => ({
+							defaultValue: DEFAULT_APPEARANCE.chatWidth,
+							apply: (v) => themeStore.update({ chatWidth: v })
+						}))}
+					/>
+				</div>
+			{/if}
 
 			<!-- Lives here rather than under Message Colors: it decides whether there
 			     is a card at all, which is shape's business, and the outline and
@@ -599,123 +633,6 @@
 				/>
 			</div>
 
-		</div>
-	</section>
-
-	<section class="card" data-setting="story-text">
-		<div class="card-head">
-			<span class="card-title">Story Text</span>
-			<InfoTip text="A custom color is used exactly as picked, never mixed into the palette." />
-		</div>
-
-		<div class="card-body">
-			<!-- Live sample rather than a drawn mockup: these colors and faces ride the same
-			     global --prose-* properties and data-*-face attributes the transcript reads,
-			     so real .prose markup here IS the preview. Without it the only way to judge a
-			     pick is to leave Settings, open a chat, and hope the visible turns happen to
-			     contain all three. Two paragraphs, and dialogue in both: the second is what
-			     shows quoted speech carrying a line on its own. -->
-			<div class="prose story-preview">
-				<p>
-					<span class="quoted-text">&ldquo;You came back,&rdquo;</span> she said, and the words
-					landed <em>softer</em> than she meant them to. <strong>Nothing</strong> in the room
-					had moved since.
-				</p>
-				<p>
-					He set the lamp down between them.
-					<span class="quoted-text">&ldquo;I never really left.&rdquo;</span>
-				</p>
-			</div>
-
-			<div class="accent-list">
-				{@render proseAccent({
-					label: 'Quoted speech',
-					live: '--prose-quote-color',
-					source: appearance.quoteColorSource,
-					color: appearance.quoteColor,
-					shipped: proseQuoteDefault('var(--color-text-primary)'),
-					bold: appearance.quoteBold,
-					italic: appearance.quoteItalic,
-					onsource: (v) => themeStore.update({ quoteColorSource: v as ProseColorSource }),
-					oncolor: (hex) => themeStore.update({ quoteColor: hex }),
-					onbold: (on) => themeStore.update({ quoteBold: on }),
-					onitalic: (on) => themeStore.update({ quoteItalic: on })
-				})}
-
-				{@render proseAccent({
-					label: 'Emphasis',
-					live: '--prose-em-color',
-					source: appearance.emphasisColorSource,
-					color: appearance.emphasisColor,
-					shipped: 'var(--color-text-secondary)',
-					bold: appearance.emphasisBold,
-					italic: appearance.emphasisItalic,
-					onsource: (v) => themeStore.update({ emphasisColorSource: v as ProseColorSource }),
-					oncolor: (hex) => themeStore.update({ emphasisColor: hex }),
-					onbold: (on) => themeStore.update({ emphasisBold: on }),
-					onitalic: (on) => themeStore.update({ emphasisItalic: on })
-				})}
-
-				{@render proseAccent({
-					label: 'Strong text',
-					live: '--prose-strong-color',
-					source: appearance.strongColorSource,
-					color: appearance.strongColor,
-					shipped: 'var(--color-text-primary)',
-					bold: appearance.strongBold,
-					italic: appearance.strongItalic,
-					onsource: (v) => themeStore.update({ strongColorSource: v as ProseColorSource }),
-					oncolor: (hex) => themeStore.update({ strongColor: hex }),
-					onbold: (on) => themeStore.update({ strongBold: on }),
-					onitalic: (on) => themeStore.update({ strongItalic: on })
-				})}
-			</div>
-
-			<!-- Card-wide rather than per-accent: it is the whole story being lifted off
-			     whatever sits behind it, not one run being decorated. -->
-			<div class="slider-block">
-				<div class="slider-top">
-					<label for="prose-shadow" class="slider-label">Text shadow</label>
-					<span class="slider-value">{pct(appearance.proseShadow)}</span>
-				</div>
-				<input
-					id="prose-shadow"
-					type="range"
-					class="slider"
-					min="0"
-					max="1"
-					step="0.01"
-					value={appearance.proseShadow}
-					oninput={(e) => themeStore.update({ proseShadow: parseFloat(e.currentTarget.value) })}
-					{@attach fromAction(rangeReset, () => ({
-						defaultValue: DEFAULT_APPEARANCE.proseShadow,
-						apply: (v) => themeStore.update({ proseShadow: v })
-					}))}
-				/>
-				<p class="field-hint">
-					Lifts the story off a background showing through a faded card. Dark behind light
-					text, light behind dark, so it never becomes a color to pick.
-				</p>
-			</div>
-		</div>
-	</section>
-
-	<section class="card" data-setting="message-chrome">
-		<div class="card-head">
-			<span class="card-title">Speaker &amp; Visibility</span>
-			<InfoTip text="Show the speaker name and dim messages excluded from the prompt." />
-		</div>
-
-		<div class="card-body">
-			<div class="toggle-row" {@attach fromAction(toggleRow)}>
-				<span class="slider-label">Show speaker name</span>
-				<Toggle
-					checked={appearance.showSpeakerName}
-					label="Show speaker name"
-					onchange={(on) => themeStore.update({ showSpeakerName: on })}
-				/>
-			</div>
-
 			<div class="slider-block">
 				<div class="slider-top">
 					<label for="hidden-message-dim" class="slider-label">Hidden message dim</label>
@@ -746,10 +663,19 @@
 	<section class="card" data-setting="message-details">
 		<div class="card-head">
 			<span class="card-title">Message Details</span>
-			<InfoTip text="Small extras under each turn. Message numbers are positional, so deleting a turn renumbers everything below it." />
+			<InfoTip text="The speaker portrait and small extras around each turn. With portraits off, the message number and generation timer move into the meta row instead of vanishing. Message numbers are positional, so deleting a turn renumbers everything below it." />
 		</div>
 
 		<div class="card-body">
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
+				<span class="slider-label">Show portraits</span>
+				<Toggle
+					checked={appearance.showAvatars}
+					label="Show portraits"
+					onchange={(on) => themeStore.update({ showAvatars: on })}
+				/>
+			</div>
+
 			<!-- Positional, not stable ids: deleting a turn renumbers everything below it. -->
 			<div class="toggle-row" {@attach fromAction(toggleRow)}>
 				<span class="slider-label">Show message numbers</span>

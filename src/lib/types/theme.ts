@@ -191,16 +191,9 @@ export interface AppearanceState {
 	showReasoningTokenCount: boolean;
 	/** Show how long each reply took to generate: live while streaming, then locked to the turn. */
 	showGenerationTime: boolean;
-	showSpeakerName: boolean;
 
 	glass: GlassLevel;
 	motion: MotionLevel;
-	/** Strength of the reading column's shade, 0 (none at all) .. 1 (the palette's
-	 *  own surface tone, opaque). It is the only thing this scrim answers to: the
-	 *  colour is always the palette's, so recolouring it is not a question the user
-	 *  is asked, and the background image's dim is a separate control on the page
-	 *  that owns the image (`BackgroundConfig.dim`). */
-	shadeOpacity: number;
 }
 
 /**

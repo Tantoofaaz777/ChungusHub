@@ -79,27 +79,10 @@
 			? `${providerLabel ?? 'unknown provider'}${model ? ` · ${model}` : ''}`
 			: null
 	);
-
-	// Turn enough off and the row has nothing left to say, so render nothing at all
-	// rather than a bare strip of padding above the prose.
-	const hasContent = $derived(
-		appearance.showSpeakerName ||
-			formattedDate !== null ||
-			generationTitle !== null ||
-			tokens !== null ||
-			durationLabel !== null ||
-			ordinal !== null ||
-			archived ||
-			lorebook !== null ||
-			streaming
-	);
 </script>
 
-{#if hasContent}
 <div class={['message-meta', isUser ? 'message-meta-user' : '', { 'message-meta-stacked': stacked }]}>
-	{#if appearance.showSpeakerName}
-		<span class="message-role {isUser ? 'message-role-user' : ''}">{name}</span>
-	{/if}
+	<span class="message-role {isUser ? 'message-role-user' : ''}">{name}</span>
 
 	<div class="message-details">
 		<!-- Both of these normally live under the portrait; they fall back to this row
@@ -148,7 +131,6 @@
 		{/if}
 	</div>
 </div>
-{/if}
 
 <style>
 	.message-meta {

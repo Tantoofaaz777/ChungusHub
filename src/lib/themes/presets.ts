@@ -480,10 +480,8 @@ export const DEFAULT_APPEARANCE: AppearanceState = {
 	showTokenCount: true,
 	showReasoningTokenCount: true,
 	showGenerationTime: true,
-	showSpeakerName: true,
 	glass: 'full',
-	motion: 'full',
-	shadeOpacity: 0
+	motion: 'full'
 };
 
 /**
@@ -505,7 +503,6 @@ export const APPEARANCE_SCOPE: Record<keyof AppearanceState, AppearanceScope> = 
 	motion: 'interface',
 
 	chatWidth: 'chat',
-	shadeOpacity: 'chat',
 	messageSpacing: 'chat',
 	bodyFont: 'chat',
 	fontScale: 'chat',
@@ -536,7 +533,6 @@ export const APPEARANCE_SCOPE: Record<keyof AppearanceState, AppearanceScope> = 
 	strongBold: 'chat',
 	strongItalic: 'chat',
 	proseShadow: 'chat',
-	showSpeakerName: 'chat',
 	archivedOpacity: 'chat',
 	showMessageNumbers: 'chat',
 	showTimestamps: 'chat',
