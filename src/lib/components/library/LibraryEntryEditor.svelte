@@ -274,7 +274,7 @@
 		     section headings the card fields wear, since this is not part of the card and the
 		     eye should not read it as one more of them. A fourth seed is one more row. -->
 		{#snippet chatDefaultsPanel()}
-			<div class="pt-3 border-t border-border-subtle/60">
+			<div class="pt-3">
 				<button
 					type="button"
 					class="group w-full flex items-center gap-1.5 py-1 text-text-muted transition-colors"
@@ -368,7 +368,7 @@
 		{/snippet}
 
 		{#snippet regexPanel()}
-			<div class="pt-3 border-t border-border-subtle/60">
+			<div class="pt-3">
 				<button
 					type="button"
 					class="group w-full flex items-center gap-1.5 py-1 text-text-muted transition-colors"
