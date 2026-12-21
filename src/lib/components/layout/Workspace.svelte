@@ -67,6 +67,15 @@
 	let backgroundUrl = $derived(backgroundStore.url);
 	let backgroundDim = $derived(backgroundStore.config.dim);
 	let backgroundBlur = $derived(backgroundStore.config.blur);
+	// A blurred element fades to transparent over roughly two radii at its own edge,
+	// which would show the dark surface behind it as a vignette. Growing the picture
+	// past the layer (which clips it) by two radii on every side keeps that fade offscreen
+	// at any blur and any screen size; a fixed scale only covered it on wide screens.
+	let blurStyle = $derived(
+		backgroundBlur > 0
+			? `inset: -${backgroundBlur * 2}px; filter: blur(${backgroundBlur}px);`
+			: ''
+	);
 
 	// A picture reaches the screen only once it is DECODED, and then it fades in over
 	// the one it replaces. Handing a fresh url straight to CSS decodes a multi-megabyte
@@ -343,20 +352,14 @@
 			<div class="background-layer" aria-hidden="true">
 				{#if shownUrl}
 					<div
-						class={['background-image', {
-							'background-fading': incomingUrl !== null,
-							'background-blurred': backgroundBlur > 0
-						}]}
-						style="background-image: url('{shownUrl}'); {backgroundBlur > 0 ? `filter: blur(${backgroundBlur}px);` : ''}"
+						class={['background-image', { 'background-fading': incomingUrl !== null }]}
+						style="background-image: url('{shownUrl}'); {blurStyle}"
 					></div>
 				{/if}
 				{#if incomingUrl}
 					<div
-						class={['background-image background-incoming', {
-							'background-lit': incomingLit,
-							'background-blurred': backgroundBlur > 0
-						}]}
-						style="background-image: url('{incomingUrl}'); {backgroundBlur > 0 ? `filter: blur(${backgroundBlur}px);` : ''}"
+						class={['background-image background-incoming', { 'background-lit': incomingLit }]}
+						style="background-image: url('{incomingUrl}'); {blurStyle}"
 					></div>
 				{/if}
 				<div class="background-dim" style="opacity: {backgroundDim}"></div>
@@ -547,11 +550,6 @@
 		inset: 0;
 		background-size: cover;
 		background-position: center;
-	}
-
-	/* Blur samples past the edges; scale slightly so the fringe stays offscreen. */
-	.background-blurred {
-		transform: scale(1.05);
 	}
 
 	/* The arriving picture, over the one it replaces until it is whole. Both are handed
