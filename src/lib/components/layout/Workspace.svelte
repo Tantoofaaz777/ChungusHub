@@ -465,7 +465,7 @@
 			</div>
 		{/if}
 
-		<!-- Prompt tokens and captured requests, opened from the rail or the Tools sheet. -->
+		<!-- Prompt tokens and captured requests, opened from the rail or the Tools popup. -->
 		{#if uiStore.debugPanelOpen}
 			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ slide: debugSlide }}>
 				<div class="chat-overlay-panel" data-panel>

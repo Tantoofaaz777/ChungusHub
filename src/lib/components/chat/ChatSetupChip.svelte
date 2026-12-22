@@ -375,13 +375,11 @@
 		/** Replaces the composer chip with the caller's own control, such as the mobile chat
 		 *  header's title. The panel and everything in it stay this component's. */
 		trigger?: Snippet<[SetupTrigger]>;
-		/** Opens the panel as a sheet from the bottom edge instead of a centred popup. A
-		 *  drilled list takes the sheet's full height, since that is where long libraries
-		 *  and the persona face grid live. */
-		sheet?: boolean;
+		/** The touch layout's look: grouped cards with rows a finger tall. */
+		touch?: boolean;
 	}
 
-	let { trigger, sheet = false }: Props = $props();
+	let { trigger, touch = false }: Props = $props();
 
 	// ===== Panel state =====
 
@@ -421,8 +419,8 @@
 
 	// A level change slides the panel a short way in as it fades: deeper comes in from the
 	// right, back out comes in from the left, like a page turned and turned back. Only the
-	// arriving level moves, and only sideways, so the sheet's own height is never animated.
-	// Slower than the screens: it is a step inside one sheet the eye is already on.
+	// arriving level moves, and only sideways, so the panel's own height is never animated.
+	// Slower than the screens: it is a step inside one panel the eye is already on.
 	const LEVEL_MS = 340;
 	function slideLevel(step: 1 | -1) {
 		if (!panelRef || reducedMotion(panelRef) || typeof panelRef.animate !== 'function') return;
@@ -576,14 +574,12 @@
 			onClose={close}
 			onEscape={handleEscape}
 			title="Chat Setup"
-			titleAlign={sheet ? 'center' : 'left'}
-			titleDivider={!sheet}
-			hideClose={sheet}
+			titleAlign={touch ? 'center' : 'left'}
 			size="sm"
-			placement={sheet ? 'sheet' : 'center'}
+			placement="center"
 			bare
 		>
-			<div class={['setup-panel', { 'is-sheet': sheet }]} bind:this={panelRef}>
+			<div class={['setup-panel', { 'is-touch': touch }]} bind:this={panelRef}>
 				<!-- One header for both levels: the panel's title, or the category drilled into
 				     and the way back out. -->
 				<div class={['setup-head', { 'is-root': !active }]}>
@@ -680,8 +676,8 @@
 
 					<!-- Only where it separates something: under the app's own row it says the list
 					     below is the chat's choices. Alone it would repeat the heading above, and a
-					     sheet already sets the app's row apart as its own card. -->
-					{#if !sheet && active.app && !query.trim()}
+					     touch layout already sets the app's row apart as its own card. -->
+					{#if !touch && active.app && !query.trim()}
 						<p class="setup-group">{active.noun}</p>
 					{/if}
 
@@ -875,21 +871,10 @@
 		padding-left: 0.75rem;
 	}
 
-	/* On the sheet the title above is centred, so its subtitle sits centred under it. */
-	.setup-panel.is-sheet .setup-head.is-root {
+	/* On touch the title above is centred, so its subtitle sits centred under it. */
+	.setup-panel.is-touch .setup-head.is-root {
 		justify-content: center;
 		padding-left: 0.5rem;
-	}
-
-	/* On the sheet "Applies to this chat" is the title's subtitle, so it hangs from it: the
-	   heading's bottom padding and the panel's top padding together left a gap that read as
-	   a section break between two things that are one. Taken from the heading, not with a
-	   negative margin, which this scrolling panel would clip. */
-	:global(.dialog-panel:has(.setup-panel.is-sheet .setup-head.is-root) .dialog-heading) {
-		padding-bottom: 0.25rem;
-	}
-	.setup-panel.is-sheet:has(.setup-head.is-root) {
-		padding-top: 0;
 	}
 
 	.setup-head-label {
@@ -923,18 +908,18 @@
 		color: inherit;
 	}
 
-	/* On a sheet the way back spans the header and stands a finger tall. */
-	.setup-panel.is-sheet .setup-head:not(.is-root) {
+	/* On touch the way back spans the header and stands a finger tall. */
+	.setup-panel.is-touch .setup-head:not(.is-root) {
 		padding-block: 0;
 	}
 
-	.setup-panel.is-sheet .setup-back {
+	.setup-panel.is-touch .setup-back {
 		flex: 1;
 		min-height: 2.75rem;
 		padding-inline: 0.5rem;
 	}
 
-	.setup-panel.is-sheet .setup-back:active {
+	.setup-panel.is-touch .setup-back:active {
 		background: color-mix(in srgb, var(--color-bg-tertiary) 85%, transparent);
 	}
 
@@ -1003,33 +988,33 @@
 		color: var(--color-text-muted);
 	}
 
-	/* The card is only a box in the sheet; in the popover its rows sit straight in the
+	/* The card is only a box on touch; in the popover its rows sit straight in the
 	   section, as they always have. */
 	.setup-card {
 		display: contents;
 	}
 
-	/* ===== Level 1 as a sheet (touch layout) =====
+	/* ===== Level 1 on the touch layout =====
 	   Settings-style grouped cards, as in the mockup: a small uppercase heading over each
 	   section, its rows in one rounded card, each row a name on the left and the current
 	   choice on the right. Only the root's look changes; the header and level 2 keep
 	   their own. */
 
-	.setup-panel.is-sheet .setup-section {
+	.setup-panel.is-touch .setup-section {
 		margin: 0;
 		padding: 0 1rem;
 		border-top: 0;
 	}
 
-	.setup-panel.is-sheet .setup-section + .setup-section {
+	.setup-panel.is-touch .setup-section + .setup-section {
 		margin-top: 0.875rem;
 	}
 
-	.setup-panel.is-sheet .setup-section:last-child {
+	.setup-panel.is-touch .setup-section:last-child {
 		padding-bottom: 1rem;
 	}
 
-	.setup-panel.is-sheet .setup-section-heading {
+	.setup-panel.is-touch .setup-section-heading {
 		gap: 0.375rem;
 		padding: 0.375rem 0.25rem;
 		color: var(--color-text-muted);
@@ -1039,32 +1024,32 @@
 		letter-spacing: 0.06em;
 	}
 
-	.setup-panel.is-sheet .setup-section-heading :global(svg) {
+	.setup-panel.is-touch .setup-section-heading :global(svg) {
 		width: 0.75rem;
 		height: 0.75rem;
 		color: var(--color-text-muted);
 	}
 
-	.setup-panel.is-sheet .setup-card {
+	.setup-panel.is-touch .setup-card {
 		display: block;
 		overflow: hidden;
-		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
-		border-radius: 0.875rem;
-		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--color-bg-tertiary);
 	}
 
-	.setup-panel.is-sheet .setup-summary {
+	.setup-panel.is-touch .setup-summary {
 		gap: 0.5rem;
 		min-height: 2.875rem;
 		padding: 0 0.75rem 0 0.875rem;
 		font-size: 0.875rem;
 	}
 
-	.setup-panel.is-sheet .setup-summary + .setup-summary {
-		border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+	.setup-panel.is-touch .setup-summary + .setup-summary {
+		border-top: 1px solid var(--color-border-subtle);
 	}
 
-	.setup-panel.is-sheet .setup-summary-label {
+	.setup-panel.is-touch .setup-summary-label {
 		flex: 1 0 auto;
 		width: auto;
 		color: var(--color-text-primary);
@@ -1072,7 +1057,7 @@
 		font-weight: 600;
 	}
 
-	.setup-panel.is-sheet .setup-summary-value {
+	.setup-panel.is-touch .setup-summary-value {
 		flex: 0 1 auto;
 		text-align: right;
 		color: var(--color-text-muted);
@@ -1080,37 +1065,37 @@
 		font-weight: 400;
 	}
 
-	/* ===== Level 2 as a sheet (touch layout) =====
-	   The sheet hugs its list instead of taking the full allowance: a list of two lorebooks
-	   would otherwise sit over a screen of empty sheet. The list takes what is left under the
-	   header and search, up to the sheet's own cap, and only it scrolls. Rows get the root's
+	/* ===== Level 2 on the touch layout =====
+	   The panel hugs its list instead of taking the full allowance: a list of two lorebooks
+	   would otherwise sit over a screen of empty panel. The list takes what is left under the
+	   header and search, up to the panel's own cap, and only it scrolls. Rows get the root's
 	   card and touch height, the app's answer a card of its own above them. */
 
-	.setup-panel.is-sheet {
+	.setup-panel.is-touch {
 		display: flex;
 		flex-direction: column;
 	}
 
-	.setup-panel.is-sheet > :global(*) {
+	.setup-panel.is-touch > :global(*) {
 		flex-shrink: 0;
 	}
 
-	.setup-panel.is-sheet .setup-search {
+	.setup-panel.is-touch .setup-search {
 		padding: 0.25rem 1rem 0.625rem;
 	}
 
-	.setup-panel.is-sheet .setup-note {
+	.setup-panel.is-touch .setup-note {
 		padding: 0.25rem 1.25rem 0.5rem;
 		font-size: 0.75rem;
 	}
 
-	.setup-panel.is-sheet .setup-group {
+	.setup-panel.is-touch .setup-group {
 		padding: 0.625rem 1.25rem 0.375rem;
 		font-size: 0.6875rem;
 		letter-spacing: 0.06em;
 	}
 
-	.setup-panel.is-sheet .setup-list {
+	.setup-panel.is-touch .setup-list {
 		flex: 0 1 auto;
 		min-height: 0;
 		max-height: none;
@@ -1118,59 +1103,59 @@
 		overscroll-behavior: contain;
 	}
 
-	.setup-panel.is-sheet .setup-list,
-	.setup-panel.is-sheet .setup-app-row {
-		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
-		border-radius: 0.875rem;
-		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+	.setup-panel.is-touch .setup-list,
+	.setup-panel.is-touch .setup-app-row {
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--color-bg-tertiary);
 	}
 
-	.setup-panel.is-sheet .setup-row {
+	.setup-panel.is-touch .setup-row {
 		gap: 0.625rem;
 		min-height: 2.875rem;
 		padding: 0.5rem 0.875rem 0.5rem 0.75rem;
 		font-size: 0.875rem;
 	}
 
-	.setup-panel.is-sheet .setup-list .setup-row + .setup-row {
-		border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+	.setup-panel.is-touch .setup-list .setup-row + .setup-row {
+		border-top: 1px solid var(--color-border-subtle);
 	}
 
 	/* Following the app is a different kind of answer from naming one of the list, so it
 	   stands apart, by the same gap that parts the root's sections. */
-	.setup-panel.is-sheet .setup-app-row {
+	.setup-panel.is-touch .setup-app-row {
 		width: auto;
 		align-items: center;
 		margin: 0 1rem 0.875rem;
 		padding-block: 0.625rem;
 	}
 
-	.setup-panel.is-sheet .setup-app-detail {
+	.setup-panel.is-touch .setup-app-detail {
 		font-size: 0.75rem;
 	}
 
-	.setup-panel.is-sheet .setup-check {
+	.setup-panel.is-touch .setup-check {
 		width: 1rem;
 	}
 
-	.setup-panel.is-sheet .setup-avatar {
+	.setup-panel.is-touch .setup-avatar {
 		width: 1.75rem;
 		height: 1.75rem;
 	}
 
 	/* Same column width as the popover's grid, so a phone keeps its five faces a row. */
-	.setup-panel.is-sheet .setup-grid {
+	.setup-panel.is-touch .setup-grid {
 		gap: 0.25rem;
 		padding: 0.5rem 0.25rem;
 	}
 
-	.setup-panel.is-sheet .setup-tile {
+	.setup-panel.is-touch .setup-tile {
 		gap: 0.4rem;
 		padding: 0.5rem 0.25rem;
 		font-size: 0.75rem;
 	}
 
-	.setup-panel.is-sheet .setup-tile-art {
+	.setup-panel.is-touch .setup-tile-art {
 		width: 3rem;
 		height: 3rem;
 	}

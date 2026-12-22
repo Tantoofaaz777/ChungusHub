@@ -2,19 +2,14 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
-	// A sheet rises its whole height from the bottom edge (and its backdrop fades for as long
-	// as it travels); every other placement keeps the short surface motion.
-	const portalMotion = (node: HTMLElement) => placement === 'sheet' ? sheetScrimMotion(node) : scrimMotion(node);
-	const panelMotion = (node: HTMLElement) => placement === 'sheet'
-		? sheetMotion(node)
-		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
+	const panelMotion = (node: HTMLElement) => surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center' | 'sheet';
+	type DialogPlacement = 'top' | 'center';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -43,10 +38,7 @@
 		titleAlign?: 'center' | 'left';
 		titleDivider?: boolean;
 		/** Keep the established near-top position by default, while allowing compact
-		 *  action pickers to read as a popup in the middle of the screen. `sheet` rises from
-		 *  the bottom edge, full width on a phone and square at the foot, for a touch surface
-		 *  opened near the thumb; it takes the height of its content, or the full allowance
-		 *  with `fill`. */
+		 *  action pickers to read as a popup in the middle of the screen. */
 		placement?: DialogPlacement;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
 		 *  and the backdrop stop dismissing. All three go together on purpose. Leaving
@@ -54,9 +46,6 @@
 		 *  nothing, which is the one thing a control is never allowed to be. Use it
 		 *  only where closing would leave the app in a state it cannot work in. */
 		dismissible?: boolean;
-		/** Leaves out the X alone, for a surface whose backdrop is plainly the way out (a
-		 *  sheet over a dimmed screen): the backdrop and Escape still close it. */
-		hideClose?: boolean;
 		/** Hands the whole panel to the child: no padding of its own and no scroller of its
 		 *  own, so a surface that needs a head and a foot standing still around a scrolling
 		 *  middle can build one. The child then owns every edge, scrolling included. */
@@ -84,7 +73,6 @@
 		titleDivider = true,
 		placement = 'top',
 		dismissible = true,
-		hideClose = false,
 		bare = false,
 		fill = false,
 		mobileFullscreen = false,
@@ -95,48 +83,6 @@
 	 *  cannot be honoured by one of them and forgotten by another. */
 	function requestClose(): void {
 		if (dismissible) onClose();
-	}
-
-	// Drag the sheet's handle down to close it: past a quarter of its height, or flicked, it
-	// goes the rest of the way (the outro starts from where the finger left it); short of
-	// that it settles back. Only a dismissible sheet takes the drag.
-	const SHEET_CLOSE_FRACTION = 0.25;
-	const SHEET_FLICK = 0.6; // px per ms downward
-	let sheetDrag: { id: number; startY: number; y: number; t: number; v: number } | null = null;
-
-	function sheetOffset(y: number) {
-		return Math.max(0, y - (sheetDrag?.startY ?? y));
-	}
-
-	function startSheetDrag(event: PointerEvent) {
-		if (!dismissible || !dialogEl || event.button !== 0) return;
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-		sheetDrag = { id: event.pointerId, startY: event.clientY, y: event.clientY, t: event.timeStamp, v: 0 };
-		dialogEl.style.transition = '';
-	}
-
-	function moveSheetDrag(event: PointerEvent) {
-		if (!sheetDrag || event.pointerId !== sheetDrag.id || !dialogEl) return;
-		const dt = event.timeStamp - sheetDrag.t;
-		if (dt > 0) sheetDrag.v = (event.clientY - sheetDrag.y) / dt;
-		sheetDrag.y = event.clientY;
-		sheetDrag.t = event.timeStamp;
-		dialogEl.style.setProperty('--sheet-drag', `${sheetOffset(event.clientY)}px`);
-	}
-
-	function endSheetDrag(event: PointerEvent) {
-		if (!sheetDrag || event.pointerId !== sheetDrag.id || !dialogEl) return;
-		const offset = sheetOffset(event.clientY);
-		const flicked = event.type === 'pointerup' && sheetDrag.v > SHEET_FLICK && offset > 0;
-		sheetDrag = null;
-		if (flicked || offset > dialogEl.offsetHeight * SHEET_CLOSE_FRACTION) {
-			requestClose();
-		} else {
-			// Inline rather than a class: the panel's class attribute is rewritten whenever its
-			// props change, and would drop one added from here.
-			dialogEl.style.transition = 'transform 220ms cubic-bezier(0.2, 0, 0, 1)';
-			dialogEl.style.setProperty('--sheet-drag', '0px');
-		}
 	}
 
 	const visible = $derived(open && panelActive());
@@ -196,8 +142,8 @@
 				const focusable = getFocusableElements();
 				const preferred = dialogEl?.querySelector<HTMLElement>('[data-dialog-initial-focus]');
 				const bodyFirst = focusable.find(el => el.closest('.dialog-body'));
-				// preventScroll: the panel may still be on its way in (a sheet rising from below
-				// the edge), and focus would scroll its containers to chase it there.
+				// preventScroll: the panel may still be on its way in, and focus would scroll
+				// its containers to chase it there.
 				if (preferred && focusable.includes(preferred)) preferred.focus({ preventScroll: true });
 				else {
 					// On a touch screen, focusing a text field raises the keyboard over half the
@@ -257,14 +203,13 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:portalMotion onoutroend={() => onClosed?.()}>
+<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:scrimMotion onoutroend={() => onClosed?.()}>
 	<!-- Backdrop -->
 	<div
 		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
 			? 'dialog-scrim--mobile-fullscreen'
 			: '', {
-			'dialog-scrim--centered': placement === 'center',
-			'dialog-scrim--sheet': placement === 'sheet'
+			'dialog-scrim--centered': placement === 'center'
 		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
@@ -281,32 +226,16 @@
 				: '', fill ? 'dialog-panel--fill' : '', mobileFullscreen
 				? 'dialog-panel--mobile-fullscreen'
 				: '', {
-				'dialog-panel--centered': placement === 'center',
-				'dialog-panel--sheet': placement === 'sheet'
+				'dialog-panel--centered': placement === 'center'
 			}]}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
 			transition:panelMotion
 		>
-			{#if placement === 'sheet'}
-				<!-- A grabber says "this rose from the edge" at a glance, and pulling it down closes
-				     the sheet; the strip around it is the grip, wider than the bar a finger hides.
-				     A pointer gesture only: the backdrop, the X and Escape stay the other doors. -->
-				<div
-					class="dialog-handle"
-					aria-hidden="true"
-					onpointerdown={startSheetDrag}
-					onpointermove={moveSheetDrag}
-					onpointerup={endSheetDrag}
-					onpointercancel={endSheetDrag}
-				>
-					<div class="dialog-grabber"></div>
-				</div>
-			{/if}
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
-			{#if dismissible && !hideClose}
+			{#if dismissible}
 				<button
 					type="button"
 					class="absolute top-3 right-3 icon-btn hover:bg-bg-tertiary z-10"
@@ -329,7 +258,7 @@
 								'text-left': titleAlign === 'left',
 								'text-center': titleAlign === 'center',
 								'justify-center': !!titleIcon && titleAlign === 'center',
-								'pr-8': !!titleIcon && titleAlign === 'left' && dismissible && !hideClose
+								'pr-8': !!titleIcon && titleAlign === 'left' && dismissible
 							}]}
 						>
 							{#if titleIcon}
@@ -380,9 +309,8 @@
 	/* Never taller than the room the scrim leaves it, and without the gap a content-sized
 	   dialog keeps under itself: a filling panel that overshoots by a few pixels hands the
 	   backdrop a scrollbar of its own, which is a second scroller over one surface. */
-	/* The panel itself takes focus only as the parking spot when nothing in it should (a sheet
-	   with no X, on a touch screen, where its text fields are passed over). Chrome counts that
-	   programmatic focus as visible, which would ring the whole sheet in accent. */
+	/* The panel itself takes focus only as the parking spot when nothing in it should. Chrome
+	   counts that programmatic focus as visible, which would ring the whole panel in accent. */
 	.dialog-panel:focus-visible {
 		outline: none;
 	}
@@ -394,49 +322,6 @@
 
 	.dialog-panel--centered {
 		margin-bottom: 0;
-	}
-
-	.dialog-scrim--sheet {
-		--dialog-inset: 0px;
-		align-items: flex-end;
-		padding: 0;
-		/* A sheet is capped below the screen's height and scrolls its own body, so the scrim
-		   never needs to; and while the sheet rises from below the edge, a scrolling scrim
-		   would flash a scrollbar for the part still out of view. */
-		overflow: hidden;
-		scrollbar-gutter: auto;
-	}
-
-	.dialog-panel--sheet {
-		margin-bottom: 0;
-		border-bottom-left-radius: 0;
-		border-bottom-right-radius: 0;
-		/* Keep the sheet's last row above the home-bar inset. */
-		padding-bottom: env(safe-area-inset-bottom, 0px);
-	}
-
-	.dialog-panel--sheet {
-		transform: translateY(var(--sheet-drag, 0px));
-	}
-
-	/* The grip: the bar's own top margin plus as much again below it, taken back with a
-	   negative margin so the heading keeps its place. */
-	.dialog-handle {
-		flex-shrink: 0;
-		position: relative;
-		z-index: 1;
-		padding: 0.5rem 0 0.75rem;
-		margin-bottom: -0.75rem;
-		touch-action: none;
-		cursor: grab;
-	}
-
-	.dialog-grabber {
-		width: 2.5rem;
-		height: 0.25rem;
-		margin: 0 auto;
-		border-radius: 999px;
-		background: var(--color-border-raised);
 	}
 
 	.dialog-body {
@@ -462,11 +347,6 @@
 			--dialog-max-h: 94dvh;
 			max-width: 100% !important;
 			border-radius: var(--radius-lg);
-		}
-
-		.dialog-panel--sheet {
-			--dialog-max-h: 90dvh;
-			border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		}
 
 		.dialog-scrim--mobile-fullscreen {

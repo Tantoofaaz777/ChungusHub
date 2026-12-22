@@ -89,7 +89,7 @@
 
 	// The composer mounts this editor only while it is open, and a dialog that mounts already
 	// open has nothing to animate from: its motion belongs to `open` changing. So it mounts
-	// shut, opens once mounted, and on close shuts first and leaves once the sheet is down.
+	// shut, opens once mounted, and on close shuts first and leaves once the dialog is gone.
 	let shown = $state(false);
 	let left = false;
 	function leave(): void {
@@ -135,14 +135,8 @@
 	});
 </script>
 
-<!-- On a touch screen, a tall sheet: notes are written at length, and a centred box with the
-     keyboard up is squeezed into what is left between them. `fill` keeps the sheet one height
-     whatever the notes hold, so it does not jump as sections open; only its grip drags it.
-     Like the other sheets: centred title, no X, closed by the grip or the backdrop. -->
 <Dialog open={shown} onClose={close} onClosed={leave} title="Author's notes" size="lg"
-	titleAlign={viewport.desktopLayout ? 'left' : 'center'} titleDivider={viewport.desktopLayout}
-	hideClose={!viewport.desktopLayout}
-	placement={viewport.desktopLayout ? 'center' : 'sheet'} fill={!viewport.desktopLayout} bare>
+	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" bare>
 	<div class="notes-form panel-scroll">
 		<section class="notes-section" aria-labelledby="chat-notes-heading">
 		<h3 id="chat-notes-heading">This chat</h3>

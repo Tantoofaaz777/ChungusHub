@@ -14,7 +14,7 @@
 	import SidePromptPanel from './SidePromptPanel.svelte';
 	import { sidePromptStore } from '#lib/stores/sidePrompts.svelte.ts';
 	import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
-	import PresetControlsSheet from '#lib/components/presetControls/PresetControlsSheet.svelte';
+	import PresetControlsDialog from '#lib/components/presetControls/PresetControlsDialog.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
 	import { resolveAuthorsNote } from '../../../../shared/character-authors-note';
@@ -1285,18 +1285,14 @@
 
 {#if featurePromptsStore.steeringEnabled && chatStore.activeChatId}
 	<!-- Every dismissal route reaches closeSteering, which commits quick text and flushes
-	     pending note edits before the surface unmounts. On a touch screen it rises from the
-	     composer it was opened from, like Tools and Chat Setup, wearing their centred title with no X: the grip and the
-	     backdrop close it. -->
+	     pending note edits before the surface unmounts. -->
 	<Dialog
 		open={steeringOpen}
 		onClose={closeSteering}
 		title="Steering"
 		titleAlign={compact ? 'center' : 'left'}
-		titleDivider={!compact}
-		hideClose={compact}
 		size="sm"
-		placement={compact ? 'sheet' : 'center'}
+		placement="center"
 		bare
 	>
 		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
@@ -1310,7 +1306,7 @@
 {/if}
 
 {#if compact && chatStore.activeChatId}
-	<PresetControlsSheet open={presetControlsOpen} onClose={() => (presetControlsOpen = false)} />
+	<PresetControlsDialog open={presetControlsOpen} onClose={() => (presetControlsOpen = false)} />
 {/if}
 
 {#if chatStore.activeChatId}

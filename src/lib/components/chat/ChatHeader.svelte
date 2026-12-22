@@ -3,7 +3,7 @@
 	 * The open chat's header in the touch layout: who
 	 * the story is with, what it is played as and on, and the chat's own actions under ⋮.
 	 *
-	 * The title doubles as the Chat Setup trigger, opening that panel as a sheet, so the
+	 * The title doubles as the Chat Setup trigger, opening that panel as a popup, so the
 	 * persona and model are read and changed from the same place. The ⋮ menu holds what acts
 	 * on the conversation rather than on the next message; the draft's own tools (spellcheck)
 	 * stay with the composer. Every row runs the same action the composer's Chat actions menu
@@ -18,7 +18,7 @@
 	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
-	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
+	import ToolsDialog from '#lib/components/layout/ToolsDialog.svelte';
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -134,7 +134,7 @@
 			{/if}
 		{/if}
 
-		<ChatSetupChip sheet>
+		<ChatSetupChip touch>
 			{#snippet trigger({ open, toggle, personaName, modelName })}
 				<button
 					type="button"
@@ -203,7 +203,7 @@
 		</div>
 	</header>
 
-	<ToolsSheet open={toolsOpen} onClose={() => (toolsOpen = false)} />
+	<ToolsDialog open={toolsOpen} onClose={() => (toolsOpen = false)} />
 
 	{#key chat.id}
 		<ChatBookmarksDialog chatId={chat.id} open={bookmarksOpen} onClose={() => (bookmarksOpen = false)} />

@@ -61,6 +61,15 @@
 
 	/** The lorebook reading for this turn, open or not. */
 	let loreOpen = $state(false);
+	let loreMounted = $state(false);
+
+	// Mounted shut and opened a tick later: a dialog that mounts already open has nothing to
+	// animate from.
+	async function openLore() {
+		loreMounted = true;
+		await tick();
+		loreOpen = true;
+	}
 
 	interface Props {
 		message: Message;
@@ -556,7 +565,7 @@
 									durationMs={metaReadouts ? generationDuration : null}
 									archived={archived && !streamReplacement}
 									lorebook={loreTrace}
-									onLorebook={() => (loreOpen = true)}
+									onLorebook={openLore}
 								/>
 							</MessageHeader>
 							{#if hasReasoning}
@@ -714,13 +723,21 @@
 <!-- Mounted only while open, unlike the lightbox above: a trace is a whole record, and every
      turn on screen carrying a parked copy of one would cost the transcript for a panel almost
      nobody has open. -->
-{#if loreTrace && loreOpen}
-	<Dialog open onClose={() => (loreOpen = false)} title="Lorebook scan" size="xl">
-		<LorebookTraceList trace={loreTrace} />
+{#if loreTrace && loreMounted}
+	<Dialog open={loreOpen} onClose={() => (loreOpen = false)} onClosed={() => (loreMounted = false)}
+		title="Lorebook scan" size="xl" placement="center">
+		<div class="lore-scan">
+			<LorebookTraceList trace={loreTrace} />
+		</div>
 	</Dialog>
 {/if}
 
 <style>
+	/* The popups' one item surface; the lorebook page's tester keeps the list's own. */
+	.lore-scan :global(.lt-row) {
+		background: var(--color-bg-tertiary);
+	}
+
 	.message-memory-selected {
 		background: color-mix(in srgb, var(--color-accent) 7%, transparent);
 		box-shadow: inset 2px 0 0 var(--color-accent);

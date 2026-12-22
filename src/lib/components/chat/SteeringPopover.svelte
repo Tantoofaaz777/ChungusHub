@@ -118,7 +118,7 @@
 	<div class="quick">
 		<span class="field-label font-ui">Steer the next reply</span>
 		<textarea
-			class="quick-box"
+			class="input-base quick-box"
 			rows="2"
 			bind:this={quickBox}
 			bind:value={quickText}
@@ -341,9 +341,6 @@
 	.quick-box {
 		width: 100%;
 		padding: 0.45rem 0.55rem;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-border-subtle);
-		background: color-mix(in srgb, var(--color-bg-primary) 65%, transparent);
 		color: var(--color-text-primary);
 		font-family: var(--font-body);
 		font-size: 0.82rem;
@@ -352,7 +349,6 @@
 
 	.quick-box:focus {
 		outline: none;
-		border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 	}
 
 	.quick-box::placeholder {

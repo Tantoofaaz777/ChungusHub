@@ -65,8 +65,7 @@
 	}
 </script>
 
-<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign={viewport.desktopLayout ? 'left' : 'center'} titleDivider={viewport.desktopLayout}
-	hideClose={!viewport.desktopLayout} placement={viewport.desktopLayout ? 'center' : 'sheet'}>
+<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center">
 	<div class="side">
 		{#if draft}
 			<p><strong>{draftName}</strong> · messages {draft.from}-{draft.to}</p>
@@ -141,7 +140,7 @@
 	.range input { width: 5.5rem; }
 	.range span { color: var(--color-text-muted); }
 	ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-	li { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.75rem; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
+	li { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.75rem; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-tertiary); }
 	.row { display: flex; align-items: center; gap: 0.75rem; }
 	.name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 	.name strong { font-size: 0.85rem; color: var(--color-text-primary); }

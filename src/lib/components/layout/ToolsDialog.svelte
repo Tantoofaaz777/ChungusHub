@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The chat-area tools as a sheet: Memory, Threads, Prompt Builder and Prompt Debug, then
+	 * The chat-area tools as a popup: Memory, Threads, Prompt Builder and Prompt Debug, then
 	 * Library and Settings, which the navigation bar is not there to reach from a chat. Opened
 	 * from the touch layout's chat header.
 	 */
@@ -52,8 +52,7 @@
 	}
 </script>
 
-<!-- No X: a tap on the dimmed chat above it, or Escape, closes the sheet. -->
-<Dialog {open} {onClose} title="Tools" titleAlign="center" titleDivider={false} hideClose size="sm" placement="sheet" bare>
+<Dialog {open} {onClose} title="Tools" size="sm" placement="center" bare>
 	<div class="tools-grid">
 		{#each TOOLS as tool (tool.overlay)}
 			{const reporting = $derived(tool.overlay === 'memory' && memoryStanding.kind !== 'idle')}
@@ -117,7 +116,7 @@
 		gap: 0.625rem;
 		/* Bare dialog: this is the only inset, so the tiles run as close to the edges as the
 		   title above them. */
-		padding: 0.25rem 1rem 1.25rem;
+		padding: 1rem;
 	}
 
 	.tools-tile {
@@ -127,11 +126,9 @@
 		gap: 0.375rem;
 		min-width: 0;
 		padding: 0.875rem;
-		/* A shade off the sheet itself in any palette, as in the mockup: a quiet raised tile,
-		   not a filled button. */
-		border: 1px solid color-mix(in srgb, var(--color-text-primary) 9%, transparent);
-		border-radius: 0.875rem;
-		background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--color-bg-tertiary);
 		color: var(--color-text-primary);
 		font-family: var(--font-ui);
 		text-align: left;
@@ -140,7 +137,7 @@
 	}
 
 	.tools-tile:hover {
-		background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+		background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-bg-tertiary));
 	}
 
 	/* The tool already open over the chat. */

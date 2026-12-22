@@ -1,4 +1,4 @@
-import { cubicIn, cubicOut, quintOut } from 'svelte/easing';
+import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
 export const SURFACE_ENTER_MS = 200;
@@ -59,28 +59,4 @@ export function screenMotion(node: HTMLElement, { slide }: { slide: () => number
 			css: (t, u) => `opacity: ${t}; transform: translateX(${shift * u}%);`
 		};
 	};
-}
-
-/** A sheet rises the whole of its own height from the bottom edge and sinks back the same
- *  way, decelerating in and accelerating out, as a sheet does on a phone. It travels from
- *  wherever a drag on its handle left it (`--sheet-drag`), so a sheet let go of halfway
- *  down sinks on from there instead of jumping back up first. */
-export const SHEET_ENTER_MS = 340;
-export const SHEET_EXIT_MS = 220;
-export function sheetMotion(node: HTMLElement): (options?: { direction: 'in' | 'out' }) => TransitionConfig {
-	return ({ direction } = { direction: 'in' }) => ({
-		duration: reducedMotion(node) ? 0 : direction === 'out' ? SHEET_EXIT_MS : SHEET_ENTER_MS,
-		easing: direction === 'out' ? cubicIn : quintOut,
-		css: (_t, u) => `transform: translateY(calc(var(--sheet-drag, 0px) + ${u * 100}%));`
-	});
-}
-
-/** The portal behind a sheet. It fades for exactly as long as the sheet travels: the sheet
- *  is its child, so a portal faded out first would take the sheet with it mid-slide. */
-export function sheetScrimMotion(node: HTMLElement): (options?: { direction: 'in' | 'out' }) => TransitionConfig {
-	return ({ direction } = { direction: 'in' }) => ({
-		duration: reducedMotion(node) ? 0 : direction === 'out' ? SHEET_EXIT_MS : SURFACE_ENTER_MS,
-		easing: cubicOut,
-		css: (t) => `opacity: ${t};`
-	});
 }
