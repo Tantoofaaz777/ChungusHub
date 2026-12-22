@@ -55,8 +55,7 @@ not automatically resume private message audio.
 Audio focus loss and headphone disconnection pause speech; transient focus interruptions may
 resume when focus returns. MediaPlayer holds a partial wake lock only during playback; bounded
 preparation holds one while initializing/synthesizing. Screen wakefulness is never requested.
-The service outlives Activity pause/destroy, screen-off and WebView suspension. App lock still
-protects the page while transport controls remain usable. A server-origin change stops speech;
+The service outlives Activity pause/destroy, screen-off and WebView suspension. A server-origin change stops speech;
 recreating the Activity on the same origin preserves playback. Native snapshots are origin-scoped.
 
 The in-app player (`ReadingStrip`) is a normal-flow row: below navigation/connection status,
@@ -100,7 +99,7 @@ Gradle. Native keyboard/SAF behavior still needs a real device or emulator to ve
 
 ### Device-local speech text processing
 
-APK 0.1.9 adds `speech.rules` and `speech.rules.save` behind the existing exact-origin, main-frame, unlocked bridge guard. Rules live in private `read-aloud` SharedPreferences, separately from voice and rate, with bounded, unique IDs and a maximum of 30 patterns of 1,000 characters each. Native code validates the schema and preserves list order; it never executes user regex on the Android main thread.
+APK 0.1.9 adds `speech.rules` and `speech.rules.save` behind the existing exact-origin, main-frame bridge guard. Rules live in private `read-aloud` SharedPreferences, separately from voice and rate, with bounded, unique IDs and a maximum of 30 patterns of 1,000 characters each. Native code validates the schema and preserves list order; it never executes user regex on the Android main thread.
 
 The web reader fetches the saved list at each new playback request, after the original message content has become plain text and before native sentence splitting. Identity macros resolve first, but display-scope regex never runs on the speech source. Markdown rendering and sanitization are used only for safe plain-text extraction, so HTML comments are discarded without becoming display widgets. The same terminable module worker executes draft previews and playback filtering. Each enabled rule removes all literal or JavaScript regex matches, optionally case-sensitive, from the preceding output. The worker validates disabled patterns as well. A 1.5-second execution watchdog terminates pathological regex after the worker is ready; loading the worker asset has a separate 15-second deadline. Errors and empty results prevent playback instead of falling back to unfiltered text; existing playback is not replaced until preprocessing succeeds. Original chat content and server settings remain unchanged.
 
@@ -123,7 +122,7 @@ Desktop browsers use the same endpoint with a bounded in-memory buffer and HTML 
 
 ### Read-aloud startup latency
 
-APK 0.1.11 shares a `SpeechEnginePool` between foreground warm-up and the native media service. The visible, unlocked activity retains an application-context TTS connection without requesting audio focus, synthesizing speech, holding a wake lock, or starting a foreground service. Playback acquires that same connection, captures its original default voice, and configures the current saved voice/rate. `PreparedResource` tracks owners and initialization generations: backgrounding/locking releases the activity's ownership, while active playback retains its own connection until the reader closes. Stale callbacks cannot revive stopped readers. Errors discard the connection, subsequent reads can retry, and each acquisition checks whether the Android default engine changed. Voice discovery in settings remains a separate temporary connection.
+APK 0.1.11 shares a `SpeechEnginePool` between foreground warm-up and the native media service. The visible activity retains an application-context TTS connection without requesting audio focus, synthesizing speech, holding a wake lock, or starting a foreground service. Playback acquires that same connection, captures its original default voice, and configures the current saved voice/rate. `PreparedResource` tracks owners and initialization generations: backgrounding releases the activity's ownership, while active playback retains its own connection until the reader closes. Stale callbacks cannot revive stopped readers. Errors discard the connection, subsequent reads can retry, and each acquisition checks whether the Android default engine changed. Voice discovery in settings remains a separate temporary connection.
 
 The web player prepares one reusable speech-rules worker while visible. Preview and playback jobs run sequentially with unique request IDs and isolated text/rule payloads. Every job keeps the 1.5-second watchdog; loading still has a separate 15-second deadline. Timeouts/errors terminate the worker and reject all affected jobs, with no unfiltered fallback. Suspending allows already-requested processing to finish and then releases the worker. Returning to the foreground prepares it again. Rules are still loaded fresh from native preferences for each reading.
 

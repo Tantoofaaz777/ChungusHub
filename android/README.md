@@ -41,8 +41,7 @@ A leitura para ao trocar a origem do servidor e após dez minutos em pausa.
 
 Para testar no celular: iniciar uma leitura longa, pausar no meio de uma palavra e retomar;
 voltar/avançar frases; minimizar; apagar a tela; usar os controles de mídia e da Now Bar;
-receber uma interrupção de áudio e desconectar os fones. Verificar também o bloqueio por
-biometria ao voltar, sem interromper uma leitura já iniciada. Não há reprodução automática
+receber uma interrupção de áudio e desconectar os fones. Não há reprodução automática
 após encerrar o serviço/processo.
 
 ### Voz e velocidade (0.1.9)
@@ -115,48 +114,6 @@ normal, com a opção de incluir lorebooks. Cancelar descarta só as cópias tem
 São aceitos até 20 arquivos pendentes, de até 128 MiB cada e 256 MiB no total.
 É preciso atualizar também a interface da VPS para usar estas funções.
 
-### Bloqueio por senha e biometria
-
-Em **Settings → Android app → App lock**, ative **Require unlock** e confirme a
-senha do próprio servidor. Esse bloqueio é opcional e exclusivo deste Android:
-não muda o prazo de sessão do navegador nem as configurações globais da VPS.
-O servidor precisa ter uma senha configurada no Chungus.
-
-Uma nova abertura do processo pede desbloqueio. Ao trocar de app ou apagar a tela,
-**Lock after leaving the app** oferece Immediately, 30 seconds, 1 minute (padrão),
-5 minutes e 15 minutes. Voltar antes do prazo preserva o acesso. O relógio usado
-inclui o tempo de suspensão e não depende de ajustes na hora do celular.
-
-**Biometric unlock** é opcional e usa uma biometria forte cadastrada no Android.
-Na ativação, a senha é confirmada no servidor e criptografada com AES-GCM por uma
-chave do Android Keystore que exige autorização biométrica em cada uso. O arquivo
-criptografado e a chave são vinculados à origem HTTPS exata; uma mudança de servidor
-não envia a credencial antiga ao endereço novo. A senha nunca passa pela ponte JavaScript.
-Cada desbloqueio, por senha ou biometria, faz um novo login real no servidor. Uma senha
-alterada ou chave invalidada pede a senha novamente; ausência ou cancelamento de
-biometria mantém a alternativa de senha do servidor, sem usar o PIN do celular.
-
-O app protege a prévia nas telas recentes. Uma escolha de
-arquivo que retornar depois do prazo espera o desbloqueio antes de continuar.
-O chat permanece carregado para preservar posição, rascunho e geração em andamento.
-Este bloqueio é nativo e não exige atualizar a interface da VPS. Ele vem desligado
-para instalações existentes; ative-o neste aparelho depois de instalar o APK novo.
-
-Na versão 0.1.6, perder o foco não mostra o formulário de desbloqueio durante a
-animação de minimizar ou atrás da confirmação de adicionar um atalho. O prazo de
-bloqueio começa em `onStop`, quando o app fica totalmente oculto. Uma confirmação
-translúcida do Android, sem saída real do app, não inicia esse prazo. A janela
-continua protegida contra captura da prévia em segundo plano; o formulário só
-aparece ao retornar com o bloqueio ativo. Esta correção exige apenas o APK novo.
-
-Na versão 0.1.7, a biometria abre automaticamente ao chegar à tela de desbloqueio,
-se estiver ativada e disponível. O app espera estar em primeiro plano e com foco;
-não abre o prompt ao minimizar ou durante diálogos do Android. Cancelar ou receber
-um erro mantém a senha disponível, sem repetir a tentativa automática nesse mesmo
-bloqueio. O botão **Unlock with biometrics** permite tentar novamente. Depois de
-um desbloqueio bem-sucedido, um novo bloqueio volta a oferecer a biometria automaticamente.
-Esta melhoria exige apenas instalar o APK novo, sem atualizar a VPS.
-
 ### Atalhos de chats
 
 No app Android, **Chat actions → Add to home screen** pede ao launcher para fixar
@@ -164,7 +121,7 @@ um atalho com o nome do chat e o ícone do Chungus. A confirmação e a posiçã
 ficam com o launcher. Pedir novamente para o mesmo chat atualiza o mesmo identificador,
 inclusive após renomeá-lo, em vez de criar um destino diferente.
 
-Tocar no atalho abre o chat depois do desbloqueio e do carregamento autenticado da
+Tocar no atalho abre o chat depois do carregamento autenticado da
 interface. Também funciona com o app já aberto. Gerações em andamento continuam no
 chat de origem; editores e diálogos que impedem navegação são respeitados. Um chat
 excluído mostra um aviso e mantém a conversa atual. O atalho é vinculado ao servidor
@@ -241,8 +198,8 @@ Instale o APK 0.1.10 e atualize a interface na VPS para salvar nomes. Em APKs an
 
 ### Leitura mais rápida (0.1.11)
 
-- A conexão com o motor de voz é preparada enquanto o app está visível e desbloqueado e reutilizada pelo player. Isso não inicia áudio, notificação de reprodução nem bloqueio de suspensão.
-- Ao sair do app ou bloqueá-lo, a conexão é liberada se não houver leitura ativa. A leitura em segundo plano mantém a própria conexão e os controles da Now Bar.
+- A conexão com o motor de voz é preparada enquanto o app está visível e reutilizada pelo player. Isso não inicia áudio, notificação de reprodução nem bloqueio de suspensão.
+- Ao sair do app, a conexão é liberada se não houver leitura ativa. A leitura em segundo plano mantém a própria conexão e os controles da Now Bar.
 - As regras usam um worker reutilizável, preparado antecipadamente. Os limites contra regex travado continuam ativos; as regras salvas são recarregadas a cada nova leitura.
 - Os tempos reais ficam nos logs locais: `adb logcat -s ChungusTTS:D` mostra inicialização e espera pelo motor. `readingState().startup` também retorna esses tempos, sem conteúdo do chat. O console web registra `[TTS startup] rules` para carregamento das regras, espera pelo worker e processamento.
 - Não houve mudança na divisão das sentenças nem no áudio gerado. A medição do motor de voz precisa ser feita no celular; o benchmark em `bun scripts/benchmark-speech-rules.ts` mede somente o processamento no computador.

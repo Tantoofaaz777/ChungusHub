@@ -53,7 +53,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var exports: DocumentExports
     private lateinit var shares: NativeShares
-    private lateinit var appLock: AppLock
     private lateinit var chatShortcuts: ChatShortcuts
     private var incomingToken: String? = null
     private val sharedText = ClipboardTransfer { }
@@ -79,13 +78,11 @@ class MainActivity : AppCompatActivity() {
     private val chooseFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = chooserCallback
         chooserCallback = null
-        appLock.whenUnlocked(discard = { callback?.onReceiveValue(null) }) {
-            callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
-        }
+        callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
     private val saveFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
-        appLock.whenUnlocked(discard = { exports.cancel(); exports.destination(uri) }) { exports.destination(uri) }
+        exports.destination(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,27 +112,16 @@ class MainActivity : AppCompatActivity() {
             })
         }, { toast("File saved.") })
         shares = NativeShares(applicationContext, { runOnUiThread(it) }, { shareIntent ->
-            check(activityResumed && !appLock.locked && hasWindowFocus() && server?.trusts(browser?.url.orEmpty()) == true)
+            check(activityResumed && hasWindowFocus() && server?.trusts(browser?.url.orEmpty()) == true)
             startActivity(shareIntent)
         }, { notifyIncoming() }, { toast(it) })
         chatShortcuts = ChatShortcuts(this)
-        appLock = AppLock(this, root as FrameLayout, findViewById(R.id.lock_settings), {
-            browser?.visibility = if (appLock.locked) View.INVISIBLE else View.VISIBLE
-            updateSystemBarColor()
-            updatePageLifecycle()
-        }, {
-            hideKeyboard()
-            val view = browser
-            if (view != null && (view.url == null || Uri.parse(view.url).path == "/unlock")) server?.let { view.loadUrl(it.url) }
-            notifyIncoming()
-            notifyChatShortcut()
-        }, { showSetup() })
         stopReadingObserver = ReadAloudService.observe { notifyReading() }
         captureIncoming(intent, savedInstanceState?.getString("incomingShareToken"))
         addressInput.setText(preferences.getString("url", ""))
         restoreChatShortcut(intent, savedInstanceState)
         findViewById<Button>(R.id.connect).setOnClickListener { connect() }
-        resume.setOnClickListener { setup.visibility = View.GONE; appLock.settingsClosed(); hideKeyboard() }
+        resume.setOnClickListener { closeSetup(); hideKeyboard() }
         addressInput.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_GO) { connect(); true } else false
         }
@@ -154,7 +140,7 @@ class MainActivity : AppCompatActivity() {
             restoreChatShortcut(intent, null)
             if (chatShortcuts.pending != null) {
                 if (browser == null) connect()
-                else { setup.visibility = View.GONE; appLock.settingsClosed(); notifyChatShortcut() }
+                else { closeSetup(); notifyChatShortcut() }
             }
         }
     }
@@ -179,7 +165,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun notifyIncoming() {
         val view = browser ?: return
-        if (!appLock.locked && server?.trusts(view.url.orEmpty()) == true) view.evaluateJavascript("window.ChungusAndroidClient?.notifyIncoming?.()", null)
+        if (server?.trusts(view.url.orEmpty()) == true) view.evaluateJavascript("window.ChungusAndroidClient?.notifyIncoming?.()", null)
     }
 
     private fun restoreChatShortcut(intent: Intent, state: Bundle?) {
@@ -194,13 +180,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun notifyChatShortcut() {
         val view = browser ?: return
-        if (activityResumed && !appLock.locked && chatShortcuts.pending != null && server?.trusts(view.url.orEmpty()) == true)
+        if (activityResumed && chatShortcuts.pending != null && server?.trusts(view.url.orEmpty()) == true)
             view.evaluateJavascript("window.ChungusAndroidClient?.notifyChatShortcut?.()", null)
     }
 
     private fun notifyReading() {
         val view = browser ?: return
-        if (activityResumed && !appLock.locked && server?.trusts(view.url.orEmpty()) == true)
+        if (activityResumed && server?.trusts(view.url.orEmpty()) == true)
             view.evaluateJavascript("window.ChungusAndroidClient?.notifyReading?.()", null)
     }
 
@@ -231,8 +217,8 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setup.visibility = View.GONE
         status.text = ""
-        appLock.attach(selected)
-        if (!appLock.locked) view.loadUrl(selected.url)
+        refreshPage()
+        view.loadUrl(selected.url)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -268,10 +254,7 @@ class MainActivity : AppCompatActivity() {
             if (data.length > 100000) return@addWebMessageListener
             runCatching {
                 val payload = JSONObject(data)
-                if (appLock.locked && !payload.optString("type").endsWith(".abort")) {
-                    reply.postMessage(JSONObject().put("id", payload.optString("id")).put("ok", false)
-                        .put("error", "Unlock Chungus and try again.").toString())
-                } else receive(payload, reply) // Allow cancellation to clean up a private partial transfer.
+                receive(payload, reply)
             }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -294,7 +277,6 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView, url: String) {
                 progress.visibility = View.GONE
                 CookieManager.getInstance().flush()
-                if (selected.trusts(url) && Uri.parse(url).path == "/unlock") appLock.sessionExpired()
                 updatePageLifecycle(view)
                 notifyIncoming()
                 notifyChatShortcut()
@@ -476,7 +458,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSystemBarColor() {
-        val showPageColor = browser != null && setup.visibility != View.VISIBLE && !appLock.locked
+        val showPageColor = browser != null && setup.visibility != View.VISIBLE
         applySystemBarColor(if (showPageColor) pageBarColor else DEFAULT_BAR_COLOR)
     }
 
@@ -495,17 +477,26 @@ class MainActivity : AppCompatActivity() {
     private fun showSetup(message: String = "") {
         setup.visibility = View.VISIBLE
         progress.visibility = View.GONE
-        resume.visibility = if (browser != null && !appLock.locked) View.VISIBLE else View.GONE
+        resume.visibility = if (browser != null) View.VISIBLE else View.GONE
         status.text = message
         addressInput.clearFocus()
-        appLock.settingsOpened()
+        refreshPage()
+    }
+
+    private fun closeSetup() {
+        setup.visibility = View.GONE
+        refreshPage()
+    }
+
+    private fun refreshPage() {
+        updateSystemBarColor()
+        updatePageLifecycle()
     }
 
     private fun goBack() {
         if (imeVisible) { hideKeyboard(); return }
-        if (appLock.back()) return
         if (setup.visibility == View.VISIBLE) {
-            if (browser != null) { setup.visibility = View.GONE; appLock.settingsClosed() } else moveTaskToBack(true)
+            if (browser != null) closeSetup() else moveTaskToBack(true)
             return
         }
         val view = browser ?: run { showSetup(); return }
@@ -539,16 +530,14 @@ class MainActivity : AppCompatActivity() {
         try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { toast("No app is available to open this link.") }
     }
     private fun updatePageLifecycle(view: WebView? = browser) {
-        val warm = activityResumed && !appLock.locked && view != null && browser === view &&
+        val warm = activityResumed && view != null && browser === view &&
             server?.trusts(view.url.orEmpty()) == true && setup.visibility != View.VISIBLE
         SpeechEnginePool.foreground(applicationContext, speechWarmOwner, warm)
         if (view == null || browser !== view || server?.trusts(view.url.orEmpty()) != true) return
-        val active = activityResumed && !appLock.locked
-        view.evaluateJavascript("window.ChungusAndroidClient?.setForeground?.($active)", null)
+        view.evaluateJavascript("window.ChungusAndroidClient?.setForeground?.($activityResumed)", null)
     }
     override fun onPause() {
         activityResumed = false
-        appLock.pause()
         clipboard.cancel()
         sharedText.cancel()
         updatePageLifecycle()
@@ -557,28 +546,24 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
     override fun onStop() {
-        appLock.stop()
         releaseInput()
         super.onStop()
     }
     override fun onResume() {
         super.onResume()
         activityResumed = true
-        appLock.resume()
         browser?.onResume()
         updatePageLifecycle()
         notifyChatShortcut()
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (::appLock.isInitialized) appLock.windowFocusChanged(hasFocus)
         if (hasFocus) restoreInput()
     }
     override fun onDestroy() {
         SpeechEnginePool.release(speechWarmOwner)
         speechSettings.close()
         stopReadingObserver?.invoke(); stopReadingObserver = null
-        appLock.close()
         clipboard.cancel()
         sharedText.cancel()
         shares.close()
@@ -589,7 +574,7 @@ class MainActivity : AppCompatActivity() {
     }
     companion object {
         private const val SETTINGS_ACTION = "app.chungushub.android.SETTINGS"
-        private const val DEFAULT_BAR_COLOR = 0xff101619.toInt()
+        private const val DEFAULT_BAR_COLOR = 0xff121314.toInt()
         private val BAR_COLOR_PATTERN = Regex("#[0-9a-fA-F]{6}")
     }
 }

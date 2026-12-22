@@ -1,11 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="colorAccent">#7EC9BB</item>
+        <item name="colorAccent">#C9CACC</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#7EC9BB</item>
+        <item name="android:colorAccent">#C9CACC</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#101619</item>
+        <item name="android:windowBackground">#121314</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
@@ -13,11 +13,11 @@
     </style>
     <string name="server_settings">Chungus server</string>
     <string name="app_name">Chungus</string>
-    <string name="connect_description">Connect to the same server you use in your browser. Your chats stay on the VPS.</string>
+    <string name="connect_description">Connect to the same server you use in your browser.</string>
     <string name="server_url_label">Server HTTPS address</string>
     <string name="server_url_hint">https://chungus.yourdomain.com</string>
     <string name="connect">Connect</string>
     <string name="resume_chat">Back to chat</string>
-    <string name="settings_help">To change the address later: Settings → Android app. You can also long-press the Chungus app icon and choose Chungus server.</string>
+    <string name="settings_help">To change the address later: Settings → Android app, or long-press the Chungus icon.</string>
     <string name="update_webview">Update Android System WebView (or Chrome) from the Play Store, then reopen the app.</string>
 </resources>
