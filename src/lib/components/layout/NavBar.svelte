@@ -1,7 +1,8 @@
 <script lang="ts">
 	/**
 	 * The touch layout's navigation: a bar docked to the bottom edge (the desktop uses the
-	 * TitleBar rail instead). Four destinations, each an icon over its name: Chats (Home, or
+	 * TitleBar rail instead). Four destinations, each an icon over its name (Settings →
+	 * Interface can leave the names out): Chats (Home, or
 	 * the chat you were in), Library, Builder (Settings → Prompt Builder) and Settings. The
 	 * chat-area panels belong to a chat and live behind the chat header's Tools. Left out
 	 * while a chat is on screen (AppShell, `inChat`), where the chat header carries the way
@@ -9,6 +10,7 @@
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { themeStore } from '#lib/stores/theme.svelte.ts';
 	import { builderOpen, closeAllPanels, flushPanels, goHome, panelOpen, toggleBuilder, toggleSettingsTab } from './nav-actions.ts';
 
 	// Chats is where you are whenever nothing covers Home, and on the Chats browser.
@@ -44,7 +46,8 @@
 			onclick={item.act}
 		>
 			<span class="nav-bar-mark"><Icon name={item.icon} class="w-[1.3rem] h-[1.3rem]" /></span>
-			<span class="nav-bar-label">{item.label}</span>
+			<!-- Hidden from sight only: it stays the button's accessible name. -->
+			<span class={['nav-bar-label', { 'sr-only': !themeStore.appearance.navBarLabels }]}>{item.label}</span>
 		</button>
 	{/each}
 </nav>

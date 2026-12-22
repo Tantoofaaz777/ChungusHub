@@ -200,6 +200,21 @@
 			</div>
 		</section>
 	{/if}
+	{#if !viewport.desktopLayout}
+		<section class="card" data-setting="navigation-bar">
+			<div class="card-head">
+				<span class="card-title">Navigation bar</span>
+			</div>
+			<div class="toggle-row" {@attach fromAction(toggleRow)}>
+				<span class="slider-label">Show button labels</span>
+				<Toggle
+					checked={appearance.navBarLabels}
+					label="Show button labels"
+					onchange={(on) => themeStore.update({ navBarLabels: on })}
+				/>
+			</div>
+		</section>
+	{/if}
 	<section class="card" data-setting="palette">
 		<div class="card-head">
 			<span class="card-title">Palette</span>
@@ -520,7 +535,7 @@
 <ConfirmDialog
 	open={confirmRestore}
 	title="Restore interface defaults"
-	message="Palette, accent, interface font, corners and glass all go back to the shipped default. The background and every Chat setting are left alone. This cannot be undone."
+	message="Palette, accent, interface font, glass, animations and navigation bar labels all go back to the shipped default. The background and every Chat setting are left alone. This cannot be undone."
 	confirmLabel="Restore defaults"
 	variant="danger"
 	destructive

@@ -190,6 +190,8 @@ export interface AppearanceState {
 
 	glass: GlassLevel;
 	motion: MotionLevel;
+	/** Show each destination's name under its icon in the touch layout's navigation bar. */
+	navBarLabels: boolean;
 }
 
 /**
