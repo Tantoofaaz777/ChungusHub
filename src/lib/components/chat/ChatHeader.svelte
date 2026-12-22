@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * The open chat's header in the touch layout: who
-	 * the story is with, what it is played as and on, and the chat's own actions under ⋮.
+	 * The open chat's header in the touch layout: the chat-area tools, then who the story is
+	 * with and what it is played as and on, centred, then the chat's own actions under ⋮.
 	 *
 	 * The title doubles as the Chat Setup trigger, opening that panel as a popup, so the
 	 * persona and model are read and changed from the same place. The ⋮ menu holds what acts
@@ -65,7 +65,6 @@
 				title: characterEntry ? undefined : "This story's character is gone from the library",
 				run: () => (detailOpen = true)
 			},
-			{ label: 'Find in chat…', icon: 'search', run: findInChat },
 			{ label: 'Bookmarks', icon: 'star', run: () => (bookmarksOpen = true) },
 			...(canPinChatShortcut()
 				? [{
@@ -117,42 +116,6 @@
 
 {#if chat}
 	<header class="chat-header">
-		<!-- The faces open the lead's full portrait, as a message's avatar does. -->
-		{#if cast.length}
-			{#if lead?.imageUrl}
-				<button
-					type="button"
-					class="chat-header-faces chat-header-faces-btn"
-					onclick={() => lead?.imageUrl && portraitViewerStore.toggle(lead.imageUrl, lead.name)}
-					aria-label={`View ${lead.name}'s portrait`}
-					title={`View ${lead.name}'s portrait`}
-				>
-					<ChatAvatars members={cast} size={34} max={2} />
-				</button>
-			{:else}
-				<span class="chat-header-faces"><ChatAvatars members={cast} size={34} max={2} /></span>
-			{/if}
-		{/if}
-
-		<ChatSetupChip touch>
-			{#snippet trigger({ open, toggle, personaName, modelName })}
-				<button
-					type="button"
-					class="chat-header-title"
-					onclick={toggle}
-					aria-haspopup="dialog"
-					aria-expanded={open}
-					aria-label={`${title}. Chat Setup: playing as ${personaName} on ${modelName}`}
-				>
-					<span class="chat-header-name">{title}</span>
-					<span class="chat-header-setup">
-						<span class="chat-header-setup-text">as {personaName} · {modelName}</span>
-						<Icon name="chevronDown" class="w-3.5 h-3.5 shrink-0" />
-					</span>
-				</button>
-			{/snippet}
-		</ChatSetupChip>
-
 		<!-- Tools: the chat-area panels, used mid-story, so on the chat itself rather than
 		     behind the bottom bar, which the chat leaves out. -->
 		<button
@@ -166,6 +129,51 @@
 		>
 			<Icon name="grid" class="w-5 h-5" />
 			{#if toolsNeedLook()}<span class="chat-header-dot" aria-hidden="true"></span>{/if}
+		</button>
+
+		<!-- The story, centred on the screen. The name is centred on the line under it, and the faces hang beside the name without pushing it off that centre. -->
+		<div class="chat-header-story">
+			<!-- The faces open the lead's full portrait, as a message's avatar does. -->
+			{#if cast.length}
+				{#if lead?.imageUrl}
+					<button
+						type="button"
+						class="chat-header-faces chat-header-faces-btn"
+						onclick={() => lead?.imageUrl && portraitViewerStore.toggle(lead.imageUrl, lead.name)}
+						aria-label={`View ${lead.name}'s portrait`}
+						title={`View ${lead.name}'s portrait`}
+					>
+						<ChatAvatars members={cast} size={20} max={2} />
+					</button>
+				{:else}
+					<span class="chat-header-faces"><ChatAvatars members={cast} size={20} max={2} /></span>
+				{/if}
+			{/if}
+
+			<ChatSetupChip touch>
+				{#snippet trigger({ open, toggle, personaName, modelName })}
+					<button
+						type="button"
+						class="chat-header-title chat-header-name"
+						onclick={toggle}
+						aria-haspopup="dialog"
+						aria-expanded={open}
+						aria-label={`${title}. Chat Setup: playing as ${personaName} on ${modelName}`}
+					>
+						{title}
+					</button>
+					<!-- The same door, under the name: one stop for the keyboard and a screen reader. -->
+					<button type="button" class="chat-header-title chat-header-setup" onclick={toggle} tabindex="-1" aria-hidden="true">
+						<span class="chat-header-setup-text">as {personaName} · {modelName}</span>
+						<Icon name="chevronDown" class="w-3.5 h-3.5 shrink-0" />
+					</button>
+				{/snippet}
+			</ChatSetupChip>
+		</div>
+
+		<button type="button" class="chat-header-btn" onclick={findInChat} aria-label="Find in chat" title="Find in chat">
+			<!-- Smaller box: the glass fills more of it than its neighbours' glyphs do. -->
+			<Icon name="search" class="w-[1.125rem] h-[1.125rem]" />
 		</button>
 
 		<div class="chat-header-menu" bind:this={menuWrap}>
@@ -236,7 +244,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		min-height: 3.5rem;
-		padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+		padding: 0.25rem;
 		border-bottom: 1px solid var(--color-border-subtle);
 		background: var(--color-bg-primary);
 		font-family: var(--font-ui);
@@ -273,12 +281,26 @@
 		color: var(--color-text-primary);
 	}
 
+	.chat-header-story {
+		flex: 1;
+		/* One button on the left against two on the right: the missing one's room is kept, so
+		   the story stays on the screen's centre. */
+		margin-left: 3.1rem;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: minmax(2.25rem, 1fr) minmax(0, auto) minmax(2.25rem, 1fr);
+		align-items: center;
+		column-gap: 0.4rem;
+	}
+
 	.chat-header-faces {
+		grid-area: 1 / 1;
+		justify-self: end;
 		display: flex;
-		flex-shrink: 0;
 	}
 
 	.chat-header-faces-btn {
+		position: relative;
 		padding: 0;
 		border: 0;
 		border-radius: var(--radius-full);
@@ -287,30 +309,30 @@
 		transition: opacity 120ms ease;
 	}
 
+	/* A finger's worth of target round a small face. */
+	.chat-header-faces-btn::after {
+		content: '';
+		position: absolute;
+		inset: -0.6rem;
+	}
+
 	.chat-header-faces-btn:active {
 		opacity: 0.7;
 	}
 
 	.chat-header-title {
-		flex: 1;
 		min-width: 0;
-		min-height: 2.75rem;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.1rem;
-		padding: 0 0.35rem;
 		border-radius: var(--radius-md);
-		text-align: left;
-		transition: background-color 140ms ease;
+		transition: opacity 120ms ease;
 	}
 
-	.chat-header-title:hover,
-	.chat-header-title[aria-expanded='true'] {
-		background: var(--color-bg-tertiary);
+	.chat-header-title:active {
+		opacity: 0.7;
 	}
 
 	.chat-header-name {
+		grid-area: 1 / 2;
+		min-height: 1.6rem;
 		font-size: 0.95rem;
 		font-weight: 600;
 		color: var(--color-text-primary);
@@ -320,10 +342,12 @@
 	}
 
 	.chat-header-setup {
+		grid-area: 2 / 1 / 3 / -1;
 		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: 0.2rem;
-		min-width: 0;
+		min-height: 1.4rem;
 		font-size: 0.75rem;
 		color: var(--color-text-secondary);
 	}
