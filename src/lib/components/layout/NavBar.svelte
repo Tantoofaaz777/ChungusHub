@@ -93,7 +93,8 @@
 		width: 3.75rem;
 		margin-inline: auto;
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
 	}
 
 	.nav-bar-indicator.is-hidden {
@@ -130,7 +131,7 @@
 	}
 
 	.nav-bar-btn.is-active {
-		color: var(--color-text-primary);
+		color: var(--color-accent);
 	}
 
 	.nav-bar-btn {

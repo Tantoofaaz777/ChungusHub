@@ -45,7 +45,8 @@
 		left: 2px;
 		width: calc((100% - 4px - (var(--n) - 1) * 2px) / var(--n));
 		border-radius: var(--radius-full);
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
 		transform: translateX(calc(var(--i) * (100% + 2px)));
 		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
 		pointer-events: none;
@@ -66,10 +67,10 @@
 	}
 	.compact label span { padding-inline: 0; font-size: 0.66rem; }
 	.segments label:hover span { color: var(--color-text-primary); }
-	/* The chosen segment reads like the touch navigation bar's active tab: the primary
-	   ink over the sliding capsule, no accent and no outline. */
-	.segments input:checked + span {
-		color: var(--color-text-primary);
+	/* The chosen segment wears the glass of the accent buttons (New chat): accent ink over
+	   the sliding capsule's tint and rim. The same on the Library tabs and the navigation bar. */
+	.segments label input:checked + span {
+		color: var(--color-accent);
 	}
 	.segments input:focus-visible + span {
 		outline: 2px solid var(--color-accent);

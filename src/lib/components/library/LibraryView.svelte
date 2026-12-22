@@ -184,7 +184,8 @@
 		left: 0.25rem;
 		width: calc((100% - 0.5rem - 0.7rem) / 3);
 		border-radius: var(--radius-full);
-		background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
 		transform: translateX(calc(var(--i) * (100% + 0.35rem)));
 		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
 		pointer-events: none;
@@ -214,11 +215,11 @@
 		color: var(--color-text-primary);
 	}
 
-	/* The active shelf reads like the touch navigation bar's active tab: the primary ink
-	   over the sliding capsule, no accent and no outline. Scoped, after :hover, so the
+	/* The active shelf wears the accent glass, like the touch navigation bar's active tab:
+	   accent ink over the sliding capsule. Scoped, after :hover, so the
 	   shared .is-active-tint recipe (in a cascade layer) never paints a capsule of its own. */
 	.library-tab-btn.is-active-tint {
-		color: var(--color-text-primary);
+		color: var(--color-accent);
 		background: transparent;
 		border-color: transparent;
 	}
