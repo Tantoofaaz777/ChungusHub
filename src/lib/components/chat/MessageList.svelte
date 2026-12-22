@@ -442,6 +442,7 @@
 		row.focus({ preventScroll: true });
 	});
 
+	let selectionHeight = $state(0);
 </script>
 
 {#snippet windowEdge(count: number, direction: -1 | 1)}
@@ -467,8 +468,9 @@
 	{/if}
 {/snippet}
 
-<div class="message-list-wrap">
-<SceneSelectionBar />
+<div class="message-list-wrap" style:--selection-room="{selectionHeight}px">
+<!-- Measured, so the jump-to-first button floats below the bar rather than over it. -->
+<div bind:offsetHeight={selectionHeight}><SceneSelectionBar /></div>
 <div
 	bind:this={listElement}
 	{@attach fromAction(observeScrollBounds)}
@@ -626,7 +628,7 @@
 		cursor: pointer;
 	}
 
-	.scroll-jump-first { top: 0.85rem; }
+	.scroll-jump-first { top: calc(0.85rem + var(--selection-room, 0px)); }
 	.scroll-jump-latest { bottom: 0.85rem; }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
