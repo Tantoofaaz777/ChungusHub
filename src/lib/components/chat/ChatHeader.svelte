@@ -18,7 +18,6 @@
 	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
-	import { backgroundStore } from '#lib/stores/background.svelte.ts';
 	import ToolsSheet from '#lib/components/layout/ToolsSheet.svelte';
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
@@ -84,17 +83,7 @@
 				label: 'Relabel your messages…', icon: 'tag',
 				title: 'Show every message you have sent in this chat as a different persona',
 				run: () => (personaDialogOpen = true)
-			},
-			{
-				// The touch layout hides the navigation bar inside a chat, so this is the way
-				// to the Background card, whose "This chat" scope only works with a chat open.
-				label: 'Chat background…', icon: 'image', disabled: backgroundStore.avatarMode,
-				title: backgroundStore.avatarMode
-					? "Off while the character's avatar is the background (Settings → Interface)"
-					: 'Give this chat a background of its own, or set the app-wide one',
-				run: () => { uiStore.gotoSettingsPage('interface'); uiStore.openSettings(() => lorebookStore.flush()); }
 			}
-
 		]
 	]);
 

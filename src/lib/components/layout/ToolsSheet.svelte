@@ -1,7 +1,8 @@
 <script lang="ts">
 	/**
-	 * The chat-area tools as a sheet: Memory, Threads, Prompt Builder and Prompt Debug. Opened
-	 * from the chat header and from the navigation pill in the touch layout.
+	 * The chat-area tools as a sheet: Memory, Threads, Prompt Builder and Prompt Debug, then
+	 * Library and Settings, which the navigation bar is not there to reach from a chat. Opened
+	 * from the touch layout's chat header.
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
@@ -9,7 +10,7 @@
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
-	import { flushPanels, TOOLS, type Tool } from './nav-actions.ts';
+	import { flushPanels, TOOLS, toggleSettingsTab, type Tool } from './nav-actions.ts';
 
 	let { open, onClose }: { open: boolean; onClose: () => void } = $props();
 
@@ -30,6 +31,17 @@
 	function openDebug() {
 		onClose();
 		if (!uiStore.debugPanelOpen) uiStore.openDebugPanel(flushPanels);
+	}
+
+	function openLibrary() {
+		onClose();
+		if (!uiStore.libraryOpen) uiStore.toggleLibrary(flushPanels);
+	}
+
+	// As the bar's Settings tab does, so it never lands on the builder, which has its own tile.
+	function openSettings() {
+		onClose();
+		if (!uiStore.settingsOpen) toggleSettingsTab();
 	}
 
 	// A tile says what its tool is for, unless the tool has something to report: Memory's
@@ -80,6 +92,20 @@
 			<span class={['tools-hint', { 'is-warning': !!promptTokensStore.warning }]}>
 				{promptTokensStore.warning || 'The prompt as sent'}
 			</span>
+		</button>
+		<button type="button" class="tools-tile" onclick={openLibrary}>
+			<span class="tools-head">
+				<span class="tools-icon"><Icon name="bookOpen" class="w-3.5 h-3.5" /></span>
+				<span class="tools-name">Library</span>
+			</span>
+			<span class="tools-hint">Characters, personas, lorebooks</span>
+		</button>
+		<button type="button" class="tools-tile" onclick={openSettings}>
+			<span class="tools-head">
+				<span class="tools-icon"><Icon name="settings" class="w-3.5 h-3.5" /></span>
+				<span class="tools-name">Settings</span>
+			</span>
+			<span class="tools-hint">Connections, appearance, app</span>
 		</button>
 	</div>
 </Dialog>
