@@ -59,7 +59,9 @@ The service outlives Activity pause/destroy, screen-off and WebView suspension. 
 protects the page while transport controls remain usable. A server-origin change stops speech;
 recreating the Activity on the same origin preserves playback. Native snapshots are origin-scoped.
 
-The in-app player is a normal-flow row below navigation/connection status. A native observer
+The in-app player (`ReadingStrip`) is a normal-flow row: below navigation/connection status,
+or, on a touch screen with the chat in view, below the chat header. It holds the TTS settings
+shortcut, previous, play/pause, next and stop. A native observer
 signals state changes, and the UI refreshes on foreground return; no periodic polling runs.
 System media controls are the external player; no overlay permission or external popup exists.
 Samsung decides Now Bar presentation, which must be checked on a real supported Galaxy device.

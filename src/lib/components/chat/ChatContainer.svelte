@@ -9,6 +9,7 @@
 	import MemoryReminder from '#lib/components/memory/MemoryReminder.svelte';
 	import InputArea from './InputArea.svelte';
 	import ChatHeader from './ChatHeader.svelte';
+	import ReadingStrip from '#lib/components/layout/ReadingStrip.svelte';
 	import RetryNotice from './RetryNotice.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import PortraitViewer from './PortraitViewer.svelte';
@@ -174,6 +175,7 @@
 		     its navigation in the rail and the chat's actions in the composer. -->
 		{#if !viewport.desktopLayout}
 			<ChatHeader />
+			<ReadingStrip />
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
 		<div class={['chat-content', { 'is-opening': opening }]} inert={opening} onwheel={handleMarginWheel}>

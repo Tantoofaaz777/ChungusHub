@@ -626,8 +626,7 @@
 		cursor: pointer;
 	}
 
-	/* Below the read-aloud pill while one is up: it floats in this same corner. */
-	.scroll-jump-first { top: calc(0.85rem + var(--reading-pill-room, 0px)); }
+	.scroll-jump-first { top: 0.85rem; }
 	.scroll-jump-latest { bottom: 0.85rem; }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
