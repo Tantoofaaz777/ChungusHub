@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import ComposerToolsDialog from './ComposerToolsDialog.svelte';
+	import ChatMenu from './ChatMenu.svelte';
 	import { longPressButtons } from '#lib/actions/longPress.ts';
 	import type { IconName } from '#lib/components/ui/Icon.svelte';
 	import { COMPOSER_TOOL_IDS, reorderVisible, type ComposerToolId } from '#shared/composer-tools.ts';
@@ -1087,6 +1088,14 @@
 
 			{#if compact}
 			<div class="composer-meta composer-meta--touch">
+				<ChatMenu>
+					{#snippet trigger(open, toggle)}
+						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': open }]} onclick={toggle}
+							aria-label="Chat menu" title="Chat menu" aria-haspopup="menu" aria-expanded={open}>
+							<Icon name="menu" class="w-4 h-4" />
+						</button>
+					{/snippet}
+				</ChatMenu>
 				<button type="button" class="composer-icon-btn" onclick={handleGoHome} aria-label="Home" title="Home">
 					<Icon name="home" class="w-4 h-4" />
 				</button>
