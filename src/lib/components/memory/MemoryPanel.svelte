@@ -6,6 +6,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+	import ReadingStrip from '#lib/components/layout/ReadingStrip.svelte';
 	import RetainedView from '#lib/components/ui/RetainedView.svelte';
 	import MemoryCompactionDialog from './MemoryCompactionDialog.svelte';
 	import MemoryChapter from './MemoryChapter.svelte';
@@ -87,6 +88,7 @@
 		<div class="heading"><h2 class="overlay-title">Memory</h2><button type="button" class="icon-btn" title="Chat memory settings" aria-label="Chat memory settings" onclick={settings}><Icon name="settings" class="w-4 h-4" /></button></div>
 		<div class="overlay-crumb"><span class="overlay-subject">{chatStore.activeChat?.title ?? 'No chat open'}</span></div>
 	</header>
+	{#if !viewport.desktopLayout}<ReadingStrip />{/if}
 	{#if chatStore.activeChat}
 		<div class="memory-tabs">
 			<SegmentedControl label="Memory view" bind:current={activeLevel} options={levelOptions} />

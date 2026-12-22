@@ -60,7 +60,7 @@ protects the page while transport controls remain usable. A server-origin change
 recreating the Activity on the same origin preserves playback. Native snapshots are origin-scoped.
 
 The in-app player (`ReadingStrip`) is a normal-flow row: below navigation/connection status,
-or, on a touch screen with the chat in view, below the chat header. It holds the TTS settings
+or, on a touch screen, below the header of the chat, Threads or Memory when one of them is in view. It holds the TTS settings
 shortcut, previous, play/pause, next and stop. A native observer
 signals state changes, and the UI refreshes on foreground return; no periodic polling runs.
 System media controls are the external player; no overlay permission or external popup exists.

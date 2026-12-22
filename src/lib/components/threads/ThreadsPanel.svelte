@@ -6,6 +6,8 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import SegmentedControl from '#lib/components/ui/SegmentedControl.svelte';
+	import ReadingStrip from '#lib/components/layout/ReadingStrip.svelte';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import ExpandableTextarea from '#lib/components/ui/ExpandableTextarea.svelte';
 	import Toggle from '#lib/components/ui/Toggle.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
@@ -143,6 +145,7 @@
 		<div class="heading"><h2 class="overlay-title">Threads</h2><button class="icon-btn" title="Threads settings" aria-label="Threads settings" onclick={settings}><Icon name="settings" class="w-4 h-4" /></button></div>
 		<div class="overlay-crumb"><span class="overlay-subject">{chatStore.activeChat?.title ?? 'No chat open'}</span></div>
 	</header>
+	{#if !viewport.desktopLayout}<ReadingStrip />{/if}
 	<div class="threads-body panel-scroll">
 		{#if !chatId}
 			<EmptyState icon="threads" size="sm">Open a chat to make threads.</EmptyState>

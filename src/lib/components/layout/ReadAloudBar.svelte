@@ -6,9 +6,13 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { inChat } from './nav-actions.ts';
 
-	// On a touch screen with the chat in view the row sits under its header (ChatContainer
-	// mounts it there), so this one stands down.
-	const underChatHeader = $derived(!viewport.desktopLayout && inChat() && !uiStore.activeOverlay && !uiStore.debugPanelOpen);
+	// On a touch screen the chat, Threads and Memory mount the row under their own header,
+	// so this one stands down while one of them is in view.
+	const underHeader = $derived.by(() => {
+		if (viewport.desktopLayout || !inChat() || uiStore.debugPanelOpen) return false;
+		const overlay = uiStore.activeOverlay;
+		return !overlay || overlay === 'threads' || overlay === 'memory';
+	});
 	onMount(() => {
 		let stopped = false;
 		let polling = false;
@@ -41,6 +45,6 @@
 	});
 </script>
 
-{#if !underChatHeader}
+{#if !underHeader}
 	<ReadingStrip />
 {/if}
