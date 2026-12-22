@@ -20,7 +20,7 @@
 	import { activeThreadsFeed } from '#shared/threads/model.ts';
 	import { serializeFeedAsPlainText } from '#shared/threads/feed.ts';
 	import { AO3_RATINGS, AO3_WARNINGS, AO3_CATEGORIES, AO3_TEXT_FIELDS, type Ao3Information } from '#shared/threads/ao3.ts';
-	import type { ThreadsRound } from '#shared/threads/types.ts';
+	import type { ThreadsFeed, ThreadsRound } from '#shared/threads/types.ts';
 	import ThreadsComment from './ThreadsComment.svelte';
 	import ThreadsAuthor from './ThreadsAuthor.svelte';
 	import ThreadsChapterPicker from './ThreadsChapterPicker.svelte';
@@ -28,6 +28,8 @@
 	import ThreadsContextPreview from './ThreadsContextPreview.svelte';
 	import ThreadsSummaries from './ThreadsSummaries.svelte';
 	import ThreadsTagsInput from './ThreadsTagsInput.svelte';
+	import { renderMarkdownCached } from '#lib/utils/markdown.ts';
+	import { readAloudText } from '#lib/utils/read-aloud-text.ts';
 	import { llmService } from '#lib/services/llm/provider.ts';
 	import type { ThreadsComment as Comment } from '#shared/threads/types.ts';
 	import { fromAction } from 'svelte/attachments';
@@ -121,12 +123,17 @@
 		if (next) void store.chooseVersion(round, next.id);
 		else if (direction === 1) void store.generate(round);
 	}
+	/** The feed as it is heard: markdown removed, so the highlight can find it on screen. */
+	function speechText(feed: ThreadsFeed): string {
+		const plain = (comment: Comment): Comment => ({ ...comment, body: readAloudText(comment.body), replies: comment.replies.map(plain) });
+		return serializeFeedAsPlainText({ ...feed, post: { ...feed.post, body: readAloudText(feed.post.body) }, comments: feed.comments.map(plain) });
+	}
 	async function read(round: ThreadsRound) {
 		if (reader.busy) return;
 		const feed = activeThreadsFeed(round);
 		try {
-			// Match Copy's plain-text format, including nested replies, for this version.
-			await reader.start(serializeFeedAsPlainText(feed), `Threads · ${feed.title}`, `threads:${store.chatId}:${round.id}:${round.activeVersionId}`);
+			// Same order as Copy, including nested replies, for this version.
+			await reader.start(speechText(feed), `Threads · ${feed.title}`, `threads:${store.chatId}:${round.id}:${round.activeVersionId}`);
 		} catch (error) { toastStore.failed('read the thread aloud', error); }
 	}
 </script>
@@ -175,7 +182,8 @@
 						{const feed = $derived(activeThreadsFeed(round))}
 						{const versionIndex = $derived(round.versions.findIndex(v => v.id === round.activeVersionId))}
 						{const copied = $derived(copiedFeed === `${round.id}/${round.activeVersionId}`)}
-						<article class="feed-card" {@attach fromAction(readAloudHighlight, () => ({ key: `threads:${store.chatId}:${round.id}:${round.activeVersionId}`, version: JSON.stringify(feed), text: () => serializeFeedAsPlainText(feed) }))}>
+						{const spoken = $derived(speechText(feed))}
+						<article class="feed-card" {@attach fromAction(readAloudHighlight, () => ({ key: `threads:${store.chatId}:${round.id}:${round.activeVersionId}`, version: JSON.stringify(feed), text: () => spoken }))}>
 							<div class="round-info"><span>{chapterLabels.get(round.id)} · {round.messages.length} {round.messages.length === 1 ? 'message' : 'messages'}</span>{#if !currentRoundIds.has(round.id)}<span title="Its source versions do not match the selected conversation.">Outside current context</span>{/if}<time datetime={new Date(round.createdAt).toISOString()}>{new Date(round.createdAt).toLocaleDateString()}</time></div>
 							<div class="feed-actions">
 								<div class="actions">
@@ -189,7 +197,7 @@
 							<section class="feed-post">
 								<ThreadsAuthor username={feed.post.username} op />
 								<h3 class="post-title" data-speech-text>{feed.title}</h3>
-								<p class="post" data-speech-text>{feed.post.body}</p>
+								<div class="post prose" data-speech-text>{@html renderMarkdownCached(feed.post.body)}</div>
 								<ThreadsEngagement score={feed.post.score} commentCount={totalComments(feed.comments)} />
 							</section>
 							<div class="comments">{#each feed.comments as comment}<ThreadsComment {comment} />{/each}</div>
@@ -304,7 +312,7 @@
 	.make-card > h3 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.5rem; }
 	.round-info { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem; padding:.6rem 1rem; border-bottom:1px solid var(--color-border-subtle); font-size:.67rem; color:var(--color-text-muted); overflow-wrap:anywhere; background:color-mix(in srgb,var(--color-bg-tertiary) 40%,transparent); }
 	.post-title { margin:.65rem 0 .5rem; font-size:1.04rem; font-weight:700; line-height:1.35; }
-	.post { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.84rem; line-height:1.65; }
+	.post { overflow-wrap:anywhere; font-size:.84rem; line-height:1.65; }
 	.comments { min-width:0; }
 	.feed-actions, .actions, .make-actions { display:flex; align-items:center; gap:.3rem; }
 	.feed-actions { justify-content:space-between; flex-wrap:wrap; border-bottom:1px solid var(--color-border-subtle); padding:.55rem .75rem; background:color-mix(in srgb,var(--color-bg-tertiary) 40%,transparent); }
