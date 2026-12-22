@@ -76,8 +76,7 @@ class PromptTokensStore {
 		recall: { text: null, archivedIds: memoryStore.archivedMessageIds, scenes: memoryStore.scenes },
 		model: this.target.model, postProcessing: this.target.postProcessing,
 		contextBudget: this.target.contextBudget,
-		regexRules: regexRulesStore.effectiveFor(this.currentPreset, this.character?.identity.regexRules), steering: this.steering,
-		ooc: featurePromptsStore.oocPromptFor(this.chat)
+		regexRules: regexRulesStore.effectiveFor(this.currentPreset, this.character?.identity.regexRules), steering: this.steering
 	})) : null);
 	private ratio = $derived(tokenCalibration.ratioFor(this.target.model));
 	model = $derived(this.target.model);

@@ -628,17 +628,15 @@
 
 	/* Below the read-aloud pill while one is up: it floats in this same corner. */
 	.scroll-jump-first { top: calc(0.85rem + var(--reading-pill-room, 0px)); }
-	/* Above the touch layout's floating composer. */
-	.scroll-jump-latest { bottom: calc(0.85rem + var(--composer-room, 0px)); }
+	.scroll-jump-latest { bottom: 0.85rem; }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 	@media (pointer: coarse) {
 		.scroll-jump { min-width: 2.75rem; min-height: 2.75rem; }
 	}
 
-	/* Touch layout: the same glass as the floating composer below them (InputArea's
-	   .composer-shell--compact), so the three floating things over the story read as one
-	   family. The blur is the app's own setting; with it off, plain translucency. */
+	/* Touch layout: glass, so the jump buttons read as floating over the story. The blur is
+	   the app's own setting; with it off, plain translucency. */
 	.scroll-jump.scroll-jump--glass {
 		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
 		border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
@@ -658,8 +656,7 @@
 		max-width: var(--chat-content-max);
 		margin-inline: auto;
 		padding-top: calc(clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + 0.28rem);
-		/* --composer-room: the touch layout's floating composer height (0 on desktop). */
-		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + var(--composer-room, 0px));
+		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem));
 	}
 
 	/* Page boundaries show how much history can be loaded on either side. */

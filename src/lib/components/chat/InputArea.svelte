@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
+	import ComposerToolsDialog from './ComposerToolsDialog.svelte';
+	import { longPressButtons } from '#lib/actions/longPress.ts';
+	import type { IconName } from '#lib/components/ui/Icon.svelte';
+	import { COMPOSER_TOOL_IDS, reorderVisible, type ComposerToolId } from '#shared/composer-tools.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
 	import AuthorsNotesDialog from './AuthorsNotesDialog.svelte';
@@ -110,47 +113,11 @@
 
 	let menuOpen = $state(false);
 
-	// The touch layout's one-row composer: the draft, the two tools used on almost
-	// every turn, and Send. The rarely used draft tools wait behind +, and what acts on the
-	// conversation itself lives in the chat header (ChatHeader), so the strip under the box
-	// goes away.
+	// The touch layout's composer has the desktop's shape with its own strip: Home, then the
+	// tools. What acts on the conversation itself lives in the chat header (ChatHeader).
 	let compact = $derived(!viewport.desktopLayout);
-	let moreOpen = $state(false);
-	let moreWrap = $state<HTMLDivElement | null>(null);
-	let hasMore = $derived(!!chatStore.activeChatId &&
-		(featurePromptsStore.impersonateEnabled || featurePromptsStore.spellcheckEnabled || featurePromptsStore.oocEnabled));
-
-	function runMore(action: () => void) {
-		moreOpen = false;
-		action();
-	}
-
-	$effect(() => {
-		if (!moreOpen) return;
-		const onPointerDown = (event: PointerEvent) => {
-			if (moreWrap && !moreWrap.contains(event.target as Node)) moreOpen = false;
-		};
-		// Consumed, per the shell Esc contract: the menu closes and nothing under it does.
-		const onKeydown = (event: KeyboardEvent) => {
-			if (event.key !== 'Escape' || event.defaultPrevented) return;
-			event.preventDefault();
-			moreOpen = false;
-		};
-		window.addEventListener('pointerdown', onPointerDown, true);
-		window.addEventListener('keydown', onKeydown);
-		return () => {
-			window.removeEventListener('pointerdown', onPointerDown, true);
-			window.removeEventListener('keydown', onKeydown);
-		};
-	});
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
-	let oocMode = $derived(!!chatStore.activeChatId && chatStore.featureState(chatStore.activeChatId).oocMode === true);
-
-	function toggleOocMode() {
-		const chatId = chatStore.activeChatId;
-		if (chatId) void chatStore.toggleOocMode(chatId).catch(error => toastStore.failed('toggle OOC mode', error));
-	}
 
 	// The persona currently bound to this chat's user turns (from any user message,
 	// since they're uniform once set). Feeds the picker's active mark; null reads as "You".
@@ -248,9 +215,9 @@
 		authorsNotesOpen = false;
 		presetControlsOpen = false;
 		bookmarksOpen = false;
-		moreOpen = false;
 		transformKind = null;
 		commandArmed = false;
+		toolsOrderOpen = false;
 		// The box was sized for the last chat's draft; shrink it once it has emptied.
 		void tick().then(handleInput);
 		if (!chatId) return;
@@ -876,6 +843,40 @@
 		if (!commandArmed) scheduleDraftSave();
 	}
 
+	// The touch strip's buttons: which are on offer right now, in the reader's order. Holding
+	// one opens the list that reorders them.
+	let toolsOrderOpen = $state(false);
+	let composerTools = $derived.by(() => {
+		const inChat = !!chatStore.activeChatId;
+		const all: Record<ComposerToolId, { label: string; icon: IconName; shown: boolean }> = {
+			sidePrompts: { label: 'Side prompts', icon: 'scroll', shown: inChat },
+			presetControls: { label: 'Preset Controls', icon: 'slidersH', shown: inChat },
+			notes: { label: "Author's notes", icon: 'document', shown: inChat },
+			steering: { label: 'Steering', icon: 'compass', shown: inChat && featurePromptsStore.steeringEnabled },
+			impersonate: { label: 'Impersonate', icon: 'mask', shown: inChat && featurePromptsStore.impersonateEnabled },
+			spellcheck: { label: 'Spellcheck draft', icon: 'checkCircle', shown: inChat && featurePromptsStore.spellcheckEnabled }
+		};
+		return generalSettingsStore.composerToolOrder
+			.filter((id) => all[id].shown)
+			.map((id) => ({ id, label: all[id].label, icon: all[id].icon }));
+	});
+
+	/** Marks a sideways-scrolling strip while something is still hidden past its right edge. */
+	function fadeOverflow(node: HTMLElement) {
+		const update = () => node.classList.toggle('has-more', node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
+		const resized = new ResizeObserver(update);
+		resized.observe(node);
+		// An engine switched on or off changes what the strip holds without resizing it.
+		const changed = new MutationObserver(update);
+		changed.observe(node, { childList: true });
+		node.addEventListener('scroll', update, { passive: true });
+		return () => {
+			resized.disconnect();
+			changed.disconnect();
+			node.removeEventListener('scroll', update);
+		};
+	}
+
 </script>
 
 {#snippet presetControlsButton()}
@@ -913,6 +914,25 @@
 	{/if}
 {/snippet}
 
+{#snippet impersonateButton()}
+	{#if featurePromptsStore.impersonateEnabled && chatStore.activeChatId}
+		<button
+			type="button"
+			class={['composer-icon-btn', { 'composer-icon-btn--active': transformKind === 'impersonate' }]}
+			disabled={isStreaming || transformOpen || !content.trim()}
+			aria-label="Impersonate"
+			title={transformOpen
+				? 'Finish the one already open first'
+				: content.trim()
+					? 'Impersonate: expand the draft into a full in-character message'
+					: 'Impersonate: type a draft first'}
+			onclick={() => startTransform('impersonate')}
+		>
+			<Icon name="mask" class="w-4 h-4" />
+		</button>
+	{/if}
+{/snippet}
+
 {#snippet steeringButton()}
 	<!-- Deliberately never disabled while streaming: steering is next-turn state, and lining
 	     up guidance mid-stream is the whole point. -->
@@ -934,7 +954,7 @@
 	{/if}
 {/snippet}
 
-<div class={['input-shell', { 'input-shell--float': compact }]}>
+<div class="input-shell">
 	<div class="input-inner">
 		<!-- Spellcheck / Impersonate open here, directly over the box they rewrite: in flow,
 		     so the transcript shortens and nothing about the story is covered. -->
@@ -967,8 +987,7 @@
 		<div
 			class={['composer-shell input-base', {
 				'composer-shell--frozen': transformOpen,
-				'composer-shell--command': commandOpen,
-				'composer-shell--compact': compact
+				'composer-shell--command': commandOpen
 			}]}
 			style="box-shadow: var(--shadow-sm);"
 			ondragenter={handleDragEnter}
@@ -1014,88 +1033,7 @@
 					{/if}
 				</div>
 			{/if}
-			<div class={['composer-main', { 'is-tall': compact }]}>
-				{#if compact && hasMore}
-					<div class="composer-menu-wrap relative self-end" bind:this={moreWrap}>
-						<button
-							type="button"
-							class={['composer-icon-btn steering-trigger composer-more-btn', {
-								'composer-icon-btn--active': moreOpen,
-								'steering-trigger--active': oocMode
-							}]}
-							onclick={() => (moreOpen = !moreOpen)}
-							aria-label={oocMode ? 'More (OOC mode is on)' : 'More'}
-							title="More"
-							aria-haspopup="menu"
-							aria-expanded={moreOpen}
-						>
-							<Icon name="plus" class="w-4 h-4" />
-							{#if oocMode}<span class="steering-dot" aria-hidden="true"></span>{/if}
-						</button>
-						{#if moreOpen}
-							<div transition:menuMotion class="composer-more surface-float" role="menu" aria-label="More">
-								{#if featurePromptsStore.impersonateEnabled}
-									<button
-										type="button"
-										role="menuitem"
-										class="composer-menu-item"
-										disabled={isStreaming || transformOpen || !content.trim()}
-										title={transformOpen
-											? 'Finish the one already open first'
-											: content.trim()
-												? 'Expand the draft into a full in-character message'
-												: 'Type a draft first'}
-										onclick={() => runMore(() => startTransform('impersonate'))}
-									>
-										<Icon name="mask" class="w-4 h-4" />
-										Impersonate
-									</button>
-								{/if}
-								{#if featurePromptsStore.spellcheckEnabled}
-									<button
-										type="button"
-										role="menuitem"
-										class="composer-menu-item"
-										disabled={isStreaming || transformOpen || !content.trim()}
-										title={transformOpen
-											? 'Finish the one already open first'
-											: content.trim()
-												? 'Fix spelling and grammar, then review the changes before they apply'
-												: 'Type a draft first'}
-										onclick={() => runMore(() => startTransform('spellcheck'))}
-									>
-										<Icon name="checkCircle" class="w-4 h-4" />
-										Spellcheck draft
-									</button>
-								{/if}
-								{#if chatStore.activeChatId}
-									<button
-										type="button"
-										role="menuitem"
-										class="composer-menu-item"
-										onclick={() => runMore(() => sidePromptStore.show())}
-									>
-										<Icon name="scroll" class="w-4 h-4" />
-										Side prompts
-									</button>
-								{/if}
-								{#if featurePromptsStore.oocEnabled}
-									<button
-										type="button"
-										role="menuitemcheckbox"
-										aria-checked={oocMode}
-										class="composer-menu-item"
-										onclick={() => runMore(toggleOocMode)}
-									>
-										<Icon name="robot" class="w-4 h-4" />
-										OOC mode
-										<span class="composer-more-state">{oocMode ? 'On' : 'Off'}</span>
-									</button>
-								{/if}
-							</div>
-						{/if}
-					</div>
-				{/if}
+			<div class="composer-main">
 				<textarea
 					bind:this={textareaElement}
 					bind:value={content}
@@ -1113,11 +1051,6 @@
 				></textarea>
 
 				<div class="flex items-center gap-1 self-end">
-					{#if compact}
-						{@render presetControlsButton()}
-						{@render notesButton()}
-						{@render steeringButton()}
-					{/if}
 					{#if isStreaming}
 						<button
 							type="button"
@@ -1152,7 +1085,55 @@
 				</div>
 			</div>
 
-			{#if !compact}
+			{#if compact}
+			<div class="composer-meta composer-meta--touch">
+				<button type="button" class="composer-icon-btn" onclick={handleGoHome} aria-label="Home" title="Home">
+					<Icon name="home" class="w-4 h-4" />
+				</button>
+				<span class="composer-divider" aria-hidden="true"></span>
+				<div class="composer-feature-group composer-scroll" {@attach fadeOverflow}
+					{@attach longPressButtons(() => (toolsOrderOpen = true))}>
+					{#each composerTools as tool (tool.id)}
+						{#if tool.id === 'sidePrompts'}
+							<button type="button" class="composer-icon-btn" onclick={() => sidePromptStore.show()}
+								aria-label="Side prompts" title="Run your own prompts over a range of messages">
+								<Icon name="scroll" class="w-4 h-4" />
+							</button>
+						{:else if tool.id === 'presetControls'}
+							{@render presetControlsButton()}
+						{:else if tool.id === 'notes'}
+							{@render notesButton()}
+						{:else if tool.id === 'steering'}
+							{@render steeringButton()}
+						{:else if tool.id === 'impersonate'}
+							{@render impersonateButton()}
+						{:else}
+							<button
+								type="button"
+								class={['composer-icon-btn', { 'composer-icon-btn--active': transformKind === 'spellcheck' }]}
+								disabled={isStreaming || transformOpen || !content.trim()}
+								aria-label="Spellcheck draft"
+								title={transformOpen
+									? 'Finish the one already open first'
+									: content.trim()
+										? 'Fix spelling and grammar, then review the changes before they apply'
+										: 'Spellcheck: type a draft first'}
+								onclick={() => startTransform('spellcheck')}
+							>
+								<Icon name="checkCircle" class="w-4 h-4" />
+							</button>
+						{/if}
+					{/each}
+				</div>
+			</div>
+			<ComposerToolsDialog
+				open={toolsOrderOpen}
+				tools={composerTools}
+				onReorder={(ids) => generalSettingsStore.setComposerToolOrder(reorderVisible(generalSettingsStore.composerToolOrder, ids))}
+				onReset={() => generalSettingsStore.setComposerToolOrder([...COMPOSER_TOOL_IDS])}
+				onClose={() => (toolsOrderOpen = false)}
+			/>
+			{:else}
 			<div class="composer-meta">
 				<div class="composer-feature-group">
 					<div class="composer-menu-wrap relative">
@@ -1285,29 +1266,7 @@
 					{@render notesButton()}
 					{@render steeringButton()}
 
-					{#if featurePromptsStore.impersonateEnabled && chatStore.activeChatId}
-						<button
-							type="button"
-							class={['composer-icon-btn', { 'composer-icon-btn--active': transformKind === 'impersonate' }]}
-							disabled={isStreaming || transformOpen || !content.trim()}
-							aria-label="Impersonate"
-							title={transformOpen
-								? 'Finish the one already open first'
-								: content.trim()
-									? 'Impersonate: expand the draft into a full in-character message'
-									: 'Impersonate: type a draft first'}
-							onclick={() => startTransform('impersonate')}
-						>
-							<Icon name="mask" class="w-4 h-4" />
-						</button>
-					{/if}
-
-					{#if featurePromptsStore.oocEnabled && chatStore.activeChatId}
-						<button type="button" class={['composer-icon-btn ooc-trigger', { 'ooc-trigger--active': oocMode }]}
-							onclick={toggleOocMode} aria-label="OOC mode" aria-pressed={oocMode} title="OOC mode">
-							<Icon name="robot" class="w-4 h-4" />
-						</button>
-					{/if}
+					{@render impersonateButton()}
 
 					{#if chatStore.activeChatId}
 						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': bookmarksOpen }]}
@@ -1391,28 +1350,6 @@
 		padding: clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) 0.7rem;
 		/* Keep the composer above the home-bar inset. */
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
-	}
-
-	/* The round one-row box reads as floating, so it keeps clear of the screen edges. */
-	.input-shell--float {
-		padding-inline: 1.25rem;
-	}
-
-	/* Floating over the transcript (ChatContainer), with no strip of its own: a fade darkens
-	   the story toward the bottom, where the box sits. The fade lets taps through to the
-	   messages under it; the box and the panels on it take their own. */
-	.input-shell--float {
-		pointer-events: none;
-		background: linear-gradient(
-			to bottom,
-			transparent,
-			color-mix(in srgb, var(--color-bg-primary) 70%, transparent) 35%,
-			var(--color-bg-primary) 80%
-		);
-	}
-
-	.input-shell--float .input-inner > :global(*) {
-		pointer-events: auto;
 	}
 
 	/* The composer tracks the transcript's content column (--chat-content-max,
@@ -1557,6 +1494,45 @@
 		gap: 0.25rem;
 	}
 
+	/* The same strip as the desktop's, with targets sized for a thumb. */
+	.composer-meta--touch {
+		--composer-control-size: 2.25rem;
+	}
+
+	/* Home stays put; the tools after it scroll sideways when they outgrow the row. The
+	   padding keeps the corner dots inside the clip, and the fade says there is more. */
+	.composer-scroll {
+		flex: 1;
+		min-width: 0;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		padding: 3px;
+		margin: -3px;
+	}
+	.composer-scroll > :global(*) {
+		flex-shrink: 0;
+	}
+	/* A hold reorders: no selection or callout, and a disabled button lets the press
+	   through to the strip so it can be held too. */
+	.composer-scroll {
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.composer-scroll :global(button:disabled) {
+		pointer-events: none;
+	}
+	.composer-scroll:global(.has-more) {
+		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+		mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+	}
+
+	.composer-divider {
+		align-self: stretch;
+		margin: 0.35rem 0.15rem;
+		border-left: 1px solid var(--color-border-raised);
+	}
+
 	.composer-feature-group {
 		display: flex;
 		align-items: center;
@@ -1650,115 +1626,6 @@
 	/* The box says what it has become, in the one colour the whole app uses for "this is
 	   yours": nothing about the composer moves, so the change reads without costing a reflow
 	   of the story above it. The list itself is CommandPalette.svelte. */
-	/* ===== Touch layout: the one-row composer ===== */
-
-	.composer-shell--compact {
-		padding: 0.4rem;
-		border-radius: 1.6rem;
-		/* Slightly see-through, so the box reads as floating over the story rather than as a
-		   slab. The blur is the app's own (Appearance), so with blur off it stays plain
-		   translucency. */
-		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
-		-webkit-backdrop-filter: var(--backdrop-blur);
-		backdrop-filter: var(--backdrop-blur);
-	}
-
-	.composer-shell--compact .composer-main {
-		--composer-control-size: 2.5rem;
-		gap: 0.1rem;
-	}
-
-	/* Always two rows on touch: the text takes the whole width on top, and the tools sit on
-	   a strip beneath it, + on the left and notes, steering and send together on the
-	   right. In one row beside four tools a wrapped draft was a column a few words wide.
-	   The empty box's placeholder names the slash commands, which are otherwise easy to
-	   forget are there. */
-	.composer-shell--compact .composer-main.is-tall {
-		flex-wrap: wrap;
-		row-gap: 0.15rem;
-	}
-	.composer-shell--compact .composer-main.is-tall .composer-textarea {
-		order: -1;
-		flex: 1 0 100%;
-		padding-inline: 0.5rem;
-	}
-	.composer-shell--compact .composer-main.is-tall > :last-child {
-		margin-left: auto;
-	}
-	/* The + now sits on the bottom strip, so its menu, anchored to the button, would open
-	   over the draft. Anchored to the whole box instead, it opens above the composer. */
-	.composer-shell--compact .composer-main.is-tall > .composer-menu-wrap {
-		position: static;
-	}
-
-	/* Borderless round tools: in one row beside the text, outlined squares would read as a
-	   second toolbar squeezed in, not as part of the box. */
-	.composer-shell--compact .composer-icon-btn,
-	.composer-shell--compact .steering-trigger--active {
-		border-color: transparent;
-		border-radius: 999px;
-	}
-
-	/* Send matches the tools' size so the bottom strip's bubbles line up. */
-	.composer-shell--compact .composer-send-btn {
-		width: var(--composer-control-size);
-		height: var(--composer-control-size);
-	}
-
-	/* The + is a filled bubble; all three tools wear the send button's outline. */
-	.composer-shell--compact .composer-more-btn {
-		background: color-mix(in srgb, var(--color-bg-tertiary) 86%, transparent);
-	}
-	.composer-shell--compact .composer-icon-btn {
-		border-color: color-mix(in srgb, var(--color-accent) 38%, transparent);
-	}
-	.composer-shell--compact .composer-icon-btn.steering-trigger--active {
-		border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
-	}
-
-	.composer-shell--compact .steering-dot {
-		top: 0.4rem;
-		right: 0.4rem;
-	}
-
-	.composer-shell--compact .composer-textarea {
-		align-self: center;
-	}
-
-	/* The + turns into an × while its menu is open, and back as it closes. */
-	.composer-more-btn > :global(svg) {
-		transition: transform 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
-	}
-	.composer-more-btn[aria-expanded='true'] > :global(svg) {
-		transform: rotate(45deg);
-	}
-
-	.composer-more {
-		position: absolute;
-		bottom: calc(100% + 0.5rem);
-		left: 0;
-		z-index: 30;
-		min-width: 13rem;
-		padding: 0.35rem;
-		border-radius: var(--radius-lg);
-		box-shadow: var(--shadow-md);
-		display: flex;
-		flex-direction: column;
-	}
-
-	.composer-more .composer-menu-item {
-		min-height: 2.75rem;
-		border-radius: var(--radius-md);
-		font-size: 0.875rem;
-	}
-
-	.composer-more-state {
-		margin-left: auto;
-		padding-left: 1rem;
-		font-size: 0.75rem;
-		color: var(--color-text-muted);
-	}
-
 	/* The shared input focus mark (an accent border, app.css .input-base) stays off the
 	   composer: it is the one box on screen that is focused nearly all the time, so the
 	   border said nothing and only flashed on every tap. The caret marks focus. Command mode
@@ -1777,8 +1644,7 @@
 		position: relative;
 	}
 
-	.steering-trigger--active,
-	.ooc-trigger--active {
+	.steering-trigger--active {
 		color: var(--color-accent);
 		border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 		background: color-mix(in srgb, var(--color-accent) 10%, transparent);

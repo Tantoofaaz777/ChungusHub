@@ -1109,13 +1109,6 @@ class ChatStore {
 		});
 	}
 
-	toggleOocMode(chatId: string): Promise<void> {
-		return this.queueFeatureStateWrite(chatId, async () => {
-			const current = await this.freshFeatureState(chatId);
-			await this.writeFeatureState(chatId, { ...current, oocMode: !current.oocMode });
-		});
-	}
-
 	/** Serialize the checkpoint with other feature writes and recheck it after waiting.
 	 *  Merely navigating or acknowledging a reminder never changes chat recency. */
 	async claimMemoryReminder(chatId: string, path: readonly SceneMessage[], count: ReminderCount,

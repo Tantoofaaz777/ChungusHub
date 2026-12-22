@@ -95,8 +95,8 @@ export function toggleSettingsTab(): void {
 }
 
 /** The chat is on screen with nothing but its own tools over it. The touch layout leaves
- *  the navigation bar out there: the header carries the way back and the tools, and
- *  the bottom of the screen belongs to the composer. The Preset Controls panel has no close
+ *  the navigation bar out there: the header carries the tools, and the
+ *  bottom of the screen belongs to the composer, which carries Home. The Preset Controls panel has no close
  *  of its own, so the bar stays up under it (a window narrowed with it open). */
 export function inChat(): boolean {
 	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen &&

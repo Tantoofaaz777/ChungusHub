@@ -1,3 +1,4 @@
+import { COMPOSER_TOOL_IDS, normalizeComposerOrder, type ComposerToolId } from '#shared/composer-tools.ts';
 import { DEFAULT_REASONING_RETENTION, normalizeReasoningRetention } from '#shared/reasoning-retention.ts';
 import { readSetting, writeSetting, registerSettingsReload, reloadSettings } from '#lib/services/syncedSetting.ts';
 
@@ -39,6 +40,8 @@ interface GeneralSettings {
 	 *  second time. localStorage would, and would also greet a second browser on the same
 	 *  machine. Settings → the root's footer row reopens the dialog without clearing it. */
 	welcomeSeen: boolean;
+	/** The order of the touch composer's buttons after Home. */
+	composerToolOrder: ComposerToolId[];
 }
 
 const SETTINGS_KEY = 'generalSettings';
@@ -60,7 +63,8 @@ const DEFAULT_SETTINGS: GeneralSettings = {
 	doubleClickToEdit: false,
 	personaSwitcher: false,
 	settingsSplitView: false,
-	welcomeSeen: false
+	welcomeSeen: false,
+	composerToolOrder: [...COMPOSER_TOOL_IDS]
 };
 
 function clampLimit(value: number): number {
@@ -119,7 +123,8 @@ function normalize(raw: Partial<GeneralSettings> | null): GeneralSettings {
 				? raw.settingsSplitView
 				: DEFAULT_SETTINGS.settingsSplitView,
 		welcomeSeen:
-			typeof raw?.welcomeSeen === 'boolean' ? raw.welcomeSeen : DEFAULT_SETTINGS.welcomeSeen
+			typeof raw?.welcomeSeen === 'boolean' ? raw.welcomeSeen : DEFAULT_SETTINGS.welcomeSeen,
+		composerToolOrder: normalizeComposerOrder(raw?.composerToolOrder)
 	};
 }
 
@@ -140,6 +145,7 @@ class GeneralSettingsStore {
 	doubleClickToEdit = $derived(this.settings.doubleClickToEdit);
 	settingsSplitView = $derived(this.settings.settingsSplitView);
 	welcomeSeen = $derived(this.settings.welcomeSeen);
+	composerToolOrder = $derived(this.settings.composerToolOrder);
 
 	async initialize(): Promise<void> {
 		await this.syncReload();
@@ -217,6 +223,11 @@ class GeneralSettingsStore {
 
 	setWelcomeSeen(seen: boolean): void {
 		this.settings.welcomeSeen = seen;
+		this.persist();
+	}
+
+	setComposerToolOrder(order: ComposerToolId[]): void {
+		this.settings.composerToolOrder = normalizeComposerOrder(order);
 		this.persist();
 	}
 

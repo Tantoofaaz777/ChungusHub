@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The open chat's header in the touch layout: the way out, who
+	 * The open chat's header in the touch layout: who
 	 * the story is with, what it is played as and on, and the chat's own actions under ⋮.
 	 *
 	 * The title doubles as the Chat Setup trigger, opening that panel as a sheet, so the
@@ -26,7 +26,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { canPinChatShortcut } from '#lib/services/android-client.ts';
-	import { findInChat, goHomeFromChat, openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
+	import { findInChat, openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
 
 	let chat = $derived(chatStore.activeChat);
 	let cast = $derived(chat ? chatCastStore.charactersForChat(chat.id) : []);
@@ -117,10 +117,6 @@
 
 {#if chat}
 	<header class="chat-header">
-		<button type="button" class="chat-header-btn" onclick={goHomeFromChat} aria-label="Back to chats" title="Back to chats">
-			<Icon name="chevronLeft" class="w-5 h-5" />
-		</button>
-
 		<!-- The faces open the lead's full portrait, as a message's avatar does. -->
 		{#if cast.length}
 			{#if lead?.imageUrl}
@@ -240,7 +236,7 @@
 		align-items: center;
 		gap: 0.35rem;
 		min-height: 3.5rem;
-		padding: 0.25rem 0.25rem 0.25rem 0.25rem;
+		padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 		border-bottom: 1px solid var(--color-border-subtle);
 		background: var(--color-bg-primary);
 		font-family: var(--font-ui);

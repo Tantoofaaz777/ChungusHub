@@ -103,8 +103,6 @@ export interface ChatScene {
  *  so that key is simply not parsed: the blob still reads fine and drops it on the chat's
  *  next write. */
 export interface ChatFeatureState {
-	/** Enables the out-of-character prompt in this chat. Absent for older chats. */
-	oocMode?: boolean;
 	/** Notification checkpoints, anchored to message paths rather than the changing leaf. */
 	memoryReminder?: import('#lib/memory/reminders.ts').MemoryReminderProgress;
 	/** Persistent, chat-scoped text exposed only through {{authorsNote}}. */
@@ -268,7 +266,6 @@ export function normalizeChatFeatureState(raw: unknown): ChatFeatureState {
 	const presetControls = normalizePresetControls(obj.presetControls);
 	return {
 		...(memoryReminder ? { memoryReminder } : {}),
-		...(obj.oocMode === true ? { oocMode: true } : {}),
 		authorsNote: normalizeAuthorsNote(obj.authorsNote),
 		steeringHistory: normalizeSteeringHistory(obj.steeringHistory),
 		scene: normalizeChatScene(obj.scene),

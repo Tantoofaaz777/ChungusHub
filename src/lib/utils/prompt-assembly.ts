@@ -134,8 +134,6 @@ export interface AssembleInput {
 		 *  overriding saved depths for this request only. */
 		atHistoryEnd?: boolean;
 	};
-	/** Optional OOC instructions for the latest user turn in the injected history. */
-	ooc?: string;
 }
 
 /** One item's contribution to the final prompt, with tokens attributed by provenance:
@@ -345,7 +343,7 @@ type SplicedContext = MacroContext & {
 /** One turn that rides inside the chat rather than at a preset item: the built message, the
  *  depth it wants, and its price. Steering and at-depth lore are the same shape on purpose,
  *  so one placement rule serves both and neither can drift. */
-type DepthSplice = { message: LLMMessage; depth: number | 'before-last-user'; tokens: number };
+type DepthSplice = { message: LLMMessage; depth: number; tokens: number };
 
 /**
  * The chat turns THIS resolution injects: one sequence, all of it {{chatHistory}}'s, and
@@ -369,9 +367,7 @@ function injectedTurns(ctx: SplicedContext): LLMMessage[] {
 function placeSplices(injected: LLMMessage[], splices: DepthSplice[] | undefined): LLMMessage[] {
 	if (!splices?.length) return injected;
 	const placements = splices.map((s) => ({
-		at: s.depth === 'before-last-user'
-			? injected.findLastIndex((message) => message.role === 'user' && !sceneInjectedMessages.has(message))
-			: Math.max(0, injected.length - s.depth),
+		at: Math.max(0, injected.length - s.depth),
 		message: s.message
 	}));
 	const out: LLMMessage[] = [];
@@ -565,7 +561,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 	let spliceTokens = splices.reduce((sum, b) => sum + b.tokens, 0);
 	let fixedExtra = tail.tokens + spliceTokens;
 
-	let { messages, breakdown } = resolveEnabled(preset, ctx, input.model, input.ooc);
+	let { messages, breakdown } = resolveEnabled(preset, ctx, input.model);
 
 	let trimmedMessages = 0;
 	let trimmedExampleBlocks = 0;
@@ -578,7 +574,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 		tail = continuationTail(input, ctx);
 		spliceTokens = splices.reduce((sum, b) => sum + b.tokens, 0);
 		fixedExtra = tail.tokens + spliceTokens;
-		({ messages, breakdown } = resolveEnabled(preset, ctx, input.model, input.ooc));
+		({ messages, breakdown } = resolveEnabled(preset, ctx, input.model));
 	}
 
 	// Example-block trim pass: examples are pushed out before chat history. Only relevant
@@ -591,7 +587,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 	const exampleBlocks = splitExampleBlocks(ctx.resolvedCharacters?.[0]?.traits.exampleDialogue ?? '');
 	if (budget != null && breakdown.total + fixedExtra > budget && injectsExamples && exampleBlocks.length > 0) {
 		for (let dropOldest = 1; dropOldest <= exampleBlocks.length; dropOldest++) {
-			({ messages, breakdown } = resolveEnabled(preset, { ...ctx, droppedExampleBlocks: dropOldest }, input.model, input.ooc));
+			({ messages, breakdown } = resolveEnabled(preset, { ...ctx, droppedExampleBlocks: dropOldest }, input.model));
 			trimmedExampleBlocks = dropOldest;
 			if (breakdown.total + fixedExtra <= budget) break;
 		}
@@ -633,8 +629,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 				({ messages, breakdown } = resolveEnabled(
 					preset,
 					{ ...ctx, droppedMessageIds: dropped, droppedExampleBlocks: trimmedExampleBlocks },
-					input.model,
-					input.ooc
+					input.model
 				));
 				trimmedMessages = dropped.size;
 			}
@@ -681,8 +676,7 @@ export function assemblePrompt(input: AssembleInput): PromptAssembly {
 function resolveEnabled(
 	preset: PromptPreset,
 	ctx: SplicedContext,
-	model?: string,
-	ooc?: string
+	model?: string
 ): { messages: LLMMessage[]; breakdown: PromptTokenBreakdown } {
 	const messages: LLMMessage[] = [];
 	const breakdown: PromptTokenBreakdown = { preset: 0, context: 0, memory: 0, chat: 0, total: 0 };
@@ -700,12 +694,7 @@ function resolveEnabled(
 			presetSplices.push({ message, depth, tokens: countTokens(message.content, model) });
 		}
 	}
-	// OOC goes last at its slot so it stays directly before the user turn it describes.
 	const splices = [...presetSplices, ...(ctx.splices ?? [])];
-	const oocContent = ooc && ctx.injectsHistory ? expandMacros(ooc, ctx).trim() : '';
-	const oocMessage: LLMMessage | undefined = oocContent ? { role: 'user', content: oocContent } : undefined;
-	const oocTokens = oocMessage ? countTokens(oocContent, model) : 0;
-	if (oocMessage) splices.push({ message: oocMessage, depth: 'before-last-user', tokens: oocTokens });
 	const renderCtx = splices.length ? { ...ctx, splices } : ctx;
 
 	for (const item of preset.items) {
@@ -736,7 +725,6 @@ function resolveEnabled(
 		const copies = messages.filter((message) => message === splice.message).length;
 		breakdown.context += Math.max(0, copies - 1) * splice.tokens;
 	}
-	if (oocMessage) breakdown.context += messages.filter((message) => message === oocMessage).length * oocTokens;
 
 	breakdown.total = breakdown.preset + breakdown.context + breakdown.memory + breakdown.chat;
 	return { messages, breakdown };

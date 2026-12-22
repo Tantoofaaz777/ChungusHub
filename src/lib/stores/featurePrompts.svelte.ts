@@ -15,7 +15,7 @@ import { readSetting, writeSetting, registerSettingsReload, reloadSettings } fro
 import { DEFAULT_PREVIOUS_SUMMARIES, normalizePreviousSummaries } from '#lib/memory/generation-context.ts';
 import { DEFAULT_MEMORY_REMINDER_INTERVAL, normalizeReminderInterval } from '#lib/memory/reminders.ts';
 import { clampSteeringDepth, STEERING_ROLES, type SteeringDefaults, type SteeringRole } from '#lib/types/steering.ts';
-import { normalizeChatFeatureState, type Chat } from '#lib/types/chat.ts';
+import { type Chat } from '#lib/types/chat.ts';
 import { normalizeSidePrompts, sidePromptKey, sidePromptNameError, type SidePrompt } from '#shared/side-prompts.ts';
 
 const SETTINGS_KEY = 'featurePrompts';
@@ -30,8 +30,7 @@ export type FeaturePromptKey =
 	| 'memoryVolume'
 	| 'steeringWrapper'
 	| 'spellcheck'
-	| 'impersonate'
-	| 'ooc';
+	| 'impersonate';
 
 const DEFAULT_OPENING_SCENE_PROMPT = `((OOC: Generate the opening scene. {{idea}}
 
@@ -94,7 +93,6 @@ Return ONLY the JSON, no other text.`,
 	steeringWrapper: DEFAULT_STEERING_WRAPPER_PROMPT,
 	spellcheck: DEFAULT_SPELLCHECK_PROMPT,
 	impersonate: DEFAULT_IMPERSONATE_PROMPT,
-	ooc: '[OOC Mode: The following user message is an Out Of Character (OOC) message. Stop the roleplay and answer as the GM, never as an NPC. Do not resume the roleplay until the user tells you to.]',
 };
 
 interface FeaturePromptsState {
@@ -113,7 +111,6 @@ interface FeaturePromptsState {
 	steeringEnabled: boolean;
 	spellcheckEnabled: boolean;
 	impersonateEnabled: boolean;
-	oocEnabled: boolean;
 	sidePromptsEnabled: boolean;
 	/** The side prompt library. Answers are per chat and live in their own table. */
 	sidePrompts: SidePrompt[];
@@ -137,7 +134,6 @@ export function normalizeFeaturePrompts(raw: Partial<FeaturePromptsState> | null
 		steeringEnabled: raw?.steeringEnabled ?? true,
 		spellcheckEnabled: raw?.spellcheckEnabled ?? true,
 		impersonateEnabled: raw?.impersonateEnabled ?? true,
-		oocEnabled: raw?.oocEnabled ?? true,
 		sidePromptsEnabled: raw?.sidePromptsEnabled ?? true,
 		sidePrompts: normalizeSidePrompts(raw?.sidePrompts),
 		steeringDefaultDepth: clampSteeringDepth(raw?.steeringDefaultDepth ?? 0),
@@ -161,7 +157,6 @@ class FeaturePromptsStore {
 		steeringEnabled: true,
 		spellcheckEnabled: true,
 		impersonateEnabled: true,
-		oocEnabled: true,
 		sidePromptsEnabled: true,
 		sidePrompts: [],
 		steeringDefaultDepth: 0,
@@ -264,10 +259,6 @@ class FeaturePromptsStore {
 		return this.state.impersonateEnabled;
 	}
 
-	get oocEnabled(): boolean {
-		return this.state.oocEnabled;
-	}
-
 	get sidePromptsEnabled(): boolean { return this.state.sidePromptsEnabled; }
 	setSidePromptsEnabled(value: boolean): void { this.state = { ...this.state, sidePromptsEnabled: value }; this.persist(); }
 
@@ -299,12 +290,6 @@ class FeaturePromptsStore {
 	deleteSidePrompt(id: string): void {
 		this.state = { ...this.state, sidePrompts: this.state.sidePrompts.filter((entry) => entry.id !== id) };
 		this.persist();
-	}
-
-	oocPromptFor(chat: Pick<Chat, 'featureState'> | null): string | undefined {
-		if (this.oocEnabled && normalizeChatFeatureState(chat?.featureState).oocMode) {
-			return this.promptFor('ooc');
-		}
 	}
 
 	/** The effective template for a feature: the user's override or the shipped default. */
@@ -370,11 +355,6 @@ class FeaturePromptsStore {
 
 	setImpersonateEnabled(value: boolean): void {
 		this.state = { ...this.state, impersonateEnabled: value };
-		this.persist();
-	}
-
-	setOocEnabled(value: boolean): void {
-		this.state = { ...this.state, oocEnabled: value };
 		this.persist();
 	}
 

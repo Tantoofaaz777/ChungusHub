@@ -171,8 +171,8 @@
 	button:hover { background:var(--color-bg-tertiary); }
 	button:disabled { opacity:.35; }
 
-	/* Below the chat header (3.5rem) with a little air, against the right edge. The glass is
-	   the floating composer's, so the things that float over the story read as one family. */
+	/* Below the chat header (3.5rem) with a little air, against the right edge. Glass like the
+	   jump buttons', so the things that float over the story read as one family. */
 	.reading-pill { position:absolute; z-index:30; top:4rem; right:0; display:flex; align-items:center; padding:.3125rem .5rem .3125rem 0;
 		border:1px solid color-mix(in srgb, var(--color-border) 78%, transparent); border-right:0; border-radius:999px 0 0 999px;
 		background:color-mix(in srgb, var(--color-input-bg) 86%, transparent); -webkit-backdrop-filter:var(--backdrop-blur); backdrop-filter:var(--backdrop-blur);

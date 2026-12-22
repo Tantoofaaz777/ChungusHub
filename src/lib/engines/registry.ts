@@ -1,6 +1,6 @@
 /**
  * Engines are the app's built-in AI machinery: Chat Memory, Threads, Opening Scene,
- * Steering, Spellcheck, Impersonate, OOC and Side Prompts. Each engine is its own deep
+ * Steering, Spellcheck, Impersonate and Side Prompts. Each engine is its own deep
  * system; this registry is their shared identity for the Engines settings
  * page: what the engine does, whether it makes model calls (every
  * calling engine has a routing point on the Connections page), which editable
@@ -27,7 +27,6 @@ export type EngineId =
 	| 'steering'
 	| 'spellcheck'
 	| 'impersonate'
-	| 'ooc'
 	| 'side-prompts';
 
 export interface EnginePromptField {
@@ -49,7 +48,7 @@ export interface EngineDef {
 	/** Also the engine's `source` label on LLM calls in the prompt debug panel. */
 	id: EngineId;
 	name: string;
-	icon: 'threads' | 'brain' | 'sparkles' | 'compass' | 'checkCircle' | 'mask' | 'robot' | 'image' | 'scroll';
+	icon: 'threads' | 'brain' | 'sparkles' | 'compass' | 'checkCircle' | 'mask' | 'image' | 'scroll';
 	/** One line for the engine's row: what it does, nothing about cost or trigger. */
 	summary: string;
 	/** The tooltip beside the engine's name in the detail view: what it does and when it fires. */
@@ -57,8 +56,8 @@ export interface EngineDef {
 	/**
 	 * Whether this engine makes model calls of its own. Every calling engine is a
 	 * routing point: its connection is assigned directly and visibly on the
-	 * Connections page (`connectionStore.assignments`). Steering and OOC add text to the
-	 * story generation, so they have no connection to assign.
+	 * Connections page (`connectionStore.assignments`). Steering adds text to the
+	 * story generation, so it has no connection to assign.
 	 */
 	makesCalls: boolean;
 	/** Editable templates, in the inline prompt-editor field format. */
@@ -175,19 +174,6 @@ export const ENGINES: EngineDef[] = [
 		enabled: {
 			get: () => featurePromptsStore.impersonateEnabled,
 			set: (value) => featurePromptsStore.setImpersonateEnabled(value)
-		}
-	},
-	{
-		id: 'ooc',
-		name: 'OOC',
-		icon: 'robot',
-		summary: 'Switches the conversation to out-of-character replies',
-		description: 'Use the robot button in the composer to toggle OOC for the current chat. Send your message as usual.',
-		makesCalls: false,
-		prompts: [{ key: 'ooc', label: 'OOC prompt', hint: 'Inserted before the latest user message while OOC is on for this chat.' }],
-		enabled: {
-			get: () => featurePromptsStore.oocEnabled,
-			set: (value) => featurePromptsStore.setOocEnabled(value)
 		}
 	},
 	{

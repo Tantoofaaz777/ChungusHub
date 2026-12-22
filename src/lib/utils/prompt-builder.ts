@@ -212,7 +212,6 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 		contextBudget: promptTarget.contextBudget,
 		regexRules: regexRulesStore.effectiveFor(preset, character?.identity.regexRules),
 		continuation: context.continuation,
-		ooc: !context.target || context.target === 'primary' ? featurePromptsStore.oocPromptFor(chat) : undefined,
 		steering: resolvedSteering.length
 			? {
 				notes: resolvedSteering, wrapper: featurePromptsStore.promptFor('steeringWrapper'),

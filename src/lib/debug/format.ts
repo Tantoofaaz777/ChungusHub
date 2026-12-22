@@ -23,7 +23,6 @@ const SOURCE_COLORS: Record<EngineId | 'chat' | 'continue', string> = {
 	steering: '#6366f1',
 	spellcheck: '#06b6d4',
 	impersonate: '#f43f5e',
-	ooc: '#8b5cf6',
 	'side-prompts': '#eab308',
 };
 
