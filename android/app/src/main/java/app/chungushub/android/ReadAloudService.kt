@@ -29,13 +29,10 @@ import android.os.PowerManager
 import android.util.Log
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.webkit.CookieManager
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
-import java.util.Locale
-import java.util.concurrent.Executors
 
 /** Owns speech independently of the WebView. Only the explicit, non-exported service
  * receives text; the OS media session receives transport commands, never credentials. */
@@ -52,9 +49,6 @@ class ReadAloudService : Service() {
     private var defaultVoice: android.speech.tts.Voice? = null
     private var options = SpeechOptions()
     private var androidVoice: AndroidVoiceChoice? = null
-    private var edgeChoice: EdgeSpeechChoice? = null
-    private var edgeError: Pair<Int, String>? = null
-    private val downloads = Executors.newSingleThreadExecutor()
     private var initialization = 0
     private val speechOwner = Any()
     private var startup: JSONObject? = null
@@ -73,7 +67,7 @@ class ReadAloudService : Service() {
     private var player: MediaPlayer? = null
     private var playerReady = false
     private val files = mutableMapOf<Int, File>()
-    private data class Pending(val id: String, val index: Int, val file: File, val download: EdgeSpeechDownload?)
+    private data class Pending(val id: String, val index: Int, val file: File)
     private var pending: Pending? = null
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -145,14 +139,11 @@ class ReadAloudService : Service() {
         else startForeground(NOTIFICATION, notification())
         try {
             resetAudio()
-            val edge = intent.getStringExtra("edgeVoice")?.let { EdgeSpeechChoice(it, intent.getFloatExtra("edgeRate", 1f)) }
-            edgeChoice = edge
             androidVoice = intent.getStringExtra("androidVoice")?.let {
                 AndroidVoiceChoice(intent.getStringExtra("androidVoiceEngine").orEmpty(), it)
             }
             val text = intent.getStringExtra("text").orEmpty()
-            parts = if (edge == null) SpeechText.parts(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
-                else SpeechText.parts(text, 3000, Locale.forLanguageTag(edge.language))
+            parts = SpeechText.parts(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
             requestId = intent.getStringExtra("requestId").orEmpty()
             spokenIndex = null
             index = 0
@@ -165,11 +156,7 @@ class ReadAloudService : Service() {
             startup = null
             // The pool checks the current default engine and measures warm/cold acquisition.
             speechReady = false
-            if (edge == null) initializeSpeech() else {
-                initialization++
-                releaseSpeech()
-                speechReady = true
-            }
+            initializeSpeech()
             play()
         } catch (e: Exception) { fail(e.message ?: "Could not start reading.") }
         return START_NOT_STICKY
@@ -259,7 +246,6 @@ class ReadAloudService : Service() {
 
     private fun ensureAudio() {
         if (closed || !wantsPlay || !speechReady || phase == "error") return
-        edgeError?.takeIf { it.first == index }?.let { fail(it.second); return }
         val file = files[index]
         if (player == null && file != null) {
             val current = MediaPlayer()
@@ -287,32 +273,17 @@ class ReadAloudService : Service() {
         // Keep only the current sentence and one ahead. No whole-message audio file.
         if (pending == null) {
             val needed = if (file == null) index else index + 1
-            if (needed < parts.size && files[needed] == null && edgeError?.first != needed) synthesize(needed)
+            if (needed < parts.size && files[needed] == null) synthesize(needed)
         }
     }
 
     private fun synthesize(part: Int) {
         val id = UUID.randomUUID().toString()
-        val edge = edgeChoice
-        val file = File(cache, if (edge == null) "$id.wav" else "$id.mp3")
-        val download = edge?.let {
-            val url = EdgeSpeechDownload.url(origin)
-            EdgeSpeechDownload(url, CookieManager.getInstance().getCookie(url))
-        }
-        pending = Pending(id, part, file, download)
-        val limit = if (edge?.kokoro == true) 90_000L else 45_000L
-        preparingLock.acquire(limit)
-        main.postDelayed(synthesisTimeout, limit)
-        if (edge != null && download != null) {
-            val text = parts[part].text
-            downloads.execute {
-                val result = runCatching { download.save(text, edge, file) }
-                main.post {
-                    if (closed || pending?.id != id) file.delete()
-                    else result.fold({ synthesized(id) }, { edgeSynthesisFailed(id, it) })
-                }
-            }
-        } else if (tts?.synthesizeToFile(parts[part].text, Bundle(), file, id) != TextToSpeech.SUCCESS) synthesisFailed(id)
+        val file = File(cache, "$id.wav")
+        pending = Pending(id, part, file)
+        preparingLock.acquire(45000)
+        main.postDelayed(synthesisTimeout, 45000)
+        if (tts?.synthesizeToFile(parts[part].text, Bundle(), file, id) != TextToSpeech.SUCCESS) synthesisFailed(id)
     }
 
     private fun synthesized(id: String?) {
@@ -332,21 +303,10 @@ class ReadAloudService : Service() {
         fail("Could not generate speech. Check the installed voice and its network requirements.")
     }
 
-    private fun edgeSynthesisFailed(id: String, cause: Throwable) {
-        val task = pending?.takeIf { it.id == id && !closed } ?: return
-        task.file.delete()
-        val message = (cause as? EdgeSpeechFailure)?.message ?: "Could not get ${edgeChoice?.engine ?: "server"} audio from ChungusHub. Check your connection."
-        pending = null
-        main.removeCallbacks(synthesisTimeout)
-        releasePreparationLock()
-        if (task.index == index) fail(message) else edgeError = task.index to message
-    }
-
     private fun releasePreparationLock() { if (preparingLock.isHeld) preparingLock.release() }
     private fun cancelSynthesis() {
         val task = pending
         pending = null // Invalidate before stop callbacks can arrive from the engine.
-        task?.download?.cancel()
         tts?.stop()
         task?.file?.delete()
         main.removeCallbacks(synthesisTimeout)
@@ -365,7 +325,6 @@ class ReadAloudService : Service() {
         main.removeCallbacks(idleTimeout)
         releasePlayer()
         cancelSynthesis()
-        edgeError = null
         files.values.forEach { it.delete() }; files.clear()
         abandonFocus()
     }
@@ -373,7 +332,7 @@ class ReadAloudService : Service() {
         if (closed) return
         resetAudio()
         initialization++
-        releaseSpeech(invalid = edgeChoice == null)
+        releaseSpeech(invalid = true)
         phase = "error"; error = message
         publish()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -446,7 +405,6 @@ class ReadAloudService : Service() {
         main.removeCallbacksAndMessages(null)
         initialization++
         releaseSpeech()
-        downloads.shutdownNow()
         session.release()
         unregisterReceiver(noisy)
         cache.listFiles()?.forEach { it.delete() }
@@ -468,15 +426,13 @@ class ReadAloudService : Service() {
         }
         fun start(
             context: Context, origin: String, text: String, title: String, requestId: String = "",
-            edge: EdgeSpeechChoice? = null, androidVoice: AndroidVoiceChoice? = null
+            androidVoice: AndroidVoiceChoice? = null
         ) {
             require(text.isNotBlank() && text.length <= SpeechText.MAX_TEXT) { "The message is empty or too long to read (maximum 80,000 characters)." }
             require(requestId.length <= 80 && requestId.all { it.isLetterOrDigit() || it == '-' }) { "Invalid reading request." }
-            require(edge == null || androidVoice == null) { "Choose one voice for this reading." }
             ContextCompat.startForegroundService(context, Intent(context, ReadAloudService::class.java).setAction(START)
                 .putExtra("origin", origin).putExtra("text", text).putExtra("title", title.take(180)).putExtra("requestId", requestId)
                 .apply {
-                    if (edge != null) putExtra("edgeVoice", edge.voice).putExtra("edgeRate", edge.rate)
                     if (androidVoice != null) putExtra("androidVoiceEngine", androidVoice.engine).putExtra("androidVoice", androidVoice.voice)
                 })
         }

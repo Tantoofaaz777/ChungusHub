@@ -111,19 +111,6 @@ APK 0.1.10 adds optional `name` metadata to each speech rule, bounded to 120 UTF
 
 The Threads feed offers Read aloud on Android beside Copy. It uses exactly Copy's `serializeFeedAsPlainText(activeThreadsFeed(round))` source, preserving title, usernames, post and nested reply order for the selected version instead of speaking the stored JSON. No display regex or extra Markdown conversion runs on that source. Device-local TTS rules, voice, speed and the shared native player still apply. The button is disabled while a reading request is pending, and startup errors reach the normal toast channel.
 
-### Edge TTS
-
-APK 0.1.14 adds the `readingEdgeTts` bridge capability. The frontend shares the VPS catalog of
-US and UK English voices with the desktop reader. On Android the system engine stays selected
-until an Edge voice is chosen. The reader sends the selected voice, rate, and filtered text to
-the native service. The service requests one MP3 clip at a time from the selected HTTPS origin
-with its WebView cookies, and keeps the current and next clip in private temporary files.
-Desktop browsers use the same endpoint with a bounded in-memory buffer and HTML audio.
-
-The same path carries Kokoro voices (`kokoro:` prefix) when the server's `kokoroUrl` is set. The
-`readingKokoroTts` bridge capability gates them, since an older APK accepts only Edge voice IDs.
-Kokoro gets longer native timeouts because a server without a GPU synthesizes slowly.
-
 ### Read-aloud startup latency
 
 APK 0.1.11 shares a `SpeechEnginePool` between foreground warm-up and the native media service. The visible activity retains an application-context TTS connection without requesting audio focus, synthesizing speech, holding a wake lock, or starting a foreground service. Playback acquires that same connection, captures its original default voice, and configures the current saved voice/rate. `PreparedResource` tracks owners and initialization generations: backgrounding releases the activity's ownership, while active playback retains its own connection until the reader closes. Stale callbacks cannot revive stopped readers. Errors discard the connection, subsequent reads can retry, and each acquisition checks whether the Android default engine changed. Voice discovery in settings remains a separate temporary connection.

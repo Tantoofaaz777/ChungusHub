@@ -27,7 +27,6 @@
     "bench:server": "bun scripts/benchmark-server.ts"
   },
   "dependencies": {
-    "@andresaya/edge-tts": "1.9.2",
     "dompurify": "^3.5.1",
     "gpt-tokenizer": "^3.4.0",
     "marked": "^15.0.0",

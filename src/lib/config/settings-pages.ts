@@ -9,6 +9,7 @@
  *  - Every page has a dynamic loader in `components/settings/page-loaders.ts`;
  *    that registry is checked against SettingsPage by TypeScript.
  */
+import { isAndroidClient } from '#lib/services/android-client.ts';
 import { llmService } from '#lib/services/llm/provider.ts';
 import { connectionStore } from '#lib/stores/connections.svelte.ts';
 import { ENGINES } from '#lib/engines/registry.ts';
@@ -103,7 +104,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 		rows: [
 			{ page: 'general', label: 'General', icon: 'settings' },
 			{ page: 'engines', label: 'Engines', icon: 'bolt', preview: enginesSummary },
-			{ page: 'tts', label: 'TTS', icon: 'volume' },
+			{ page: 'tts', label: 'TTS', icon: 'volume', shown: () => isAndroidClient() },
 			{ page: 'security', label: 'Security', icon: 'shield' },
 			{ page: 'backups', label: 'Backups', icon: 'archive', preview: backupsSummary },
 		]

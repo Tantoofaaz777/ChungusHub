@@ -387,13 +387,10 @@ class MainActivity : AppCompatActivity() {
                     if (type != "speech.state") {
                         check(activityResumed && hasWindowFocus()) { "Return to Chungus and try again." }
                         if (type == "speech.start") {
-                            val edge = if (message.has("edge")) message.getJSONObject("edge").let {
-                                EdgeSpeechChoice(it.getString("voice"), it.getDouble("rate").toFloat())
-                            } else null
                             val androidVoice = if (message.has("androidVoice")) message.getJSONObject("androidVoice").let {
                                 AndroidVoiceChoice(it.getString("engine"), it.getString("voice"))
                             } else null
-                            ReadAloudService.start(this, selected.origin, message.getString("text"), message.getString("title"), message.optString("requestId", ""), edge, androidVoice)
+                            ReadAloudService.start(this, selected.origin, message.getString("text"), message.getString("title"), message.optString("requestId", ""), androidVoice)
                         }
                         else {
                             val command = message.getString("command")

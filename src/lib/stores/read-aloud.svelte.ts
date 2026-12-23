@@ -1,7 +1,4 @@
-import { canReadAloud, isAndroidClient, type AndroidReadingState, type ReadingCommand } from '#lib/services/android-client.ts';
-import { BrowserSpeechPlayer } from '#lib/services/edge-speech.ts';
-import { edgeSpeechSettings } from './edge-speech-settings.svelte';
-import { isKokoroVoice } from '#shared/edge-speech.ts';
+import { canReadAloud, type AndroidReadingState, type ReadingCommand } from '#lib/services/android-client.ts';
 import type { AndroidVoiceChoice } from '#shared/android-speech.ts';
 
 import { prepareSpeechProcessing, processSpeechText, suspendSpeechProcessing, type SpeechProcessingTiming } from '#lib/services/speech-rules.ts';
@@ -16,10 +13,6 @@ class ReadAloudStore {
 	private revision = 0;
 	private refreshQueued = false;
 	private source = $state<{ key: string; requestId: string; original: string; text: string; offsets: number[] } | null>(null);
-	private browser = new BrowserSpeechPlayer(state => {
-		if (state.phase === 'idle' || state.phase === 'error') this.source = null;
-		this.state = state;
-	});
 	get sourceKey() { return this.source?.key ?? null; }
 	get highlight() {
 		const { phase, requestId, range, highlightSpeech } = this.state;
@@ -33,7 +26,7 @@ class ReadAloudStore {
 
 	async refresh() {
 		const native = canReadAloud();
-		this.available = native || (!isAndroidClient() && typeof Audio === 'function' && typeof Intl.Segmenter === 'function');
+		this.available = native;
 		if (native && window.ChungusAndroidClient?.readingRules && window.ChungusAndroidClient.foreground !== false &&
 			(typeof document === 'undefined' || document.visibilityState !== 'hidden')) prepareSpeechProcessing();
 		else suspendSpeechProcessing();
@@ -51,19 +44,18 @@ class ReadAloudStore {
 	}
 	async start(text: string, title: string, sourceKey?: string, androidVoice?: AndroidVoiceChoice) {
 		if (this.busy) return;
-		const native = canReadAloud();
-		if (!native && isAndroidClient()) throw new Error('Update the Android app to read messages aloud.');
+		if (!canReadAloud()) throw new Error('Update the Android app to read messages aloud.');
 		this.busy = true;
 		this.lastProcessingTiming = null;
 		this.revision++;
 		let started = false;
 		try {
-			const client = native ? window.ChungusAndroidClient : undefined;
+			const client = window.ChungusAndroidClient!;
 			const original = text;
-			const requestId = !client || client.readingHighlights ? crypto.randomUUID() : undefined;
+			const requestId = client.readingHighlights ? crypto.randomUUID() : undefined;
 			const trackOffsets = !!requestId && !!sourceKey;
 			let offsets = trackOffsets ? Array.from({ length: text.length }, (_, i) => i) : [];
-			if (client?.readingRules) {
+			if (client.readingRules) {
 				const at = performance.now();
 				const rules = await client.readingRules();
 				const rulesFetchMs = performance.now() - at;
@@ -76,15 +68,11 @@ class ReadAloudStore {
 				if (trackOffsets) offsets = processed.offsets ?? [];
 				if (!text.trim()) throw new Error('Nothing remains to read after applying your text processing rules.');
 			}
-			const choice = edgeSpeechSettings.selection(native);
-			if (!client) this.browser.start(text, title, requestId!, choice);
-			else if (client.readingNativeVoice && androidVoice) await client.readAloud!(text, title, requestId, undefined, androidVoice);
-			else if (isKokoroVoice(choice.voice) && !client.readingKokoroTts) throw new Error('Update the Android app to use Kokoro voices.');
-			else if (client.readingEdgeTts && choice.voice) await client.readAloud!(text, title, requestId, choice);
+			if (client.readingNativeVoice && androidVoice) await client.readAloud!(text, title, requestId, undefined, androidVoice);
 			else await client.readAloud!(text, title, requestId);
 			this.source = sourceKey && requestId && offsets.length === text.length ? { key: sourceKey, requestId, original, text, offsets } : null;
 			// Service startup is asynchronous; the next native snapshot confirms playback.
-			if (native) this.state = { phase: 'preparing', title };
+			this.state = { phase: 'preparing', title };
 			started = true;
 		} finally {
 			this.busy = false;
@@ -95,7 +83,6 @@ class ReadAloudStore {
 	}
 	async command(command: ReadingCommand) {
 		if (this.busy || !this.available) return;
-		if (!isAndroidClient()) { this.browser.command(command); return; }
 		this.busy = true;
 		this.revision++;
 		try { this.state = await window.ChungusAndroidClient!.readingCommand!(command); if (command === 'stop') this.source = null; }

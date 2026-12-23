@@ -40,8 +40,7 @@ describe('the settings file on a first run', () => {
 			'dataDir',
 			'backupDir',
 			'openBrowser',
-			'allowedHostnames',
-			'kokoroUrl'
+			'allowedHostnames'
 		]);
 		expect(parsed().port).toBe(4242);
 		expect(parsed().openBrowser).toBe(true);
@@ -59,7 +58,7 @@ describe('the settings file on a build that has learned a new setting', () => {
 		// Four-space indentation and no trailing newline: a file that came back normalised was
 		// rewritten, and this one had no reason to be.
 		const original =
-			'{\n    "port": 9000,\n    "openBrowser": false,\n    "host": "127.0.0.1",\n    "dataDir": "D:/stories",\n    "backupDir": "../backups",\n    "allowedHostnames": [],\n    "kokoroUrl": ""\n}';
+			'{\n    "port": 9000,\n    "openBrowser": false,\n    "host": "127.0.0.1",\n    "dataDir": "D:/stories",\n    "backupDir": "../backups",\n    "allowedHostnames": []\n}';
 		writeFileSync(path, original);
 		ensureConfigFile(path);
 		expect(read()).toBe(original);
@@ -91,8 +90,7 @@ describe('the settings file on a build that has learned a new setting', () => {
 			'dataDir',
 			'backupDir',
 			'openBrowser',
-			'allowedHostnames',
-			'kokoroUrl'
+			'allowedHostnames'
 		]);
 	});
 

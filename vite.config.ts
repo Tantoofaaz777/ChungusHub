@@ -225,8 +225,7 @@ export default defineConfig(({ command }) => ({
 			'svelte-dnd-action',
 			'yauzl',
 			'yazl'
-		],
-		exclude: ['@andresaya/edge-tts'] // The Bun server owns Edge synthesis.
+		]
 	},
 	server: {
 		port: 1420,

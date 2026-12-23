@@ -1343,11 +1343,8 @@ describe('dev prebundle (architecture/build-packaging.md #8)', () => {
 			/'([^']+)'/g,
 			'prebundled dependencies'
 		);
-		const excluded = scan(
-			block(config, /exclude: \[[\s\S]*?\]/, 'optimizeDeps.exclude'),
-			/'([^']+)'/g,
-			'server-only dependencies'
-		);
+		// Absent while no dependency is server-only, so an empty list is not a stale scan here.
+		const excluded = [...(config.match(/exclude: \[([\s\S]*?)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
 		const deps = Object.keys(
 			(JSON.parse(read('package.json')) as { dependencies: Record<string, string> }).dependencies
 		);

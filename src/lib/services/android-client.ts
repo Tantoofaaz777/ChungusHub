@@ -1,5 +1,4 @@
 import type { SpeechRule } from '../utils/speech-rules';
-import type { EdgeSpeechChoice } from '#shared/edge-speech.ts';
 import type { AndroidVoiceChoice } from '#shared/android-speech.ts';
 
 /** A staged character file, held privately by Android until import or cancellation. */
@@ -46,9 +45,9 @@ declare global {
 			/** Available since APK 0.1.5. Resolution means the Sharesheet opened. */
 			shareText?(text: string): Promise<void>;
 			/** Available since APK 0.1.8. Playback belongs to the native media service. */
-			readAloud?(text: string, title: string, requestId?: string, edge?: EdgeSpeechChoice, androidVoice?: AndroidVoiceChoice): Promise<void>;
-			readonly readingEdgeTts?: boolean;
-			readonly readingKokoroTts?: boolean;
+			/** The fourth argument is unused. APK 0.1.14 to 0.1.19 took a server voice there, so the
+			 *  Android voice stays fifth and one interface serves every APK. */
+			readAloud?(text: string, title: string, requestId?: string, unused?: undefined, androidVoice?: AndroidVoiceChoice): Promise<void>;
 			readonly readingNativeVoice?: boolean;
 			/** APK 0.1.12: playback ranges and the sentence-highlight preference. */
 			readonly readingHighlights?: boolean;

@@ -127,8 +127,7 @@ repository when you run from source):
   "dataDir": "user-data",
   "backupDir": "../backups",
   "openBrowser": true,
-  "allowedHostnames": [],
-  "kokoroUrl": ""
+  "allowedHostnames": []
 }
 ```
 
@@ -149,12 +148,6 @@ a Tailscale name or a domain you point at it through a proxy, add that name to t
 name alone with no port or `http://`. Any name that is not on it is turned away with a page
 telling you what to add, which is what keeps a site you visit from reaching your workspace by
 pointing its own address at your computer.
-
-`kokoroUrl` adds [Kokoro](https://github.com/remsky/Kokoro-FastAPI) voices to read aloud. Leave it
-empty unless you run a Kokoro server; then give the address ChungusHub reaches it by, such as
-`http://127.0.0.1:8880`. Its American English, British English and Brazilian Portuguese voices
-appear beside the Edge voices in **Settings → TTS**. On Android this needs an app built from the
-same version or newer.
 
 **A version that adds a setting adds its line to the file you already have**, leaving every value
 in it as you wrote it, so there is never anything to copy across by hand. It says on screen which

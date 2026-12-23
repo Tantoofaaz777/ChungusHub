@@ -191,16 +191,6 @@ test('invalid and excessively escaped speech never reaches the Android bridge', 
 	expect(h.messages).toHaveLength(0);
 });
 
-test('the Android bridge sends only valid English Edge choices and keeps system reading compatible', async () => {
-	const h = harness(), client = h.window.ChungusAndroidClient;
-	expect(client.readingEdgeTts).toBe(true);
-	await client.readAloud('A short sentence.', 'Chat', 'edge-1', { voice: 'en-GB-SoniaNeural', rate: 1.2 });
-	expect(h.messages.at(-1)).toMatchObject({ type: 'speech.start', edge: { voice: 'en-GB-SoniaNeural', rate: 1.2 } });
-	await expect(client.readAloud('A short sentence.', 'Chat', 'edge-2', { voice: 'pt-BR-FranciscaNeural', rate: 1 })).rejects.toThrow();
-	await client.readAloud('A short sentence.', 'Chat', 'system-1');
-	expect(h.messages.at(-1)).not.toHaveProperty('edge');
-});
-
 test('the Android bridge sends native voice identifiers only for the requested reading', async () => {
 	const h = harness(), client = h.window.ChungusAndroidClient;
 	const choice = { engine: 'com.example.tts', voice: 'pt-br-voice' };
@@ -212,7 +202,6 @@ test('the Android bridge sends native voice identifiers only for the requested r
 
 	await expect(client.readAloud('Olá.', 'Chat', undefined, undefined, { ...choice, engine: ' ' })).rejects.toThrow();
 	await expect(client.readAloud('Olá.', 'Chat', undefined, undefined, { ...choice, voice: 'x'.repeat(513) })).rejects.toThrow();
-	await expect(client.readAloud('Olá.', 'Chat', undefined, { voice: 'en-GB-SoniaNeural', rate: 1 }, choice)).rejects.toThrow();
 	expect(h.messages).toHaveLength(2);
 });
 

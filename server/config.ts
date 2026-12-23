@@ -58,8 +58,7 @@ const CONFIG_DEFAULTS: Record<string, unknown> = {
 	dataDir: DEFAULT_DATA_DIR,
 	backupDir: DEFAULT_BACKUP_DIR,
 	openBrowser: true,
-	allowedHostnames: [],
-	kokoroUrl: ''
+	allowedHostnames: []
 };
 /** A note is not a setting, so it is never backfilled: a reader who deleted one keeps it deleted. */
 const SETTING_KEYS = Object.keys(CONFIG_DEFAULTS).filter((key) => !key.startsWith('//'));
@@ -104,17 +103,6 @@ function readConfigFile(): Record<string, unknown> {
 }
 
 const FILE = readConfigFile();
-
-/** Empty means no Kokoro server, which is how every install starts. */
-function fileKokoroUrl(): string {
-	const value = FILE.kokoroUrl;
-	if (value === undefined) return '';
-	if (typeof value !== 'string' || (value.trim() && !/^https?:\/\/\S+$/i.test(value.trim()))) {
-		CONFIG_ISSUES.push(`"kokoroUrl" in ${CONFIG_PATH} must be an http:// or https:// address, or empty.`);
-		return '';
-	}
-	return value.trim();
-}
 
 /** Read once at import: called per use it would report the same fault on every call. */
 function fileText(key: 'host' | 'dataDir' | 'backupDir'): string | null {
@@ -329,9 +317,6 @@ export const OPEN_BROWSER = process.env.CHUNGUS_NO_OPEN ? false : (FILE_OPEN_BRO
 // their install the way the docs describe it, which is why it can default to refusing the rest.
 export const ALLOWED_HOSTNAMES = fileHostnames() ?? [];
 
-// The Kokoro server read-aloud may use, e.g. http://127.0.0.1:8880.
-export const KOKORO_URL = process.env.CHUNGUS_KOKORO_URL?.trim() || fileKokoroUrl();
-
 // Only when the file states the key too: an override of something it never mentions confuses
 // nobody, while a line somebody edited and watched do nothing is exactly what this is for.
 for (const [variable, key] of [
@@ -339,8 +324,7 @@ for (const [variable, key] of [
 	['CHUNGUS_HOST', 'host'],
 	['CHUNGUS_DATA_DIR', 'dataDir'],
 	['CHUNGUS_BACKUP_DIR', 'backupDir'],
-	['CHUNGUS_NO_OPEN', 'openBrowser'],
-	['CHUNGUS_KOKORO_URL', 'kokoroUrl']
+	['CHUNGUS_NO_OPEN', 'openBrowser']
 ] as const) {
 	if (process.env[variable] && FILE[key] !== undefined) {
 		CONFIG_OVERRIDES.push(`${variable} is set, so "${key}" in ${CONFIG_PATH} is ignored.`);

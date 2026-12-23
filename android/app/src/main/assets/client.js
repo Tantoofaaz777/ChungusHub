@@ -187,20 +187,15 @@
     shareText,
     shareFile,
     readingHighlights: true,
-    readingEdgeTts: true,
-    readingKokoroTts: true,
     readingNativeVoice: true,
-    readAloud: async (text, title, requestId, edge, androidVoice) => {
+    // The fourth argument is unused: APK 0.1.14 to 0.1.19 took a server voice there, and one
+    // interface serves every APK.
+    readAloud: async (text, title, requestId, _unused, androidVoice) => {
       if (typeof text !== 'string' || !text.trim() || text.length > 80000) throw Error('The message is empty or too long to read (maximum 80,000 characters).');
       if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(requestId))) throw Error('Invalid reading request.');
       const payload = { text, title: String(title).slice(0, 180), ...(requestId !== undefined ? { requestId } : {}) };
-      if (edge !== undefined) {
-        if (!edge || typeof edge.voice !== 'string' || !/^(en-(US|GB)-[a-zA-Z]{1,64}Neural|kokoro:[abp][fm]_[a-z0-9]{1,32})$/.test(edge.voice) ||
-            typeof edge.rate !== 'number' || !Number.isFinite(edge.rate) || edge.rate < 0.5 || edge.rate > 2) throw Error('Invalid Edge TTS options.');
-        payload.edge = { voice: edge.voice, rate: edge.rate };
-      }
       if (androidVoice !== undefined) {
-        if (edge !== undefined || !androidVoice ||
+        if (!androidVoice ||
             typeof androidVoice.engine !== 'string' || !androidVoice.engine.trim() || androidVoice.engine.length > 512 ||
             typeof androidVoice.voice !== 'string' || !androidVoice.voice.trim() || androidVoice.voice.length > 512) {
           throw Error('Invalid Android voice selection.');
