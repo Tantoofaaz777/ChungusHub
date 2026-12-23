@@ -1,5 +1,5 @@
 import {
-	EDGE_SPEECH_AUDIO_PATH, MAX_EDGE_SPEECH_PART, MAX_READ_ALOUD_TEXT, type EdgeSpeechChoice
+	EDGE_SPEECH_AUDIO_PATH, isKokoroVoice, MAX_EDGE_SPEECH_PART, MAX_READ_ALOUD_TEXT, voiceLanguage, type EdgeSpeechChoice
 } from '#shared/edge-speech.ts';
 import type { AndroidReadingState, ReadingCommand } from './android-client';
 
@@ -10,7 +10,7 @@ export function englishSpeechParts(text: string, voice: string): SpeechPart[] {
 		throw new Error('The message is empty or too long to read (maximum 80,000 characters).');
 	}
 	const parts: SpeechPart[] = [];
-	const sentences = new Intl.Segmenter(voice.slice(0, 5), { granularity: 'sentence' });
+	const sentences = new Intl.Segmenter(voiceLanguage(voice), { granularity: 'sentence' });
 	for (const { segment, index } of sentences.segment(text)) {
 		let start = index;
 		const end = index + segment.length;
@@ -39,9 +39,10 @@ async function getAudio(text: string, choice: EdgeSpeechChoice, signal: AbortSig
 		body: JSON.stringify({ text, ...choice }), signal
 	});
 	if (response.status === 401 || response.status === 403) throw new Error('Unlock ChungusHub and try reading again.');
-	if (response.status === 429) throw new Error('Edge TTS is busy. Wait a moment and try again.');
+	const engine = isKokoroVoice(choice.voice) ? 'Kokoro' : 'Edge TTS';
+	if (response.status === 429) throw new Error(`${engine} is busy. Wait a moment and try again.`);
 	if (!response.ok || response.headers.get('content-type') !== 'audio/mpeg') {
-		throw new Error('Could not generate audio with Edge TTS. Try again in a moment.');
+		throw new Error(`Could not generate audio with ${engine}. Try again in a moment.`);
 	}
 	return response.blob();
 }

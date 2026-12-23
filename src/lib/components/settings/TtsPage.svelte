@@ -10,13 +10,16 @@
 	import { edgeSpeechSettings as edge } from '#lib/stores/edge-speech-settings.svelte.ts';
 	import { readAloudStore as reader } from '#lib/stores/read-aloud.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { DEFAULT_EDGE_SPEECH_VOICE } from '#shared/edge-speech.ts';
+	import { DEFAULT_EDGE_SPEECH_VOICE, isKokoroVoice, voiceLanguage } from '#shared/edge-speech.ts';
 	import { fromAction } from 'svelte/attachments';
 	let language = $state('');
 	const native = isAndroidClient();
 	const edgeAvailable = !native || window.ChungusAndroidClient?.readingEdgeTts === true;
 	const edgeVoice = $derived(edge.voice || (native ? '' : DEFAULT_EDGE_SPEECH_VOICE));
-	const edgeLanguages = [['en-US', 'American English'], ['en-GB', 'British English']] as const;
+	const edgeLanguages = [['pt-BR', 'Brazilian Portuguese'], ['en-US', 'American English'], ['en-GB', 'British English']] as const;
+	const kokoroAvailable = !native || window.ChungusAndroidClient?.readingKokoroTts === true;
+	const serverVoices = $derived(edge.voices.filter(voice => kokoroAvailable || !isKokoroVoice(voice.id)));
+	const engine = (voice: string) => isKokoroVoice(voice) ? 'Kokoro' : 'Edge TTS';
 	const offered = $derived((speech.data?.voices ?? []).filter(voice => isOfferedLanguage(voice.language)));
 	const languages = $derived([...new Map(offered.map(voice => [voice.language, voice.languageLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1])));
 	const voices = $derived(offered.filter(voice => !language || voice.language === language));
@@ -26,7 +29,9 @@
 			if (testing) return await reader.command('stop');
 			// The phone reads with what it has saved, so a change still waiting out its delay goes first.
 			if (native && speech.unsaved) await speech.save();
-			await reader.start('Hello! This is how your messages will sound when read aloud.', 'Voice test');
+			const portuguese = isKokoroVoice(edgeVoice) && voiceLanguage(edgeVoice) === 'pt-BR';
+			await reader.start(portuguese ? 'Olá! É assim que as suas mensagens vão soar em voz alta.'
+				: 'Hello! This is how your messages will sound when read aloud.', 'Voice test');
 		} catch (error) { toastStore.failed('test the voice', error); }
 	}
 	onMount(() => { void reader.refresh().catch(() => {}); if (edgeAvailable) void edge.load(); if (native) void speech.load(); });
@@ -41,25 +46,25 @@
 					<label for="tts-edge-voice" class="slider-label">Voice</label>
 					<Select id="tts-edge-voice" value={edgeVoice} onchange={event => edge.update({ voice: event.currentTarget.value })}>
 						{#if native}<option value="">Android system</option>{/if}
-						{#if edgeVoice && !edge.voices.some(voice => voice.id === edgeVoice)}
-							<option value={edgeVoice}>{edgeVoice.slice(6, -6)}</option>
+						{#if edgeVoice && !serverVoices.some(voice => voice.id === edgeVoice)}
+							<option value={edgeVoice}>{isKokoroVoice(edgeVoice) ? edgeVoice.slice(10) : edgeVoice.slice(6, -6)} · {engine(edgeVoice)}</option>
 						{/if}
 						{#each edgeLanguages as [id, label] (id)}
-							{const group = $derived(edge.voices.filter(voice => voice.language === id))}
+							{const group = $derived(serverVoices.filter(voice => voice.language === id))}
 							{#if group.length}<optgroup label={label}>
-								{#each group as voice (voice.id)}<option value={voice.id}>{voice.name} · Edge TTS</option>{/each}
+								{#each group as voice (voice.id)}<option value={voice.id}>{voice.name} · {engine(voice.id)}</option>{/each}
 							</optgroup>{/if}
 						{/each}
 					</Select>
 				</div>
-				{#if edge.loading}<p class="help" role="status">Loading Edge voices…</p>{/if}
+				{#if edge.loading}<p class="help" role="status">Loading voices…</p>{/if}
 				{#if edge.error}<div class="error" role="alert"><p>{edge.error}</p><Button variant="secondary" size="sm" onclick={() => edge.load()}>Retry</Button></div>{/if}
 				{#if edgeVoice}
 					<div class="slider-top"><label for="tts-edge-rate" class="slider-label">Speed</label><span class="slider-value">{edge.rate.toFixed(2)}×</span></div>
 					<input id="tts-edge-rate" type="range" class="slider" min="0.5" max="2" step="0.05" value={edge.rate}
 						oninput={event => edge.update({ rate: Number(event.currentTarget.value) })}
 						{@attach fromAction(rangeReset, () => ({ defaultValue: 1, apply: rate => edge.update({ rate }) }))} />
-					<p class="help">Edge TTS sends the text you choose to read to Microsoft. Voice and speed changes apply to the next reading.</p>
+					<p class="help">{isKokoroVoice(edgeVoice) ? 'Kokoro sends the text you choose to read to the Kokoro server set up for ChungusHub.' : 'Edge TTS sends the text you choose to read to Microsoft.'} Voice and speed changes apply to the next reading.</p>
 				{/if}
 			</div>
 		</section>

@@ -120,6 +120,10 @@ the native service. The service requests one MP3 clip at a time from the selecte
 with its WebView cookies, and keeps the current and next clip in private temporary files.
 Desktop browsers use the same endpoint with a bounded in-memory buffer and HTML audio.
 
+The same path carries Kokoro voices (`kokoro:` prefix) when the server's `kokoroUrl` is set. The
+`readingKokoroTts` bridge capability gates them, since an older APK accepts only Edge voice IDs.
+Kokoro gets longer native timeouts because a server without a GPU synthesizes slowly.
+
 ### Read-aloud startup latency
 
 APK 0.1.11 shares a `SpeechEnginePool` between foreground warm-up and the native media service. The visible activity retains an application-context TTS connection without requesting audio focus, synthesizing speech, holding a wake lock, or starting a foreground service. Playback acquires that same connection, captures its original default voice, and configures the current saved voice/rate. `PreparedResource` tracks owners and initialization generations: backgrounding releases the activity's ownership, while active playback retains its own connection until the reader closes. Stale callbacks cannot revive stopped readers. Errors discard the connection, subsequent reads can retry, and each acquisition checks whether the Android default engine changed. Voice discovery in settings remains a separate temporary connection.

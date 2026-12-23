@@ -152,7 +152,7 @@ class ReadAloudService : Service() {
             }
             val text = intent.getStringExtra("text").orEmpty()
             parts = if (edge == null) SpeechText.parts(text, minOf(3000, TextToSpeech.getMaxSpeechInputLength()))
-                else SpeechText.parts(text, 3000, Locale.forLanguageTag(edge.voice.take(5)))
+                else SpeechText.parts(text, 3000, Locale.forLanguageTag(edge.language))
             requestId = intent.getStringExtra("requestId").orEmpty()
             spokenIndex = null
             index = 0
@@ -300,8 +300,9 @@ class ReadAloudService : Service() {
             EdgeSpeechDownload(url, CookieManager.getInstance().getCookie(url))
         }
         pending = Pending(id, part, file, download)
-        preparingLock.acquire(45000)
-        main.postDelayed(synthesisTimeout, 45000)
+        val limit = if (edge?.kokoro == true) 90_000L else 45_000L
+        preparingLock.acquire(limit)
+        main.postDelayed(synthesisTimeout, limit)
         if (edge != null && download != null) {
             val text = parts[part].text
             downloads.execute {
@@ -334,7 +335,7 @@ class ReadAloudService : Service() {
     private fun edgeSynthesisFailed(id: String, cause: Throwable) {
         val task = pending?.takeIf { it.id == id && !closed } ?: return
         task.file.delete()
-        val message = (cause as? EdgeSpeechFailure)?.message ?: "Could not get Edge TTS audio from ChungusHub. Check your connection."
+        val message = (cause as? EdgeSpeechFailure)?.message ?: "Could not get ${edgeChoice?.engine ?: "server"} audio from ChungusHub. Check your connection."
         pending = null
         main.removeCallbacks(synthesisTimeout)
         releasePreparationLock()

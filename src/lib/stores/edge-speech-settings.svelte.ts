@@ -1,5 +1,5 @@
 import {
-	DEFAULT_EDGE_SPEECH_VOICE, EDGE_SPEECH_VOICES_PATH, isEdgeSpeechVoice, isSpeechRate, type EdgeSpeechChoice, type EdgeSpeechVoice
+	DEFAULT_EDGE_SPEECH_VOICE, EDGE_SPEECH_VOICES_PATH, isServerVoice, isSpeechRate, type EdgeSpeechChoice, type EdgeSpeechVoice
 } from '#shared/edge-speech.ts';
 
 const STORAGE_KEY = 'chungus-edge-speech';
@@ -17,7 +17,7 @@ class EdgeSpeechSettings {
 		this.initialized = true;
 		try {
 			const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
-			if (isEdgeSpeechVoice(saved.voice)) this.voice = saved.voice;
+			if (isServerVoice(saved.voice)) this.voice = saved.voice;
 			if (isSpeechRate(saved.rate)) this.rate = saved.rate;
 		} catch { /* Storage can be disabled. */ }
 	}
@@ -29,7 +29,7 @@ class EdgeSpeechSettings {
 
 	update(selection: Partial<EdgeSpeechChoice>) {
 		this.initialize();
-		if (selection.voice === '' || isEdgeSpeechVoice(selection.voice)) this.voice = selection.voice;
+		if (selection.voice === '' || isServerVoice(selection.voice)) this.voice = selection.voice;
 		if (isSpeechRate(selection.rate)) this.rate = selection.rate;
 		try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ voice: this.voice, rate: this.rate })); }
 		catch { /* Voice and speed still work for this page. */ }
@@ -45,7 +45,7 @@ class EdgeSpeechSettings {
 			if (!response.ok) throw new Error();
 			const { voices } = await response.json() as { voices: EdgeSpeechVoice[] };
 			this.voices = voices.toSorted((a, b) => a.name.localeCompare(b.name));
-		} catch { this.error = 'Could not load Edge voices. Try again in a moment.'; }
+		} catch { this.error = 'Could not load voices. Try again in a moment.'; }
 		finally { this.loading = false; }
 	}
 }

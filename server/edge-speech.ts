@@ -1,5 +1,9 @@
 import { EdgeTTS } from '@andresaya/edge-tts';
-import { isEdgeSpeechVoice, isSpeechRate, MAX_EDGE_SPEECH_PART, type EdgeSpeechVoice } from '../shared/edge-speech';
+import {
+	isEdgeSpeechVoice, isKokoroVoice, isServerVoice, isSpeechRate, MAX_EDGE_SPEECH_PART, type EdgeSpeechVoice
+} from '../shared/edge-speech';
+import { KOKORO_URL } from './config.ts';
+import { kokoroSpeech, kokoroVoices } from './kokoro-speech';
 import { readJsonCapped } from './llm/net';
 
 const CATALOG_TTL_MS = 60 * 60_000;
@@ -32,11 +36,12 @@ export async function edgeSpeechVoices(): Promise<Response> {
 			throw error;
 		});
 	}
-	try {
-		return Response.json({ voices: await catalogRequest }, { headers: noStore });
-	} catch {
-		return speechError('Could not load Edge voices. Try again in a moment.', 502);
-	}
+	// Either engine can be down without taking the other's voices with it.
+	const [edge, kokoro] = await Promise.allSettled([catalogRequest, kokoroVoices()]);
+	const voices = [edge, kokoro].flatMap(result => result.status === 'fulfilled' ? result.value : []);
+	if (kokoro.status === 'rejected') console.warn('Could not load Kokoro voices:', kokoro.reason);
+	if (!voices.length) return speechError('Could not load voices. Try again in a moment.', 502);
+	return Response.json({ voices }, { headers: noStore });
 }
 
 function speechError(error: string, status: number, headers: Record<string, string> = {}): Response {
@@ -55,9 +60,10 @@ export async function synthesizeEdgeSpeech(req: Request): Promise<Response> {
 	}
 	const { text, voice, rate } = (body ?? {}) as { text?: unknown; voice?: unknown; rate?: unknown };
 	if (typeof text !== 'string' || !text.trim() || text.length > MAX_EDGE_SPEECH_PART ||
-		!isEdgeSpeechVoice(voice) || !isSpeechRate(rate)) {
-		return speechError('Choose a US or UK English Edge voice and a valid short passage.', 400);
+		!isServerVoice(voice) || !isSpeechRate(rate)) {
+		return speechError('Choose an Edge or Kokoro voice and a valid short passage.', 400);
 	}
+	if (isKokoroVoice(voice)) return synthesizeKokoroSpeech(req, text, voice, rate);
 	if (Date.now() < retryAt || activeReads >= MAX_ACTIVE_READS) {
 		return speechError('Edge TTS is busy. Try again in a moment.', 429, {
 			'retry-after': String(Math.max(1, Math.ceil((retryAt - Date.now()) / 1000)))
@@ -71,10 +77,7 @@ export async function synthesizeEdgeSpeech(req: Request): Promise<Response> {
 			timeout: 10_000,
 			signal: AbortSignal.any([req.signal, AbortSignal.timeout(15_000)])
 		});
-		if (!audio.length || audio.length > MAX_AUDIO_BYTES) throw new Error('Invalid speech audio');
-		return new Response(new Uint8Array(audio), { headers: {
-			...noStore, 'content-type': 'audio/mpeg', 'x-content-type-options': 'nosniff'
-		} });
+		return speechAudio(new Uint8Array(audio));
 	} catch (error) {
 		if (typeof error === 'object' && error && 'status' in error && error.status === 429) {
 			retryAt = Date.now() + THROTTLE_MS;
@@ -83,6 +86,30 @@ export async function synthesizeEdgeSpeech(req: Request): Promise<Response> {
 			});
 		}
 		return speechError('Could not generate audio with Edge TTS. Try again in a moment.', 502);
+	} finally {
+		activeReads--;
+	}
+}
+
+function speechAudio(audio: Uint8Array<ArrayBuffer>): Response {
+	if (!audio.length || audio.length > MAX_AUDIO_BYTES) throw new Error('Invalid speech audio');
+	return new Response(audio, { headers: {
+		...noStore, 'content-type': 'audio/mpeg', 'x-content-type-options': 'nosniff'
+	} });
+}
+
+async function synthesizeKokoroSpeech(req: Request, text: string, voice: string, rate: number): Promise<Response> {
+	if (!KOKORO_URL) return speechError('Kokoro is not set up on this ChungusHub server.', 404);
+	if (activeReads >= MAX_ACTIVE_READS) return speechError('Kokoro is busy. Try again in a moment.', 429, { 'retry-after': '1' });
+	activeReads++;
+	try {
+		// A small server with no GPU can take much longer than Edge for the same passage.
+		const response = await kokoroSpeech(text, voice, rate, AbortSignal.any([req.signal, AbortSignal.timeout(60_000)]));
+		if (!response.ok) throw new Error(`Kokoro answered ${response.status}`);
+		return speechAudio(new Uint8Array(await response.arrayBuffer()));
+	} catch (error) {
+		console.warn('Kokoro synthesis failed:', error);
+		return speechError('Could not generate audio with Kokoro. Check that it is running.', 502);
 	} finally {
 		activeReads--;
 	}

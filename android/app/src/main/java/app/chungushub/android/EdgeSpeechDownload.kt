@@ -7,9 +7,13 @@ import javax.net.ssl.HttpsURLConnection
 
 data class EdgeSpeechChoice(val voice: String, val rate: Float) {
     init {
-        require(voice.matches(Regex("en-(US|GB)-[A-Za-z]{1,64}Neural"))) { "Choose a US or UK English Edge voice." }
+        require(voice.matches(Regex("en-(US|GB)-[A-Za-z]{1,64}Neural|kokoro:[abp][fm]_[a-z0-9]{1,32}"))) { "Choose an Edge or Kokoro voice." }
         require(rate.isFinite() && rate in SpeechOptions.MIN_RATE..SpeechOptions.MAX_RATE) { "Invalid reading speed." }
     }
+
+    val kokoro get() = voice.startsWith("kokoro:")
+    val engine get() = if (kokoro) "Kokoro" else "Edge TTS"
+    val language get() = if (!kokoro) voice.take(5) else when (voice[7]) { 'p' -> "pt-BR"; 'b' -> "en-GB"; else -> "en-US" }
 }
 
 /** One cancellable download from the selected ChungusHub server. The WebView's
@@ -31,7 +35,7 @@ class EdgeSpeechDownload(private val url: String, private val cookie: String?) {
             check(!cancelled)
             request.instanceFollowRedirects = false
             request.connectTimeout = 10_000
-            request.readTimeout = 20_000
+            request.readTimeout = if (choice.kokoro) 70_000 else 20_000
             request.requestMethod = "POST"
             request.setRequestProperty("Content-Type", "application/json")
             if (!cookie.isNullOrBlank()) request.setRequestProperty("Cookie", cookie)
@@ -43,9 +47,9 @@ class EdgeSpeechDownload(private val url: String, private val cookie: String?) {
             when (request.responseCode) {
                 200 -> if (request.contentType != "audio/mpeg") throw EdgeSpeechFailure("The server did not return speech audio.")
                 401, 403 -> throw EdgeSpeechFailure("Unlock ChungusHub and try reading again.")
-                429 -> throw EdgeSpeechFailure("Edge TTS is busy. Wait a moment and try again.")
-                404 -> throw EdgeSpeechFailure("Update the ChungusHub server to use Edge TTS.")
-                else -> throw EdgeSpeechFailure("Could not generate audio with Edge TTS. Try again in a moment.")
+                429 -> throw EdgeSpeechFailure("${choice.engine} is busy. Wait a moment and try again.")
+                404 -> throw EdgeSpeechFailure("Update or set up ${choice.engine} on the ChungusHub server.")
+                else -> throw EdgeSpeechFailure("Could not generate audio with ${choice.engine}. Try again in a moment.")
             }
             request.inputStream.use { audio -> file.outputStream().use { output ->
                 val buffer = ByteArray(8192)

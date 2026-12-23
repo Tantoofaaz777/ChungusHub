@@ -48,6 +48,7 @@ declare global {
 			/** Available since APK 0.1.8. Playback belongs to the native media service. */
 			readAloud?(text: string, title: string, requestId?: string, edge?: EdgeSpeechChoice, androidVoice?: AndroidVoiceChoice): Promise<void>;
 			readonly readingEdgeTts?: boolean;
+			readonly readingKokoroTts?: boolean;
 			readonly readingNativeVoice?: boolean;
 			/** APK 0.1.12: playback ranges and the sentence-highlight preference. */
 			readonly readingHighlights?: boolean;
