@@ -6,13 +6,15 @@ suas atualizações. As mudanças nativas exigem um novo APK.
 
 ## Instalar e testar no celular
 
-1. Copie `Chungus-Android-test.apk` para o celular e abra o arquivo para instalar.
+1. Copie o APK `Chungus-Android-1.0.0.apk` para o celular e abra o arquivo para instalar.
 2. Se o Android pedir, permita que o app usado para abrir o arquivo instale aplicativos.
 3. Abra **Chungus**, informe o endereço HTTPS que você já usa no navegador e toque em **Connect**.
 4. Faça o login normal do seu servidor, caso esteja protegido por senha.
 
-Android 8 ou superior, com Android System WebView/Chrome atualizado. O APK de teste usa a
-assinatura de depuração do Android; uma futura distribuição definitiva terá assinatura própria.
+Android 8 ou superior, com Android System WebView/Chrome atualizado. A partir da 1.0.0 o APK é uma
+versão de release com assinatura própria. Quem tinha um APK de teste (0.1.x) precisa desinstalá-lo
+uma vez, porque a assinatura mudou; isso apaga o endereço salvo, as escolhas de voz, as regras de
+leitura (exporte antes) e os atalhos de chats.
 
 O teste principal é abrir o mesmo chat no Android e Windows e conferir mensagens e memórias.
 Depois teste teclado, Voltar, importação de PNG/JSON/ZIP, exportação e reimportação de um arquivo.
@@ -147,6 +149,19 @@ No terminal, com JDK 21 e Android SDK configurados:
 ```
 
 Não é preciso executar o build web para compilar o APK: ele carrega a interface da VPS.
+
+## Gerar o APK de release
+
+A chave fica fora do repositório, em `%USERPROFILE%\.chungus\`. Crie-a uma única vez com
+`.\scripts\create-release-key.ps1`, que pede a senha no terminal. Guarde uma cópia dessa pasta
+e da senha fora deste computador: sem elas, não é possível atualizar o app instalado.
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+O resultado é `app/build/outputs/apk/release/app-release.apk`. Sem a chave, o Gradle produz um
+APK sem assinatura, que o Android não instala. O CI continua compilando só a versão de depuração.
 
 ## Arquitetura
 

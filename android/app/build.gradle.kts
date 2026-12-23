@@ -1,4 +1,10 @@
+import java.util.Properties
+
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+
+// The release key lives outside the repository. Without this file the release APK is unsigned.
+val releaseKey = File(System.getProperty("user.home"), ".chungus/release.properties")
+    .takeIf { it.isFile }?.let { file -> Properties().apply { file.reader().use { load(it) } } }
 
 android {
     namespace = "app.chungushub.android"
@@ -8,12 +14,27 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 20
-        versionName = "0.1.19"
+        versionName = "1.0.0"
     }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        releaseKey?.let { key ->
+            create("release") {
+                storeFile = File(key.getProperty("storeFile"))
+                storePassword = key.getProperty("password")
+                keyAlias = "chungus"
+                keyPassword = key.getProperty("password")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
 }
 
 dependencies {
