@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from 'bun:test';
 
-import { buildSearchRegex, findBranchHits } from './chat-search';
+import { buildSearchRegex } from './chat-search';
 
 /** How many times the query matches, the only thing the bar asks the regex for. */
 function count(haystack: string, query: string, opts?: { matchCase?: boolean; wholeWord?: boolean }) {
@@ -100,54 +100,5 @@ describe('buildSearchRegex: whole words', () => {
 
 	test('digits and underscores bind like letters', () => {
 		expect(count('turn_2 turn 2', 'turn', { wholeWord: true })).toBe(1);
-	});
-});
-
-describe('findBranchHits: off-path turns', () => {
-	const regex = () => buildSearchRegex('kapı', { matchCase: false, wholeWord: false })!;
-
-	test('only turns that match come back, in the order given', () => {
-		const hits = findBranchHits(
-			[
-				{ id: 'a', role: 'user', text: 'nothing here' },
-				{ id: 'b', role: 'assistant', text: 'the kapı creaks' },
-				{ id: 'c', role: 'user', text: 'KAPI again and kapı once more' }
-			],
-			regex(),
-			10
-		);
-		expect(hits.map((h) => h.messageId)).toEqual(['b', 'c']);
-		expect(hits.map((h) => h.count)).toEqual([1, 2]);
-		expect(hits[0].role).toBe('assistant');
-	});
-
-	test('a short turn is snippeted whole, with no ellipses', () => {
-		const hits = findBranchHits([{ id: 'a', role: 'user', text: 'the kapı creaks' }], regex(), 10);
-		expect(hits[0].snippet).toBe('the kapı creaks');
-	});
-
-	test('a long turn is trimmed around the FIRST match and ellipsed at both ends', () => {
-		const text = `${'x'.repeat(200)} kapı ${'y'.repeat(200)}`;
-		const snippet = findBranchHits([{ id: 'a', role: 'user', text }], regex(), 10)[0].snippet;
-		expect(snippet.startsWith('…')).toBe(true);
-		expect(snippet.endsWith('…')).toBe(true);
-		expect(snippet).toContain('kapı');
-		expect(snippet.length).toBeLessThan(140);
-	});
-
-	test('newlines collapse so a row stays one line', () => {
-		const hits = findBranchHits([{ id: 'a', role: 'user', text: 'the\n\n  kapı\ncreaks' }], regex(), 10);
-		expect(hits[0].snippet).toBe('the kapı creaks');
-	});
-
-	test('the budget caps the rows, it never silently drops matches from a row', () => {
-		const turns = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, role: 'user', text: 'kapı kapı' }));
-		const hits = findBranchHits(turns, regex(), 2);
-		expect(hits).toHaveLength(2);
-		expect(hits[0].count).toBe(2);
-	});
-
-	test('a zero budget returns nothing rather than one row', () => {
-		expect(findBranchHits([{ id: 'a', role: 'user', text: 'kapı' }], regex(), 0)).toEqual([]);
 	});
 });

@@ -198,9 +198,9 @@ exact endpoint of an independent Branch chat. Selection and single-swipe deletio
 actual-last-assistant, prompt-inclusion and memory-coverage guards. Deleting a turn counts all
 its versions, and confirmation holds scale on that full count.
 
-Find in chat keeps rendered matches in the selected transcript and lists inactive-version
-matches by turn/version identity. Bookmarks enumerate every marked version separately. Opening
-an inactive match or bookmark opens the inspector without navigating or changing context.
+Find in chat searches only the selected transcript; inactive versions are never matched.
+Bookmarks enumerate every marked version separately. Opening
+an inactive bookmark opens the inspector without navigating or changing context.
 Bookmark and editor writes carry `(chatId, messageId, variantId, expectedRevision)`; a remote
 selection cannot redirect an open editor's save to a different version. Bookmark metadata does
 not invalidate an otherwise unchanged prepared send or append generation.

@@ -40,7 +40,7 @@ outlive the originating socket. See [server-core.md](server-core.md).
 ## Inspection and recovery
 
 `SwipeNavigator` selects only versions of its owning turn. Older versions remain readable
-through Manage swipes in the delete menu, inactive-version search hits and exact-version bookmarks.
+through Manage swipes in the delete menu and exact-version bookmarks.
 `ResponseVersionsDialog` keeps inspection separate from context selection; continuing from an
 old version uses Branch into an independent chat. Editor saves capture the opened version and
 revision. Deleting a swipe removes only that version; deleting a turn removes all its versions,

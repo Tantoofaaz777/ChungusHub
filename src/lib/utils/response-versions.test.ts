@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Message } from '#lib/types/chat.ts';
-import { deletionStats, inactiveResponseVersions, responseVersions, transcriptChange } from './response-versions';
-import { findVersionHits } from './chat-search';
+import { deletionStats, responseVersions, transcriptChange } from './response-versions';
 import { chatBookmarks } from './chat-bookmarks';
 
 const turn = (id = 'reply', parentId: string | null = null): Message => ({
@@ -19,21 +18,6 @@ test('inspecting a version preserves its exact payload and the structural turn w
 	expect(versions.map(v => [v.variantId, v.index, v.selected])).toEqual([['a', 0, true], ['b', 1, false], ['c', 2, false]]);
 	expect(versions[1].message).toMatchObject({ id: 'reply', chatId: 'chat', parentId: null, role: 'assistant',
 		content: 'Saved needle needle', thinking: 'Reasoning', selectedVariantId: 'b' });
-	expect(message).toEqual(before);
-});
-
-test('search results distinguish versions of the same turn and exclude the selected version', () => {
-	const message = turn(), before = structuredClone(message);
-	const candidates = inactiveResponseVersions([message]).map(v => ({ messageId: v.message.id,
-		variantId: v.variantId!, ordinal: v.ordinal, versionIndex: v.index, text: v.message.content }));
-	const regex = /needle/g;
-	expect(findVersionHits(candidates, regex, 10)).toEqual([
-		{ messageId: 'reply', variantId: 'b', ordinal: 1, versionIndex: 1, count: 2, snippet: 'Saved needle needle' },
-		{ messageId: 'reply', variantId: 'c', ordinal: 1, versionIndex: 2, count: 1, snippet: 'Another needle' }
-	]);
-	expect(findVersionHits(candidates, regex, 1)).toHaveLength(1);
-	expect(findVersionHits(candidates, regex, 0)).toEqual([]);
-	expect(regex.lastIndex).toBe(0);
 	expect(message).toEqual(before);
 });
 

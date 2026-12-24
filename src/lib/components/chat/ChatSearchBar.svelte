@@ -3,16 +3,11 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { chatSearch } from '#lib/stores/chatSearch.svelte.ts';
 	import { chatCursor } from '#lib/stores/chatCursor.svelte.ts';
-	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatDisplay } from '#lib/stores/chat-display.svelte.ts';
-	import { responseVersionsStore } from '#lib/stores/responseVersions.svelte.ts';
-	import { inactiveResponseVersions } from '#lib/utils/response-versions.ts';
 	import {
 		buildSearchRegex,
-		findVersionHits,
 		findMatchRanges,
 		searchTextSegments,
-		MAX_VERSION_HITS,
 		MAX_MATCHES
 	} from '#lib/utils/chat-search.ts';
 	import { renderMarkdown } from '#lib/utils/markdown.ts';
@@ -42,7 +37,6 @@
 	let current = $state(-1);
 	let pending = $state(false);
 	let inputEl = $state<HTMLInputElement | undefined>(undefined);
-	let versionListOpen = $state(false);
 	let markedMessageId: string | null = null;
 	let completedKey = '';
 	let revealNonce = 0;
@@ -53,19 +47,11 @@
 		wholeWord: chatSearch.wholeWord
 	}));
 	const searchKey = $derived(`${chatSearch.matchCase ? 'C' : 'c'}${chatSearch.wholeWord ? 'W' : 'w'}${chatSearch.query}`);
-	const versionHits = $derived.by(() => {
-		if (!regex) return [];
-		const versions = inactiveResponseVersions(messages).map(version => ({
-			messageId: version.message.id, variantId: version.variantId!, ordinal: version.ordinal, versionIndex: version.index,
-			text: chatDisplay.expand(version.message.content)
-		}));
-		return findVersionHits(versions, regex, MAX_VERSION_HITS);
-	});
 	const countLabel = $derived.by(() => {
 		if (!chatSearch.query) return '';
 		if (pending) return 'Searching…';
 		if (matches.length) return `${current + 1} / ${matches.length}${matches.length >= MAX_MATCHES ? '+' : ''}`;
-		return versionHits.length ? 'None in selected versions' : 'No matches';
+		return 'No matches';
 	});
 
 	// Use the same display rules and markdown as the transcript. Off-screen turns are
@@ -262,10 +248,7 @@
 		/>
 		<span
 			class={['find-count', {
-				'find-count--none': !!chatSearch.query &&
-				!pending &&
-				!matches.length &&
-				!versionHits.length
+				'find-count--none': !!chatSearch.query && !pending && !matches.length
 			}]}
 			aria-live="polite"
 		>
@@ -324,37 +307,7 @@
 		{#if !canHighlight}
 			<span class="find-note">Highlighting needs a newer browser. Hits still scroll into view.</span>
 		{/if}
-
-		{#if versionHits.length}
-			<button
-				type="button"
-				class="find-version-toggle"
-				aria-expanded={versionListOpen}
-				title="Inspect matches in other saved versions"
-				onclick={() => (versionListOpen = !versionListOpen)}
-			>
-				<Icon
-					name="chevronRight"
-					class="w-3 h-3 transition-transform {versionListOpen ? 'rotate-90' : ''}"
-				/>
-				{versionHits.length}{versionHits.length >= MAX_VERSION_HITS ? '+' : ''} in other versions
-			</button>
-		{/if}
 	</div>
-
-	{#if versionListOpen && versionHits.length}
-		<ul class="find-versiones">
-			{#each versionHits as hit (`${hit.messageId}:${hit.variantId}`)}
-				<li>
-					<button type="button" class="find-version-row" title={hit.snippet} onclick={() => responseVersionsStore.show(chatStore.activeChatId!, hit.messageId, hit.variantId)}>
-						<span class="find-version-role">#{hit.ordinal} · Version {hit.versionIndex + 1}</span>
-						<span class="find-version-snippet">{hit.snippet}</span>
-						{#if hit.count > 1}<span class="find-version-count">{hit.count}</span>{/if}
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
 </div>
 
 <style>
@@ -495,90 +448,5 @@
 		font-size: 0.62rem;
 		line-height: 1.3;
 		color: var(--color-warning);
-	}
-
-	/* ===== Other response versions ===== */
-
-	/* Takes the free end of the options row, so the bar stays two rows tall until the
-	   reader actually opens the list. */
-	.find-version-toggle {
-		margin-left: auto;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.22rem;
-		padding: 0.16rem 0.4rem 0.16rem 0.28rem;
-		border: 0;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		font-family: var(--font-ui);
-		font-size: 0.66rem;
-		font-weight: 600;
-		color: var(--color-accent);
-		cursor: pointer;
-		transition: background-color 120ms ease;
-	}
-
-	.find-version-toggle:hover {
-		background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-	}
-
-	.find-versiones {
-		margin: 0;
-		padding: 0.28rem 0 0;
-		list-style: none;
-		border-top: 1px solid var(--color-border-subtle);
-		max-height: 11rem;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
-	}
-
-	.find-version-row {
-		width: 100%;
-		display: flex;
-		align-items: baseline;
-		gap: 0.4rem;
-		padding: 0.26rem 0.4rem;
-		border: 0;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		text-align: left;
-		cursor: pointer;
-		transition: background-color 120ms ease;
-	}
-
-	.find-version-row:hover {
-		background: color-mix(in srgb, var(--color-bg-tertiary) 86%, transparent);
-	}
-
-	.find-version-role {
-		flex-shrink: 0;
-		font-family: var(--font-ui);
-		font-size: 0.6rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--color-text-muted);
-	}
-
-	.find-version-snippet {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-family: var(--font-body);
-		font-size: 0.74rem;
-		color: var(--color-text-secondary);
-	}
-
-	.find-version-count {
-		flex-shrink: 0;
-		font-family: var(--font-ui);
-		font-size: 0.62rem;
-		font-weight: 600;
-		color: var(--color-text-muted);
-		font-variant-numeric: tabular-nums;
 	}
 </style>

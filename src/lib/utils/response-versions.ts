@@ -11,11 +11,6 @@ export function responseVersions(turn: Message) {
 	}));
 }
 
-export function inactiveResponseVersions(turns: Message[]) {
-	return turns.flatMap((turn, index) => responseVersions(turn).filter(version => !version.selected)
-		.map(version => ({ ...version, ordinal: index + 1 })));
-}
-
 /** Turn deletion removes all of its versions, even versions that are not currently selected. */
 export function deletionStats(messages: Message[], id: string, includeSelf = true) {
 	const subtree = collectSubtree(messages, id), turns = includeSelf ? subtree : subtree.slice(1);

@@ -54,7 +54,7 @@ Most of the suite is not integration testing at all. It works because subsystems
 | `utils/sprites.ts` (label model, display sort + the Sprites answer contract) | `utils/sprites.test.ts` | `stores/characterLibrary.svelte.ts`, `stores/sprites.svelte.ts` |
 | `types/chat.ts` (feature-state normalizers) | `types/chat.test.ts` | `stores/chat.svelte.ts` |
 | `utils/regex-rules.ts` | `utils/regex-rules.test.ts` | `stores/regex-rules.svelte.ts` |
-| `utils/chat-search.ts` (`buildSearchRegex`/`findBranchHits`) | `utils/chat-search.test.ts` | `stores/chatSearch.svelte.ts` |
+| `utils/chat-search.ts` (`buildSearchRegex`) | `utils/chat-search.test.ts` | `stores/chatSearch.svelte.ts` |
 | `utils/contrast.ts` (the palette editor's readout) | `utils/contrast.test.ts` | `settings/PaletteEditor.svelte` |
 | `services/preset-io.ts` | `services/preset-io.test.ts` | `services/presets.svelte.ts` |
 | `utils/prompt-controls.ts` (defaults, coercion, every injection branch) | `utils/prompt-controls.test.ts` | `presetControls/CustomControlField.svelte`, `macros.ts` |
