@@ -40,6 +40,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -69,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private var bottomInset = 0
     private var chooserCallback: ValueCallback<Array<Uri>>? = null
     private var imeVisible = false
+    private var keyboardMoving = false
+    private var keyboardHeight = 0
     private var backPending = false
     private var startingLocal = false
     private var activityResumed = false
@@ -111,8 +114,12 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
-            notifyKeyboard()
-            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            keyboardHeight = keyboard.bottom
+            // While the keyboard slides these insets already describe where it will end
+            // up; the animation below says when the page takes that size.
+            if (!keyboardMoving) notifyKeyboard()
+            val bottom = if (keyboardMoving) view.paddingBottom else maxOf(bars.bottom, keyboard.bottom)
+            view.setPadding(bars.left, bars.top, bars.right, bottom)
             if (bottomInset != bars.bottom) {
                 bottomInset = bars.bottom
                 appliedBarColors = null
@@ -120,6 +127,24 @@ class MainActivity : AppCompatActivity() {
             }
             WindowInsetsCompat.CONSUMED
         }
+        // The page is resized once per keyboard movement and slides over that with a
+        // transform of its own (keyboard-slide.ts). Resizing it every frame stuttered.
+        ViewCompat.setWindowInsetsAnimationCallback(root, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+            override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+                if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) keyboardMoving = true
+            }
+            override fun onStart(animation: WindowInsetsAnimationCompat, bounds: WindowInsetsAnimationCompat.BoundsCompat): WindowInsetsAnimationCompat.BoundsCompat {
+                if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) slideKeyboard(animation.durationMillis)
+                return bounds
+            }
+            override fun onProgress(insets: WindowInsetsCompat, running: MutableList<WindowInsetsAnimationCompat>) = insets
+            override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                if (animation.typeMask and WindowInsetsCompat.Type.ime() == 0) return
+                keyboardMoving = false
+                settleKeyboard()
+                notifyKeyboard()
+            }
+        })
         exports = DocumentExports(contentResolver, { runOnUiThread(it) }, { name, mime ->
             saveFile.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE, name)
@@ -147,6 +172,24 @@ class MainActivity : AppCompatActivity() {
             findViewById<Button>(R.id.run_local).setOnClickListener { startLocal() }
         }
         if (intent.action != SETTINGS_ACTION) resumeChoice()
+    }
+
+    private fun settleKeyboard() {
+        val insets = ViewCompat.getRootWindowInsets(root) ?: return
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+        root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, maxOf(bars.bottom, keyboard.bottom))
+    }
+
+    /** A growing page is resized now; a shrinking one once the keyboard has covered what it loses. */
+    private fun slideKeyboard(duration: Long) {
+        val view = browser ?: return settleKeyboard()
+        if (server?.trusts(view.url.orEmpty()) != true) return settleKeyboard()
+        val change = maxOf(bottomInset, keyboardHeight) - root.paddingBottom
+        val cssChange = change / resources.displayMetrics.density
+        view.evaluateJavascript("window.ChungusAndroidClient?.slideKeyboard?.($imeVisible, $cssChange, $duration)") {
+            if (change < 0) settleKeyboard()
+        }
     }
 
     /** Open what was chosen last time. Nothing chosen yet leaves the setup screen up. */

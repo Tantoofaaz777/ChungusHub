@@ -42,6 +42,7 @@ declare global {
 			readonly foreground?: boolean;
 			/** Available since APK 1.1.3; undefined until the shell has said either way. */
 			readonly keyboardVisible?: boolean;
+			setKeyboard?(visible: boolean): void;
 			/** Available since APK 0.1.4; resolves after Android verifies its own write. */
 			copyText?(text: string): Promise<void>;
 			/** Available since APK 0.1.5. Resolution means the Sharesheet opened. */

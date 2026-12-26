@@ -178,6 +178,9 @@
     version: 1,
     get foreground() { return foreground; },
     get keyboardVisible() { return keyboardVisible; },
+    slideKeyboard: (keyboard, change, duration) => {
+      window.dispatchEvent(new CustomEvent('chungus-android-keyboard-slide', { detail: { keyboard, change, duration } }));
+    },
     setKeyboard: visible => {
       visible = Boolean(visible);
       if (keyboardVisible === visible) return;

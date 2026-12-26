@@ -4,6 +4,7 @@
 	import NavBar from '#lib/components/layout/NavBar.svelte';
 	import { inChat } from '#lib/components/layout/nav-actions.ts';
 	import { watchKeyboard } from '#lib/services/keyboard.ts';
+	import { installKeyboardSlide } from '#lib/services/keyboard-slide.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
@@ -260,6 +261,7 @@
 	// composer sits on the keyboard.
 	let keyboardOpen = $state(false);
 	onMount(() => watchKeyboard((open) => (keyboardOpen = open)));
+	onMount(installKeyboardSlide);
 	let navBarShown = $derived(!viewport.desktopLayout && !(inChat() && keyboardOpen));
 
 </script>
