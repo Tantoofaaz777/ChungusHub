@@ -215,6 +215,11 @@ class ChatStore {
 		// The chat opens on its greeting: the First Message becomes message 1 and any
 		// alternate greetings become its sibling branches (swipeable).
 		await this.seedCharacterGreetings(chat, characterData);
+		// Seeding writes on the raw object, which the list's state proxy never sees, and
+		// Home hides a chat with no root. Replace the row so it hears about the greeting.
+		this.chats = this.chats.map((c) =>
+			c.id === chat.id ? { ...c, rootMessageId: chat.rootMessageId, activeLeafId: chat.activeLeafId } : c
+		);
 		await this.selectChat(chat.id);
 		if (!personaId && this.activeChatId === chat.id && this.currentChatState?.chat.id === chat.id) {
 			this.requestPersonaSelection(chat.id);
