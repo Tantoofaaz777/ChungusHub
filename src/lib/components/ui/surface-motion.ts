@@ -1,4 +1,4 @@
-import { cubicOut } from 'svelte/easing';
+import { cubicOut, cubicInOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
 export const SURFACE_ENTER_MS = 200;
@@ -61,12 +61,34 @@ export function screenMotion(node: HTMLElement, { slide }: { slide: () => number
 	};
 }
 
+/** A drawer travels its whole width, far more than a screen's short slide, so it is given
+ *  longer to do it. */
+export const DRAWER_ENTER_MS = 320;
+export const DRAWER_EXIT_MS = 260;
+
+function drawerTiming(node: HTMLElement, direction: 'in' | 'out') {
+	return {
+		duration: reducedMotion(node) ? 0 : direction === 'out' ? DRAWER_EXIT_MS : DRAWER_ENTER_MS,
+		// Leaving eases in as well: a plain ease-out spends most of the width in its first frames.
+		easing: direction === 'out' ? cubicInOut : cubicOut
+	};
+}
+
 /** A drawer docked to the left edge: its whole width in, and back out the way it came. */
 export function drawerMotion(node: HTMLElement):
 	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
 	return ({ direction } = { direction: 'in' }) => ({
-		duration: reducedMotion(node) ? 0 : direction === 'out' ? SCREEN_EXIT_MS : SCREEN_ENTER_MS,
-		easing: cubicOut,
+		...drawerTiming(node, direction),
 		css: (_t, u) => `transform: translateX(${-100 * u}%);`
+	});
+}
+
+/** The drawer's backdrop, on the same clock. It hands the scrim a number rather than fading
+ *  the portal, which would take the drawer with it and show the chat through it mid-slide. */
+export function drawerScrimMotion(node: HTMLElement):
+	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
+	return ({ direction } = { direction: 'in' }) => ({
+		...drawerTiming(node, direction),
+		css: (t) => `--drawer-fade: ${t};`
 	});
 }

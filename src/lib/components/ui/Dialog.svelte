@@ -2,7 +2,7 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { drawerMotion, scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { drawerMotion, drawerScrimMotion, scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { fromAction } from 'svelte/attachments';
 
@@ -11,6 +11,7 @@
 	const panelMotion = (node: HTMLElement) => placement === 'left'
 		? drawerMotion(node)
 		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
+	const backdropMotion = (node: HTMLElement) => placement === 'left' ? drawerScrimMotion(node) : scrimMotion(node);
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
 	type DialogPlacement = 'top' | 'center' | 'left';
 
@@ -209,7 +210,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:scrimMotion onoutroend={() => onClosed?.()}>
+<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:backdropMotion onoutroend={() => onClosed?.()}>
 	<!-- Backdrop -->
 	<div
 		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
@@ -352,7 +353,16 @@
 
 	/* A drawer: the height of the screen against its left edge, with the rest of the screen
 	   left showing to be tapped. Above the phone rules below, which it has to outrank. */
+	/* Registered so the drawer's transition can interpolate it instead of flipping halfway. */
+	@property --drawer-fade {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 1;
+	}
+
 	.dialog-scrim.dialog-scrim--left {
+		/* The inline style paints the overlay; this has to outrank it to fade it. */
+		background: color-mix(in srgb, var(--color-overlay) calc(var(--drawer-fade, 1) * 100%), transparent) !important;
 		--dialog-inset: 0px;
 		justify-content: flex-start;
 		padding: 0;
