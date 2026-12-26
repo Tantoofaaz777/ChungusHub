@@ -7,7 +7,7 @@ No modo celular, ela vem dentro do APK e o app avisa quando uma resposta fica pr
 
 ## Instalar e testar no celular
 
-1. Copie o APK `Chungus-Android-1.1.0.apk` para o celular e abra o arquivo para instalar.
+1. Copie o APK `Chungus-Android-1.1.1.apk` para o celular e abra o arquivo para instalar.
 2. Se o Android pedir, permita que o app usado para abrir o arquivo instale aplicativos.
 3. Abra **Chungus**, informe o endereço HTTPS que você já usa no navegador e toque em **Connect**,
    ou toque em **Run on this phone**.
