@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -124,7 +125,8 @@ class LocalServerService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // One per chat: a newer reply replaces the older notice.
             manager.notify(target.shortcutId, REPLY_ID, NotificationCompat.Builder(this, REPLIES)
-                .setSmallIcon(R.drawable.ic_globe)
+                .setSmallIcon(R.drawable.ic_stat_chungus)
+                .setLargeIcon(BitmapFactory.decodeResource(resources, R.mipmap.chungus))
                 .setContentTitle(name)
                 .setContentText(if (reply.getBoolean("ok")) "Reply ready" else "The reply could not be generated")
                 .setContentIntent(open)
@@ -175,7 +177,7 @@ class LocalServerService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, javaClass).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_globe)
+            .setSmallIcon(R.drawable.ic_stat_chungus)
             .setContentTitle("Chungus is running on this phone")
             .setContentIntent(open)
             .addAction(0, "Stop", stop)
