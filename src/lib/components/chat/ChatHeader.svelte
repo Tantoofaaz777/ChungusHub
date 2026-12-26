@@ -16,6 +16,7 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { findInChat } from './chat-actions.ts';
+	import { chatSearch } from '#lib/stores/chatSearch.svelte.ts';
 
 	let chat = $derived(chatStore.activeChat);
 	let cast = $derived(chat ? chatCastStore.charactersForChat(chat.id) : []);
@@ -83,7 +84,15 @@
 			</ChatSetupChip>
 		</div>
 
-		<button type="button" class="chat-header-btn" onclick={findInChat} aria-label="Find in chat" title="Find in chat">
+		<!-- A second tap closes the bar; the shortcut and /find only ever open it. -->
+		<button
+			type="button"
+			class={['chat-header-btn', { 'is-open': chatSearch.open }]}
+			onclick={() => (chatSearch.open ? chatSearch.close() : findInChat())}
+			aria-label="Find in chat"
+			title="Find in chat"
+			aria-pressed={chatSearch.open}
+		>
 			<!-- Smaller box: the glass fills more of it than its neighbours' glyphs do. -->
 			<Icon name="search" class="w-[1.125rem] h-[1.125rem]" />
 		</button>
