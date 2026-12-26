@@ -215,7 +215,7 @@ export interface PermanentTraitDef {
 export const PERMANENT_TRAITS: Record<LibraryEntryType, PermanentTraitDef[]> = {
 	character: [
 		{ key: 'description', label: 'Description', macro: 'description', inBlob: true },
-		{ key: 'personality', label: 'Personality summary', macro: 'personality', inBlob: true },
+		{ key: 'personality', label: 'Personality', macro: 'personality', inBlob: true },
 		{ key: 'scenario', label: 'Scenario', macro: 'scenario', inBlob: true },
 		{ key: 'exampleDialogue', label: 'Examples of dialogue', macro: 'mesExamples', inBlob: true },
 		{ key: 'firstMessage', label: 'First Message', macro: 'charFirstMessage', seedsChat: true },

@@ -17,7 +17,7 @@ describe('personaDescriptionFromCharacter', () => {
 				description: 'A tall woman.',
 				personality: 'Blunt, warm underneath.'
 			})
-		).toBe('Description:\nA tall woman.\n\nPersonality summary:\nBlunt, warm underneath.');
+		).toBe('Description:\nA tall woman.\n\nPersonality:\nBlunt, warm underneath.');
 	});
 
 	it('skips the fields that carry nothing', () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { imageService } from '#lib/services/imageService.ts';
 	import { portraitFocusAim } from '#lib/utils/portrait-focus.ts';
 	import { PERMANENT_TRAITS, type LibraryEntry } from '#lib/types/library.ts';
@@ -23,6 +23,22 @@
 	let name = $derived(entry.identity.name || 'Unnamed Character');
 	let portrait = $derived(imageService.thumbnailUrl(entry.identity.imageUrl));
 	let tags = $derived(entry.identity.tags ?? []);
+
+	// Sections that start expanded; every other one starts collapsed.
+	const OPEN_BY_DEFAULT = new Set(['description', 'scenario']);
+
+	const SECTION_ICONS: Record<string, IconName> = {
+		description: 'document',
+		personality: 'mask',
+		scenario: 'mapPin',
+		exampleDialogue: 'annotation',
+		firstMessage: 'chat',
+		systemPrompt: 'settings',
+		postHistoryInstructions: 'clock',
+		characterVersion: 'tag',
+		creator: 'user',
+		creatorNotes: 'feather'
+	};
 
 	// Permanent fields in the editor's own order, under the user's custom labels, skipping
 	// anything blank. Opening messages come last, after the first message they extend.
@@ -74,10 +90,16 @@
 		<div class="detail-scroll panel-scroll">
 			{#if sections.length}
 				{#each sections as section (section.key)}
-					<section class="detail-section">
-						<h3>{section.label}</h3>
+					<details class="detail-section" open={OPEN_BY_DEFAULT.has(section.key)}>
+						<summary>
+							<Icon name="chevronDown" class="detail-chevron w-3.5 h-3.5" />
+							<!-- Alternate greetings are the only keys outside the map. -->
+							<Icon name={SECTION_ICONS[section.key] ?? 'chat'} class="w-4 h-4 shrink-0" />
+							<h3>{section.label}</h3>
+							<span class="detail-rule" aria-hidden="true"></span>
+						</summary>
 						<p>{section.text}</p>
-					</section>
+					</details>
 				{/each}
 			{:else}
 				<p class="detail-empty">This character has nothing written yet.</p>
@@ -121,10 +143,10 @@
 		flex-shrink: 0;
 	}
 	.detail-portrait {
-		width: 4.5rem;
-		aspect-ratio: 3 / 4;
+		width: 5rem;
+		aspect-ratio: 1;
 		flex-shrink: 0;
-		border-radius: var(--radius-md);
+		border-radius: 50%;
 		overflow: hidden;
 		background: var(--color-bg-tertiary);
 		display: grid;
@@ -167,30 +189,45 @@
 		overflow-y: auto;
 		padding: 0.5rem 1.25rem 1rem;
 	}
+	/* The same section header as the Threads panel: chevron, icon, label, rule. */
 	.detail-section {
-		padding: 1rem 0;
-		border-bottom: 1px solid var(--color-border-subtle);
+		margin: 1.25rem 0;
 	}
-	.detail-section:last-child {
-		border-bottom: 0;
-	}
-	.detail-section h3 {
+	.detail-section summary {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.8125rem;
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		gap: 0.375rem;
+		padding: 0.125rem 0;
+		cursor: pointer;
+		list-style: none;
 		color: var(--color-accent);
-		margin-bottom: 0.5rem;
 	}
-	.detail-section h3::before {
-		content: '';
-		width: 0.1875rem;
-		height: 1em;
-		border-radius: 999px;
-		background: var(--color-accent);
+	.detail-section summary::-webkit-details-marker {
+		display: none;
+	}
+	.detail-section summary :global(.detail-chevron) {
+		flex-shrink: 0;
+		transform: rotate(-90deg);
+		transition: transform 150ms ease;
+	}
+	.detail-section[open] summary :global(.detail-chevron) {
+		transform: rotate(0);
+	}
+	.detail-section[open] summary {
+		margin-bottom: 0.8rem;
+	}
+	.detail-section h3 {
+		min-width: 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.025em;
+		text-transform: uppercase;
+	}
+	.detail-rule {
+		flex: 1;
+		min-width: 0.5rem;
+		margin-left: 0.25rem;
+		border-top: 1px solid color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
 	}
 	.detail-section p {
 		white-space: pre-wrap;
