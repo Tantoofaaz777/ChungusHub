@@ -29,6 +29,7 @@
 import { createHash } from 'node:crypto';
 import { realpathSync, unlinkSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
+import { join } from 'node:path';
 
 export interface RunningInstance {
 	pid: number;
@@ -78,6 +79,9 @@ const REFUSAL_GAP_MS = 25;
  * their own address free and both run against one folder. `/tmp` is the one directory both of
  * those platforms agree on. Windows has no file at all: a pipe lives in a flat machine-global
  * namespace, which is what the hashed name is for.
+ *
+ * Android has no `/tmp` an app may write to, so the app that hosts the server there names a
+ * folder of its own in `CHUNGUS_LOCK_DIR`. Every launch on the phone comes from that app.
  */
 function addressFor(dataDir: string): string {
 	const canonical = realpathSync.native(dataDir);
@@ -87,7 +91,7 @@ function addressFor(dataDir: string): string {
 		.slice(0, 16);
 	return process.platform === 'win32'
 		? `\\\\.\\pipe\\chungushub-${key}`
-		: `/tmp/chungushub-${key}.sock`;
+		: join(process.env.CHUNGUS_LOCK_DIR || '/tmp', `chungushub-${key}.sock`);
 }
 
 /**

@@ -52,6 +52,7 @@ class LocalServerService : Service() {
             builder.environment().apply {
                 put("HOME", filesDir.absolutePath)
                 put("TMPDIR", cacheDir.absolutePath)
+                put("CHUNGUS_LOCK_DIR", cacheDir.absolutePath)
                 put("CHUNGUS_HOST", "127.0.0.1")
                 put("CHUNGUS_PORT", PORT.toString())
                 put("CHUNGUS_DATA_DIR", File(filesDir, "data").absolutePath)
