@@ -12,9 +12,9 @@
 	 * TitleBar rail instead). Four destinations, each an icon over its name (Settings →
 	 * Interface can leave the names out): Chats (Home, or
 	 * the chat you were in), Library, Builder (Settings → Prompt Builder) and Settings. The
-	 * chat-area panels belong to a chat and live behind the chat header's Tools. Left out
+	 * chat-area panels belong to a chat and live behind the chat header's menu. Left out
 	 * while a chat is on screen (AppShell, `inChat`), where the chat header carries the way
-	 * back and Tools.
+	 * back and the menu.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';

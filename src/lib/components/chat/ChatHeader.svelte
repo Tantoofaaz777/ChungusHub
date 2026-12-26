@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The open chat's header in the touch layout: the chat-area tools, then who the story is
+	 * The open chat's header in the touch layout: the chat's drawer, then who the story is
 	 * with and what it is played as and on, centred, then Find in chat.
 	 *
 	 * The title doubles as the Chat Setup trigger, opening that panel as a popup, so the
@@ -11,7 +11,7 @@
 	import ChatAvatars from '#lib/components/sidebar/ChatAvatars.svelte';
 	import ChatSetupChip from './ChatSetupChip.svelte';
 	import { portraitViewerStore } from '#lib/stores/portraitViewer.svelte.ts';
-	import ToolsDialog from '#lib/components/layout/ToolsDialog.svelte';
+	import ChatDrawer from '#lib/components/layout/ChatDrawer.svelte';
 	import { toolOpen, toolsNeedLook } from '#lib/components/layout/nav-actions.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
@@ -23,23 +23,23 @@
 	// A one-character story is named for its character, which is what a reader looks for;
 	// a group story keeps its own title, since no one face speaks for it.
 	let title = $derived(cast.length === 1 ? cast[0].name : (chat?.title ?? ''));
-	let toolsOpen = $state(false);
+	let drawerOpen = $state(false);
 </script>
 
 {#if chat}
 	<header class="chat-header">
-		<!-- Tools: the chat-area panels, used mid-story, so on the chat itself rather than
-		     behind the bottom bar, which the chat leaves out. -->
+		<!-- The drawer: this chat's shortcuts and tools, on the chat itself since the chat
+		     leaves the bottom bar out. -->
 		<button
 			type="button"
-			class={['chat-header-btn chat-header-tools', { 'is-open': toolsOpen || toolOpen() }]}
-			onclick={() => (toolsOpen = true)}
-			aria-label="Tools"
-			title="Tools"
+			class={['chat-header-btn chat-header-drawer', { 'is-open': drawerOpen || toolOpen() }]}
+			onclick={() => (drawerOpen = true)}
+			aria-label="Menu"
+			title="Menu"
 			aria-haspopup="dialog"
-			aria-expanded={toolsOpen}
+			aria-expanded={drawerOpen}
 		>
-			<Icon name="grid" class="w-5 h-5" />
+			<Icon name="sidebar" class="w-5 h-5" />
 			{#if toolsNeedLook()}<span class="chat-header-dot" aria-hidden="true"></span>{/if}
 		</button>
 
@@ -90,7 +90,7 @@
 
 	</header>
 
-	<ToolsDialog open={toolsOpen} onClose={() => (toolsOpen = false)} />
+	<ChatDrawer open={drawerOpen} onClose={() => (drawerOpen = false)} />
 
 {/if}
 
@@ -112,7 +112,7 @@
 		font-family: var(--font-ui);
 	}
 
-	.chat-header-tools {
+	.chat-header-drawer {
 		position: relative;
 	}
 

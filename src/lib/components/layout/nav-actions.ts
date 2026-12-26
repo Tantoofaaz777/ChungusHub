@@ -51,7 +51,7 @@ export async function goHome(): Promise<void> {
 
 export type Tool = { overlay: OverlayType; icon: 'slidersH' | 'brain' | 'threads'; label: string; hint: string };
 
-/** The chat-area panels behind Tools in the touch layout (Prompt Builder and Prompt Debug
+/** The chat-area panels in the touch layout's chat drawer (Prompt Builder and Prompt Debug
  *  follow them). Preset Controls is not here: on touch it is a sheet from the composer,
  *  beside Author's notes. */
 export const TOOLS: Tool[] = [
@@ -59,13 +59,13 @@ export const TOOLS: Tool[] = [
 	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
 ];
 
-/** One of the Tools panels is open. */
+/** One of the drawer's tool panels is open. */
 export function toolOpen(): boolean {
 	return uiStore.debugPanelOpen || TOOLS.some((t) => t.overlay === uiStore.activeOverlay);
 }
 
 /** What the desktop rail marks on its own buttons, one tap down in the touch layout: a
- *  prompt warning, or memory behind or failing. Drawn as a dot on the chat header's Tools. */
+ *  prompt warning, or memory behind or failing. Drawn as a dot on the chat header's menu button. */
 export function toolsNeedLook(): boolean {
 	const standing = memoryStore.standing;
 	return !!promptTokensStore.warning || standing.kind === 'behind' || standing.kind === 'error';

@@ -30,6 +30,7 @@
 		| 'copy'
 		| 'share'
 		| 'menu'
+		| 'sidebar'
 		| 'arrowLeft'
 		| 'arrowRight'
 		| 'stop'
@@ -233,6 +234,10 @@
 		},
 		menu: {
 			paths: ['M4 6h16M4 12h16M4 18h16']
+		},
+		// The chat drawer's button: a screen with the rail at its left.
+		sidebar: {
+			paths: ['M5.5 4h13A2.5 2.5 0 0121 6.5v11a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5v-11A2.5 2.5 0 015.5 4z', 'M7.5 9v6']
 		},
 		arrowLeft: {
 			paths: ['M19 12H5M12 19l-7-7 7-7']

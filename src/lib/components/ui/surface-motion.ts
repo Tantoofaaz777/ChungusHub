@@ -60,3 +60,13 @@ export function screenMotion(node: HTMLElement, { slide }: { slide: () => number
 		};
 	};
 }
+
+/** A drawer docked to the left edge: its whole width in, and back out the way it came. */
+export function drawerMotion(node: HTMLElement):
+	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
+	return ({ direction } = { direction: 'in' }) => ({
+		duration: reducedMotion(node) ? 0 : direction === 'out' ? SCREEN_EXIT_MS : SCREEN_ENTER_MS,
+		easing: cubicOut,
+		css: (_t, u) => `transform: translateX(${-100 * u}%);`
+	});
+}

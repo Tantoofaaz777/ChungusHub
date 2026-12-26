@@ -254,7 +254,7 @@
 	onMount(boot);
 
 	// The touch layout navigates with a bar docked to the bottom; the title bar is the
-	// desktop rail only. Not under an open chat, whose header carries the way back and Tools.
+	// desktop rail only. Not under an open chat, whose header carries the way back and the menu.
 	let navBarShown = $derived(!viewport.desktopLayout && !inChat());
 
 </script>

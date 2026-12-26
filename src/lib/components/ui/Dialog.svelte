@@ -2,14 +2,17 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { drawerMotion, scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
-	const panelMotion = (node: HTMLElement) => surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
+	// A drawer comes in from the edge it is docked to; every other panel rises a little.
+	const panelMotion = (node: HTMLElement) => placement === 'left'
+		? drawerMotion(node)
+		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center';
+	type DialogPlacement = 'top' | 'center' | 'left';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -40,6 +43,8 @@
 		/** Keep the established near-top position by default, while allowing compact
 		 *  action pickers to read as a popup in the middle of the screen. */
 		placement?: DialogPlacement;
+		/** The accessible name of a dialog that draws no title. */
+		label?: string;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
 		 *  and the backdrop stop dismissing. All three go together on purpose. Leaving
 		 *  the X while blocking the key would leave a button on screen that does
@@ -72,6 +77,7 @@
 		titleAlign = 'center',
 		titleDivider = true,
 		placement = 'top',
+		label,
 		dismissible = true,
 		bare = false,
 		fill = false,
@@ -209,7 +215,8 @@
 		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
 			? 'dialog-scrim--mobile-fullscreen'
 			: '', {
-			'dialog-scrim--centered': placement === 'center'
+			'dialog-scrim--centered': placement === 'center',
+			'dialog-scrim--left': placement === 'left'
 		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
@@ -217,6 +224,7 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby={title ? titleId : undefined}
+		aria-label={title ? undefined : label}
 		tabindex="-1"
 	>
 		<!-- Dialog panel wrapper - non-scrolling container for close button -->
@@ -226,7 +234,8 @@
 				: '', fill ? 'dialog-panel--fill' : '', mobileFullscreen
 				? 'dialog-panel--mobile-fullscreen'
 				: '', {
-				'dialog-panel--centered': placement === 'center'
+				'dialog-panel--centered': placement === 'center',
+				'dialog-panel--left': placement === 'left'
 			}]}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
@@ -235,7 +244,8 @@
 		>
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
-			{#if dismissible}
+			<!-- A drawer has none: it would sit on its first button. -->
+			{#if dismissible && placement !== 'left'}
 				<button
 					type="button"
 					class="absolute top-3 right-3 icon-btn hover:bg-bg-tertiary z-10"
@@ -338,6 +348,26 @@
 
 	.dialog-heading {
 		flex-shrink: 0;
+	}
+
+	/* A drawer: the height of the screen against its left edge, with the rest of the screen
+	   left showing to be tapped. Above the phone rules below, which it has to outrank. */
+	.dialog-scrim.dialog-scrim--left {
+		--dialog-inset: 0px;
+		justify-content: flex-start;
+		padding: 0;
+		overflow: hidden;
+		scrollbar-gutter: auto;
+	}
+
+	.dialog-panel.dialog-panel--left {
+		--dialog-max-h: 100dvh;
+		width: 82%;
+		max-width: 20rem !important;
+		height: 100dvh;
+		margin-bottom: 0;
+		border-width: 0 1px 0 0;
+		border-radius: 0;
 	}
 
 	@media (max-width: 700px) {

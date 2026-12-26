@@ -77,7 +77,7 @@ class UiStore {
 	// would stack the other on top of it.
 	lorebookEditorId = $state<string | null>(null);
 	// Prompt debug panel: a chat-area cover like the overlays, but opened from its own
-	// rail button or Tools sheet tile. Mutually exclusive with every other panel, no lock.
+	// rail button or chat drawer row. Mutually exclusive with every other panel, no lock.
 	debugPanelOpen = $state(false);
 	// The two-step New chat flow, guided through the Library panel itself: pick a
 	// character (step 'character'), then a persona (step 'persona'), then a fresh
