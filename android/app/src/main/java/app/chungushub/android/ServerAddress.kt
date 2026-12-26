@@ -21,10 +21,14 @@ data class ServerAddress(val url: String, val origin: String) {
         }
 
         private fun originOf(uri: URI): String? {
-            if (!uri.scheme.equals("https", true) || uri.rawUserInfo != null) return null
             val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+            // The local build also talks plain HTTP to the server running inside the phone.
+            val scheme = uri.scheme?.lowercase(Locale.ROOT)
+            val loopback = BuildConfig.LOCAL_SERVER && scheme == "http" && host == "127.0.0.1"
+            if ((scheme != "https" && !loopback) || uri.rawUserInfo != null) return null
             if (host.isBlank() || uri.port == 0 || uri.port < -1 || uri.port > 65535) return null
-            return "https://$host" + if (uri.port == -1 || uri.port == 443) "" else ":${uri.port}"
+            val defaultPort = if (loopback) 80 else 443
+            return "$scheme://$host" + if (uri.port == -1 || uri.port == defaultPort) "" else ":${uri.port}"
         }
     }
 }

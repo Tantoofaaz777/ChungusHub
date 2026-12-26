@@ -1,5 +1,6 @@
 package app.chungushub.android
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.content.ClipboardManager
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -63,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     private var chooserCallback: ValueCallback<Array<Uri>>? = null
     private var imeVisible = false
     private var backPending = false
+    private var startingLocal = false
     private var activityResumed = false
     private val speechWarmOwner = Any()
     private var stopReadingObserver: (() -> Unit)? = null
@@ -128,7 +131,13 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { goBack() }
         })
-        if (intent.action != SETTINGS_ACTION && !preferences.getString("url", "").isNullOrBlank()) connect()
+        if (BuildConfig.LOCAL_SERVER) {
+            addressInput.visibility = View.GONE
+            findViewById<View>(R.id.server_url_label).visibility = View.GONE
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+            connect()
+        }
+        else if (intent.action != SETTINGS_ACTION && !preferences.getString("url", "").isNullOrBlank()) connect()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -191,8 +200,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connect() {
+        if (BuildConfig.LOCAL_SERVER) { startLocal(); return }
         val selected = try { ServerAddress.parse(addressInput.text.toString()) }
         catch (_: Exception) { addressInput.error = "Enter a valid HTTPS address without credentials or query parameters."; return }
+        open(selected)
+    }
+
+    private fun startLocal() {
+        if (startingLocal) return
+        startingLocal = true
+        status.text = "Starting Chungus on this phone…"
+        LocalServerService.start(this) { error ->
+            startingLocal = false
+            if (isDestroyed) return@start
+            if (error != null) showSetup(error)
+            // Keep the open page when the server was already running.
+            else if (browser == null) open(ServerAddress.parse(LocalServerService.URL))
+            else closeSetup()
+        }
+    }
+
+    private fun open(selected: ServerAddress) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             status.setText(R.string.update_webview)

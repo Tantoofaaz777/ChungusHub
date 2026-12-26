@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 21
         versionName = "1.0.0"
+        buildConfigField("boolean", "LOCAL_SERVER", "false")
     }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -34,7 +35,20 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
         }
+        // Prototype that carries the server inside the APK. Run scripts/android-local.ts first.
+        create("local") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".local"
+            versionNameSuffix = "-local"
+            matchingFallbacks += "debug"
+            buildConfigField("boolean", "LOCAL_SERVER", "true")
+        }
     }
+}
+
+androidComponents {
+    // Bun must be extracted to disk to be executed.
+    onVariants(selector().withBuildType("local")) { it.packaging.jniLibs.useLegacyPackaging.set(true) }
 }
 
 dependencies {
