@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import java.io.File
+import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.zip.ZipInputStream
 
@@ -98,12 +99,35 @@ class LocalServerService : Service() {
                     when (line) {
                         BUSY_LINE -> awake.acquire(WAKE_LIMIT_MS)
                         IDLE_LINE -> sleep()
-                        else -> log.appendText(line + "\n")
+                        else -> if (line.startsWith(REPLY_LINE)) notifyReply(line.removePrefix(REPLY_LINE))
+                            else log.appendText(line + "\n")
                     }
                 }
             }
         }.onFailure { Log.w("ChungusServer", "Stopped reading the server output", it) }
         sleep() // The server is gone, so nothing is generating.
+    }
+
+    /** Tell the reader a chat reply is ready, unless they are already looking at the app. */
+    private fun notifyReply(json: String) {
+        if (appVisible) return
+        runCatching {
+            val reply = JSONObject(json)
+            val name = reply.getString("name").replace(Regex("[\\p{Cntrl}]"), " ").trim().take(120).ifBlank { "Chat" }
+            val target = ChatShortcutTarget(ServerAddress.parse(URL).origin, reply.getString("chatId"), name)
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(REPLIES, "Replies", NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(this, 0, ChatShortcuts.openIntent(this, target),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // One per chat: a newer reply replaces the older notice.
+            manager.notify(target.shortcutId, REPLY_ID, NotificationCompat.Builder(this, REPLIES)
+                .setSmallIcon(R.drawable.ic_globe)
+                .setContentTitle(name)
+                .setContentText(if (reply.getBoolean("ok")) "Reply ready" else "The reply could not be generated")
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build())
+        }.onFailure { Log.w("ChungusServer", "Could not notify about a reply", it) }
     }
 
     private fun sleep() { if (awake.isHeld) awake.release() }
@@ -169,6 +193,11 @@ class LocalServerService : Service() {
         // Printed by server/host-activity.ts. The limit covers a generation that never ends.
         private const val BUSY_LINE = "[host] generating"
         private const val IDLE_LINE = "[host] idle"
+        private const val REPLY_LINE = "[host] reply "
+        private const val REPLIES = "replies"
+        private const val REPLY_ID = 4243
+        /** Set by the activity, so nothing is announced to someone already reading. */
+        @Volatile var appVisible = false
         private const val WAKE_LIMIT_MS = 30 * 60 * 1000L
         private const val CHANNEL = "local-server"
         private const val STOP = "app.chungushub.android.STOP_SERVER"

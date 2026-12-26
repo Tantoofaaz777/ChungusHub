@@ -956,6 +956,21 @@ class ServerDatabase {
 		return rows.map((r) => this.mapChat(r));
 	}
 
+	/** Who a chat is with, for a notification: the character's name, else the chat's title. */
+	chatDisplayName(chatId: string): string {
+		const row = this.select<{ title: string; data_json: string | null }[]>(
+			'SELECT c.title, l.data_json FROM chats c LEFT JOIN character_library l ON l.id = c.character_id WHERE c.id = ?',
+			[chatId]
+		)[0];
+		try {
+			const name = (JSON.parse(row?.data_json ?? '{}') as { name?: unknown }).name;
+			if (typeof name === 'string' && name.trim()) return name.trim();
+		} catch {
+			// A damaged card falls back to the title.
+		}
+		return row?.title || 'Chat';
+	}
+
 	getChat(id: string): unknown {
 		const rows = this.select<Record<string, unknown>[]>('SELECT * FROM chats WHERE id = ?', [id]);
 		return rows[0] ? this.mapChat(rows[0]) : null;

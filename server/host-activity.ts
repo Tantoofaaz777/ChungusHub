@@ -6,6 +6,17 @@
  */
 export const BUSY_LINE = '[host] generating';
 export const IDLE_LINE = '[host] idle';
+export const REPLY_LINE = '[host] reply ';
+
+/** A chat reply landed or failed, for the app to notify about. Only chat turns are announced,
+ *  never the summaries and other calls behind them, and no message text leaves the server. */
+export function announceReply(
+	reply: { chatId: string; name: string; ok: boolean },
+	hosted = Boolean(process.env.CHUNGUS_APP_TOKEN),
+	say: (line: string) => void = console.log
+): void {
+	if (hosted) say(REPLY_LINE + JSON.stringify(reply));
+}
 
 let running = 0;
 

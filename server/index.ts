@@ -9,6 +9,7 @@ import './require-runtime';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { serveStaticAsset } from './static';
 import { fromHostApp } from './host-app';
+import { announceReply } from './host-activity';
 import { FontLibrary } from './fonts';
 import { parseReasoningRetention } from '../shared/reasoning-retention';
 import { renderUnlockPage } from './unlock-page';
@@ -1255,6 +1256,13 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 	};
 	logRequest();
 
+	const announce = (ok: boolean) => {
+		if (!committingChatId || controller.signal.aborted) return;
+		// A notification is a courtesy: it must never turn a saved reply into a failed one.
+		try { announceReply({ chatId: committingChatId, name: serverDb.chatDisplayName(committingChatId), ok }); }
+		catch (error) { console.warn('[host] could not announce a reply:', error); }
+	};
+
 	// A committing generation stamps its own clocks, because it also writes the row they land
 	// on and it is the one side that is present for every frame. The client keeps measuring
 	// its own for everything it still persists itself; the two never write the same column.
@@ -1343,6 +1351,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		if (completionError) {
 			emitGeneration(gen, { t: 'llm-error', id: msg.id, message: completionError });
 			settleGeneration(msg.id, gen, { error: completionError });
+			announce(false);
 			return;
 		}
 		// Before the frame that announces it, so a page told the turn is done can read it.
@@ -1370,11 +1379,13 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 		const spentSteeringIds = landed?.spentSteeringIds ?? [];
 		emitGeneration(gen, { t: 'llm-done', id: msg.id, result, committedMessageId, spentSteeringIds });
 		settleGeneration(msg.id, gen, { result, committedMessageId, spentSteeringIds });
+		if (committedMessageId && result.finishReason !== 'cancelled') announce(true);
 	} catch (e) {
 		if (e instanceof ConversationRecoveryError) broadcastSync('messages', null);
 		const message = e instanceof Error ? e.message : String(e);
 		emitGeneration(gen, { t: 'llm-error', id: msg.id, message });
 		settleGeneration(msg.id, gen, { error: message });
+		announce(false);
 		if (logOpen) {
 			const res: promptLog.PromptLogResult = {
 				status: controller.signal.aborted ? 'cancelled' : 'error',

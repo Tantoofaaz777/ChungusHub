@@ -37,15 +37,7 @@ class ChatShortcuts(private val activity: Activity) {
         val shortcut = ShortcutInfo.Builder(activity, target.shortcutId)
             .setShortLabel(target.title.take(40)).setLongLabel(target.title)
             .setIcon(Icon.createWithResource(activity, R.mipmap.chungus))
-            .setIntent(Intent(activity, MainActivity::class.java).apply {
-                action = OPEN_CHAT
-                data = Uri.parse("chungus://chat/${target.shortcutId}")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }).build()
-        check(preferences.edit().putString(target.shortcutId, JSONObject()
-            .put("origin", target.origin).put("chatId", target.chatId).put("title", target.title).toString()).commit()) {
-            "Could not save the chat shortcut."
-        }
+            .setIntent(openIntent(activity, target)).build()
         // Updating an existing pinned ID also refreshes its label after a chat rename.
         manager.updateShortcuts(listOf(shortcut))
         check(manager.requestPinShortcut(shortcut, null)) { "Your launcher could not add the shortcut. Try again from Chungus." }
@@ -83,5 +75,20 @@ class ChatShortcuts(private val activity: Activity) {
     fun payload(server: ServerAddress): JSONObject? = pending?.takeIf { it.target.origin == server.origin }
         ?.let { JSONObject().put("id", it.id).put("chatId", it.target.chatId) }
 
-    companion object { const val OPEN_CHAT = "app.chungushub.android.OPEN_CHAT" }
+    companion object {
+        const val OPEN_CHAT = "app.chungushub.android.OPEN_CHAT"
+
+        /** Record the target and return the intent that opens it, for shortcuts and notifications. */
+        fun openIntent(context: Context, target: ChatShortcutTarget): Intent {
+            check(context.getSharedPreferences("chat-shortcuts", Context.MODE_PRIVATE).edit().putString(target.shortcutId, JSONObject()
+                .put("origin", target.origin).put("chatId", target.chatId).put("title", target.title).toString()).commit()) {
+                "Could not save the chat shortcut."
+            }
+            return Intent(context, MainActivity::class.java).apply {
+                action = OPEN_CHAT
+                data = Uri.parse("chungus://chat/${target.shortcutId}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        }
+    }
 }

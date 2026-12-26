@@ -580,6 +580,7 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onPause() {
         activityResumed = false
+        LocalServerService.appVisible = false
         clipboard.cancel()
         sharedText.cancel()
         updatePageLifecycle()
@@ -594,6 +595,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         activityResumed = true
+        LocalServerService.appVisible = true
         browser?.onResume()
         updatePageLifecycle()
         notifyChatShortcut()
