@@ -240,6 +240,14 @@
 		if (uiStore.debugPanelOpen) uiStore.closeDebugPanel();
 	}
 
+	/** An open character or persona is a level of its own: Back and Escape return to its
+	 *  list. A brand-new one stays until it is saved or discarded. */
+	function closeEntryEditor(id: string) {
+		if (uiStore.guardBlocksNav()) return;
+		void characterLibraryStore.flushEntry(id);
+		uiStore.libraryEditorId = null;
+	}
+
 	// Keyboard shortcuts. Every binding is declared in `commands/shortcuts.svelte.ts`, which
 	// is also what the shortcuts sheet renders: this handler only asks what a press means and
 	// runs it. A shortcut may DECLINE (return false) and the key then reaches the browser
@@ -269,6 +277,7 @@
 				if (uiStore.debugPanelOpen) uiStore.closeDebugPanel();
 				else if (uiStore.activeOverlay) uiStore.closeOverlay(flush);
 				else if (uiStore.settingsOpen) uiStore.closeSettings();
+				else if (uiStore.libraryOpen && uiStore.libraryEditorId) closeEntryEditor(uiStore.libraryEditorId);
 				else if (uiStore.libraryOpen) uiStore.closeLibrary();
 				// Bottom of the ladder, and the reason there is no shortcut of its own for the
 				// composer: with nothing left to close, Escape is the way back to the box you
