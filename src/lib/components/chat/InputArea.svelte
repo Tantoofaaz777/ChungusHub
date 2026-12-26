@@ -116,7 +116,7 @@
 
 	let menuOpen = $state(false);
 
-	// The touch layout's composer has the desktop's shape with its own strip: Home, then the
+	// The touch layout's composer has the desktop's shape with its own strip of
 	// tools. What acts on the conversation itself lives in the chat header (ChatHeader).
 	let compact = $derived(!viewport.desktopLayout);
 	let personaDialogOpen = $state(false);
@@ -1115,9 +1115,6 @@
 						</button>
 					{/snippet}
 				</ChatMenu>
-				<button type="button" class="composer-icon-btn" onclick={handleGoHome} aria-label="Home" title="Home">
-					<Icon name="home" class="w-4 h-4" />
-				</button>
 				{@render contextButton()}
 				<span class="composer-divider" aria-hidden="true"></span>
 				<div class="composer-feature-group composer-scroll" {@attach fadeOverflow}
@@ -1532,7 +1529,7 @@
 		--composer-control-size: 2.25rem;
 	}
 
-	/* Home stays put; the tools after it scroll sideways when they outgrow the row. The
+	/* The menu and context ring stay put; the tools after them scroll sideways when they outgrow the row. The
 	   padding keeps the corner dots inside the clip, and the fade says there is more. */
 	.composer-scroll {
 		flex: 1;
