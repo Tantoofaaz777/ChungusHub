@@ -368,6 +368,11 @@
 		margin-bottom: 0;
 		border-width: 0 1px 0 0;
 		border-radius: 0;
+		/* Part of the screen rather than a card floating on it, so it takes the chat's own
+		   ground instead of the lighter float colour. */
+		background: var(--color-bg-primary);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
 	}
 
 	@media (max-width: 700px) {

@@ -2,19 +2,19 @@
 	/**
 	 * The open chat's drawer in the touch layout, opened from the chat header: New chat and
 	 * View character, then Library and Settings, which the navigation bar is not there to reach
-	 * from a chat, then the chat-area tools and the way to every other story.
+	 * from a chat, then the chat-area tools and this character's other chats.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
-	import { startChatWithCharacter } from '#lib/components/chat/chat-actions.ts';
+	import { openCharacterChats, startChatWithCharacter } from '#lib/components/chat/chat-actions.ts';
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
-	import { flushPanels, goHome, TOOLS, toggleSettingsTab, type Tool } from './nav-actions.ts';
+	import { flushPanels, TOOLS, toggleSettingsTab, type Tool } from './nav-actions.ts';
 
 	let { open, onClose }: { open: boolean; onClose: () => void } = $props();
 
@@ -147,7 +147,7 @@
 				</span>
 			</span>
 		</button>
-		{@render row('chat', 'Chats', 'All your stories', () => void goHome())}
+		{@render row('chat', 'Chats', "This character's chats", openCharacterChats)}
 	</nav>
 </Dialog>
 

@@ -1,31 +1,24 @@
 <script lang="ts">
 	/**
 	 * The open chat's own actions under a menu button, in the touch composer's strip: what acts on the
-	 * conversation rather than on the next message. Every row runs the same action the desktop
-	 * composer's Chat actions menu runs (chat-actions.ts). It opens upwards.
+	 * conversation rather than on the next message. The desktop composer's Chat actions menu carries
+	 * the same acts; Chats, New chat and View character are in the header's drawer here. It opens
+	 * upwards.
 	 */
 	import type { Snippet } from 'svelte';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import ChatPersonaDialog from './ChatPersonaDialog.svelte';
-	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
-	import { uiStore } from '#lib/stores/ui.svelte.ts';
-	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
-	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { canPinChatShortcut } from '#lib/services/android-client.ts';
-	import { openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
+	import { pinOpenChatShortcut } from './chat-actions.ts';
 
 	/** The button that opens the menu, drawn by the strip so it wears the strip's own style. */
 	let { trigger }: { trigger: Snippet<[boolean, () => void]> } = $props();
 
 	let chat = $derived(chatStore.activeChat);
-	let characterEntry = $derived.by(() => {
-		const id = chat?.characterId;
-		return id ? characterLibraryStore.entries.find((e) => e.id === id && e.type === 'character') ?? null : null;
-	});
 	let currentPersonaId = $derived(
 		(chatStore.currentChatState?.allMessages ?? []).find((m) => m.role === 'user')?.personaId ?? null
 	);
@@ -33,7 +26,6 @@
 	let menuOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let personaDialogOpen = $state(false);
-	let detailOpen = $state(false);
 	let shortcutBusy = $state(false);
 	let menuWrap = $state<HTMLDivElement | null>(null);
 
@@ -41,17 +33,6 @@
 
 	let rows = $derived<Row[][]>([
 		[
-			{ label: 'Chats', icon: 'chat', title: "Browse and search this character's chats", run: openCharacterChats },
-			{
-				label: 'New chat', icon: 'plus', disabled: !characterEntry,
-				title: characterEntry ? undefined : "This story's character is gone from the library",
-				run: () => startChatWithCharacter(characterEntry?.id)
-			},
-			{
-				label: 'View character', icon: 'user', disabled: !characterEntry,
-				title: characterEntry ? undefined : "This story's character is gone from the library",
-				run: () => (detailOpen = true)
-			},
 			{ label: 'Bookmarks', icon: 'star', run: () => (bookmarksOpen = true) },
 			...(canPinChatShortcut()
 				? [{
@@ -95,7 +76,6 @@
 		menuOpen = false;
 		bookmarksOpen = false;
 		personaDialogOpen = false;
-		detailOpen = false;
 	});
 </script>
 
@@ -135,14 +115,6 @@
 		chatId={chat.id}
 		{currentPersonaId}
 	/>
-	{#if detailOpen && characterEntry}
-		<CharacterDetailDialog
-			entry={characterEntry}
-			onClose={() => (detailOpen = false)}
-			onNewChat={(id) => { detailOpen = false; startChatWithCharacter(id); }}
-			onEdit={(id) => { detailOpen = false; uiStore.openLibraryEntry(id, 'character', () => lorebookStore.flush()); }}
-		/>
-	{/if}
 {/if}
 
 <style>
