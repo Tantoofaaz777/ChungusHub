@@ -777,6 +777,44 @@ class ServerDatabase {
 	}
 
 	/**
+	 * Every row gone, the schema and the settings named kept. Foreign keys are off for the
+	 * sweep because the order does not matter when nothing survives it.
+	 */
+	eraseAll(keepSettings: readonly string[] = []): void {
+		const tables = (
+			this.db
+				.query(
+					`SELECT name FROM sqlite_master WHERE type = 'table' AND name <> '_migrations'
+					 AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE 'messages\\_fts%' ESCAPE '\\'`
+				)
+				.all() as { name: string }[]
+		).map((row) => row.name);
+		// Messages first: their delete trigger feeds the search index from the row leaving.
+		tables.sort((a, b) => Number(b === 'messages') - Number(a === 'messages'));
+		const kept = keepSettings.map(() => '?').join(', ');
+		this.db.exec('PRAGMA foreign_keys = OFF');
+		try {
+			this.db.transaction(() => {
+				// Twice, in case a delete trigger writes into a table already emptied.
+				for (const name of [...tables, ...tables]) {
+					if (name === 'settings' && keepSettings.length) {
+						this.db.run(`DELETE FROM settings WHERE key NOT IN (${kept})`, [...keepSettings]);
+					} else {
+						this.db.run(`DELETE FROM "${name}"`);
+					}
+				}
+			})();
+		} finally {
+			this.db.exec('PRAGMA foreign_keys = ON');
+		}
+		this.contentMemo.clear();
+		this.rebuildSearchIndex();
+		// Deleted rows stay readable in free pages and the journal until these two run.
+		this.db.exec('VACUUM');
+		this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+	}
+
+	/**
 	 * Refresh the query planner's statistics where they have drifted. Cheap by design:
 	 * `analysis_limit` bounds each table's ANALYZE, and SQLite skips every table whose row
 	 * count has not moved enough to matter. Never fatal: stale statistics only cost speed,

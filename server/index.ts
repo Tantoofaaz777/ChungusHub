@@ -38,6 +38,7 @@ import { CONVERSATION_PROTOCOL } from '../shared/conversation';
 import type { PromptLogServiceTier } from '../shared/prompt-log';
 import { ConversationRecoveryError } from './conversation-storage';
 import { runBootSweeps } from './boot-sweeps';
+import { wipeData } from './wipe';
 import { backupService } from './backup/service';
 import { JOB_ENV, runJobChild } from './backup/job';
 import { assertBackupDirUsable, journalPath } from './backup/paths';
@@ -255,8 +256,8 @@ let dataAhead = false;
  * the swap is a launch away: without this the reader could spend an hour writing into an
  * install that is already scheduled to be replaced.
  */
-function quiesceForRestore(): void {
-	kickAllSockets('Restoring a backup');
+function quiesceForRestore(reason = 'Restoring a backup'): void {
+	kickAllSockets(reason);
 	// Generations outlive their socket, so the kick above leaves them running and holding
 	// answers for a database that is about to be replaced. This is the one place they are
 	// deliberately killed rather than detached.
@@ -268,7 +269,7 @@ function quiesceForRestore(): void {
 
 async function runRestore(id: string, manifestAt: number): Promise<void> {
 	try {
-		await backupService.restore(id, { quiesce: quiesceForRestore });
+		await backupService.restore(id, { quiesce: () => quiesceForRestore() });
 		maintenance = {
 			headline: 'Ready to restore',
 			detail: `Close ChungusHub and start it again. It puts your data back to ${new Date(manifestAt).toLocaleString()} on the next launch, before anything else runs.`,
@@ -757,6 +758,46 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
 		lastRestoreError = null;
 		void runRestore(manifest.id, manifest.createdAt);
 		return json({ started: true }, 202);
+	}
+	// Every chat, character, preset, connection and picture, gone for every device. The
+	// confirmation is typed and held in the client; the body here only rules out a stray POST.
+	if (path === '/api/data/wipe' && req.method === 'POST') {
+		const { confirm, backupFirst, deleteBackups } = (await req.json()) as {
+			confirm?: unknown;
+			backupFirst?: unknown;
+			deleteBackups?: unknown;
+		};
+		if (confirm !== 'delete-all-data') {
+			return json({ error: 'POST /api/data/wipe expects { confirm: "delete-all-data" }.' }, 400);
+		}
+		if (maintenance || backupService.isBusy()) {
+			return json({ error: 'A backup operation is already running. Wait for it to finish, then try again.' }, 409);
+		}
+		maintenance = {
+			headline: 'Deleting all data',
+			detail: 'This takes a moment.',
+			retry: true
+		};
+		try {
+			quiesceForRestore('Deleting all data');
+			// A copy made in order to be deleted a moment later is no copy.
+			if (backupFirst === true && deleteBackups !== true) {
+				await backupService.snapshot('manual', 'Before deleting all data', { prune: false });
+			}
+			// Kept with the backups, or the default retention would prune what is being kept.
+			await wipeData(deleteBackups === true ? [] : ['backupSettings']);
+			if (deleteBackups === true) backupService.remove(backupService.payload().snapshots.map((s) => s.id));
+			backupService.forgetChanges();
+			// Every other device compares this on reconnect and reloads.
+			dataEpoch = Date.now();
+			serverDb.setSetting('dataEpoch', String(dataEpoch));
+			return json({ ok: true });
+		} catch (error) {
+			console.error('[wipe] could not delete all data:', error);
+			return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+		} finally {
+			maintenance = null;
+		}
 	}
 	// Withdraw a claimed restore before the relaunch applies it. Nothing has been destroyed
 	// at that point (the claim is one small file), so the way back costs nothing, and an

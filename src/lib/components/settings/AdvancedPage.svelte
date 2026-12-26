@@ -4,6 +4,7 @@
 	import { promptHoldStore } from '#lib/stores/promptHold.svelte.ts';
 	import { HOLD_GATES } from '#lib/config/prompt-hold.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import DeleteAllDataDialog from './DeleteAllDataDialog.svelte';
 	import InfoTip from '#lib/components/ui/InfoTip.svelte';
 	import PillRow from '#lib/components/ui/PillRow.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -47,6 +48,8 @@
 		if (next === 'kept') deleteGuard.keep(rung);
 		else deleteGuard.openWindow(rung, Number(next));
 	}
+
+	let wipeOpen = $state(false);
 
 	let rebuilding = $state(false);
 	/** Pictures reached, failures included, so the count on screen never stalls on one. */
@@ -181,7 +184,24 @@
 			{/if}
 		</div>
 	</section>
+
+	<section class="card card--danger" data-setting="delete-all-data">
+		<div class="card-head">
+			<span class="card-title">Danger zone</span>
+			<InfoTip
+				text="Returns the app to a fresh install. Backups are kept unless you choose otherwise, and so are the access password and the allowed addresses."
+			/>
+		</div>
+		<div class="card-body">
+			<button type="button" class="card-btn card-btn--danger" onclick={() => (wipeOpen = true)}>
+				<Icon name="trash" class="w-3.5 h-3.5" strokeWidth={1.75} />
+				Delete all data
+			</button>
+		</div>
+	</section>
 </div>
+
+<DeleteAllDataDialog open={wipeOpen} onClose={() => (wipeOpen = false)} />
 
 <style>
 	.adv {
@@ -232,6 +252,12 @@
 		background: color-mix(in srgb, var(--color-bg-tertiary) 80%, transparent);
 		color: var(--color-text-primary);
 		border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+	}
+
+	.card-btn.card-btn--danger {
+		color: var(--color-error);
+		border-color: color-mix(in srgb, var(--color-error) 38%, transparent);
+		background: color-mix(in srgb, var(--color-error) 9%, transparent);
 	}
 
 	/* Stands where the button stands, so a run in progress reads as a state the card is in

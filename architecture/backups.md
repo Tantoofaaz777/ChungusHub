@@ -114,3 +114,9 @@ The settings ride the settings spine (`backupSettings`) and the server reads the
 3. `MIGRATIONS_FOR_TESTS` (db.ts) is exported for `schema-upgrade.test.ts` and `backup/backup.test.ts`. Nothing else may import it.
 4. The `backups` sync scope is declared in `shared/sync.ts` and typed on both ends, so a missing handler does not compile. What the compiler cannot see is that `service.ts` broadcasts through an injected callback rather than a literal `broadcastSync('backups')` in `index.ts`: the reachability scan in `contracts.test.ts` reads the pin call in `index.ts` and is satisfied by it.
 5. Every write into the data dir ↔ `markChanged()` (service.ts). `broadcastSync` covers all of them but three, and those three call it directly in `index.ts` (thumbnail write, copy and delete). Nothing checks this: a write that tells neither is data the schedule does not know exists.
+
+## Delete all data
+
+Settings → Advanced → Danger zone (`DeleteAllDataDialog.svelte`, `POST /api/data/wipe`) returns the install to what a fresh one holds, without a restart. Unlike a restore it swaps no file: `serverDb.eraseAll` empties every table and `server/wipe.ts` removes the folders a snapshot carries (a new entry in `SNAPSHOT_ENTRIES` is therefore wiped too), then runs the boot sweeps. The server holds its maintenance gate meanwhile and moves `dataEpoch`, so every device reloads.
+
+Backups are kept unless asked otherwise, along with the backup schedule, so default retention cannot prune what was kept. `security.json`, `allowlist.json` and the settings file stay, as they do through a restore. The page that asked also clears its `localStorage` and, on Android, the phone's read-aloud rules, which would otherwise be copied back into the database at the next start.

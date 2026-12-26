@@ -140,6 +140,12 @@ class BackupService {
 		serverDb.setSetting(CHANGED_AT_KEY, String(this.changedAt));
 	}
 
+	/** The data was erased: nothing written before now is owed a copy. */
+	forgetChanges(): void {
+		this.changedAt = 0;
+		this.persistedAt = 0;
+	}
+
 	state(): BackupJobState | null {
 		return this.job;
 	}

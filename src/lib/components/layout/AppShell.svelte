@@ -43,6 +43,7 @@
 		getServerConfig,
 		onReconnect
 	} from '#lib/services/transport.ts';
+	import { wipeRunning } from '#lib/services/wipe.ts';
 	import { backupStore } from '#lib/stores/backups.svelte.ts';
 	import { threadsConfigStore } from '#lib/threads/config.svelte.ts';
 	import { initSync } from '#lib/services/sync.ts';
@@ -243,7 +244,7 @@
 					// Re-read, not just re-checked: what answers after a reconnect can be an older
 					// build than the one this tab booted against, and a plain restart moves no epoch.
 					setDataAhead(config.dataAhead);
-					if (config.dataEpoch !== bootDataEpoch) window.location.reload();
+					if (config.dataEpoch !== bootDataEpoch && !wipeRunning()) window.location.reload();
 				})
 				.catch(() => {
 					// Still coming back up. The next reconnect asks again.
