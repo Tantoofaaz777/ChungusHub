@@ -40,6 +40,7 @@ import {
 	FONT_MONO,
 	DEFAULT_APPEARANCE,
 	LEGACY_THEME_MAP,
+	RETIRED_PALETTES,
 	OVERLAY_BY_MODE,
 	PALETTE_COLOR_KEYS,
 	proseQuoteDefault
@@ -182,8 +183,9 @@ function hex(value: unknown, fallback: string): string {
  */
 function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], customFonts: CustomFont[] = []): AppearanceState {
 	const d = DEFAULT_APPEARANCE;
+	const palette = (raw?.palette && RETIRED_PALETTES[raw.palette]) || raw?.palette;
 	return {
-		palette: known.some((p) => p.id === raw?.palette) ? raw!.palette! : d.palette,
+		palette: known.some((p) => p.id === palette) ? palette! : d.palette,
 		accent:
 			raw?.accent === 'custom' || accents.some((a) => a.id === raw?.accent)
 				? raw!.accent!

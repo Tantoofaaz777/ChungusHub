@@ -84,32 +84,8 @@ export const palettes: PaletteDef[] = [
 		}
 	},
 	{
-		id: 'amoled-dark',
-		name: 'AMOLED',
-		mode: 'dark',
-		colors: {
-			bgPrimary: '#000000',
-			bgSecondary: '#080a0b',
-			bgTertiary: '#131517',
-			bgElevated: '#161c1c',
-			textPrimary: '#e5ebe8',
-			textSecondary: '#a6b4b2',
-			textMuted: '#798b88',
-			userBubble: '#052422',
-			assistantBubble: '#090d0c',
-			border: '#223330',
-			borderSubtle: '#172320',
-			inputBg: '#101516',
-			cardBg: '#0c1011',
-			overlay: OVERLAY_BY_MODE.dark,
-			error: '#f08080',
-			success: '#6acba2',
-			warning: '#e9bc70'
-		}
-	},
-	{
 		id: 'amoled-neutral-dark',
-		name: 'AMOLED Neutral',
+		name: 'AMOLED',
 		mode: 'dark',
 		colors: {
 			bgPrimary: '#000000',
@@ -204,35 +180,6 @@ export const palettes: PaletteDef[] = [
 		}
 	},
 	{
-		id: 'nocturne-dark',
-		name: 'Nocturne',
-		mode: 'dark',
-		colors: {
-			// The only shipped palette built on a hue rather than a neutral, so the base
-			// tiers are taken a long way down from the violet the raised ones carry: a
-			// backdrop at full saturation is what makes a colored theme tiring to read on.
-			bgPrimary: '#150a2b',
-			bgSecondary: '#1e1140',
-			bgTertiary: '#2b0b59',
-			bgElevated: '#241348',
-			textPrimary: '#ece9f6',
-			textSecondary: '#b3aacb',
-			textMuted: '#8a82a4',
-			userBubble: '#401c8c',
-			assistantBubble: '#1f1139',
-			border: '#4a2c91',
-			borderSubtle: '#301a5c',
-			inputBg: '#241348',
-			cardBg: '#21123f',
-			overlay: 'rgb(0 0 0 / 68%)',
-			// Status colors stay the house set: they mean the same thing in every palette,
-			// and a red tinted toward the violet reads as decoration rather than a warning.
-			error: '#ef7f7f',
-			success: '#72cb9b',
-			warning: '#e6bb6a'
-		}
-	},
-	{
 		id: 'parchment-light',
 		name: 'Parchment',
 		mode: 'light',
@@ -273,7 +220,7 @@ export const accents: AccentDef[] = [
 	{ id: 'azure', name: 'Azure', dark: '#6fa8c7', light: '#2f6b93' },
 	{ id: 'amethyst', name: 'Amethyst', dark: '#a98ac9', light: '#74519f' },
 	{ id: 'silver', name: 'Silver', dark: '#b8b3ae', light: '#6b655f' },
-	// The brightest of the four warm accents, and the one Nocturne is built around.
+	// The brightest of the four warm accents.
 	{ id: 'marigold', name: 'Marigold', dark: '#f26b1d', light: '#b7480a' }
 ];
 
@@ -541,6 +488,12 @@ export const APPEARANCE_SCOPE: Record<keyof AppearanceState, AppearanceScope> = 
 	showTokenCount: 'chat',
 	showReasoningTokenCount: 'chat',
 	showGenerationTime: 'chat'
+};
+
+/** Shipped palettes that were removed, each mapped to the one that stands in for it.
+ *  A removed id with no entry falls back to the default. */
+export const RETIRED_PALETTES: Record<string, string> = {
+	'amoled-dark': 'amoled-neutral-dark'
 };
 
 /**
