@@ -13,8 +13,7 @@
 	 * Interface can leave the names out): Chats (Home, or
 	 * the chat you were in), Library, Builder (Settings → Prompt Builder) and Settings. The
 	 * chat-area panels belong to a chat and live behind the chat header's menu. Left out
-	 * while a chat is on screen (AppShell, `inChat`), where the chat header carries the way
-	 * back and the menu.
+	 * under an open chat while the keyboard is up (AppShell).
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';

@@ -3,6 +3,7 @@
 	import TitleBar from '#lib/components/layout/TitleBar.svelte';
 	import NavBar from '#lib/components/layout/NavBar.svelte';
 	import { inChat } from '#lib/components/layout/nav-actions.ts';
+	import { watchKeyboard } from '#lib/services/keyboard.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
@@ -255,15 +256,19 @@
 	onMount(boot);
 
 	// The touch layout navigates with a bar docked to the bottom; the title bar is the
-	// desktop rail only. Not under an open chat, whose header carries the way back and the menu.
-	let navBarShown = $derived(!viewport.desktopLayout && !inChat());
+	// desktop rail only. Under an open chat it steps aside while the keyboard is up, so the
+	// composer sits on the keyboard.
+	let keyboardOpen = $state(false);
+	onMount(() => watchKeyboard((open) => (keyboardOpen = open)));
+	let navBarShown = $derived(!viewport.desktopLayout && !(inChat() && keyboardOpen));
 
 </script>
 
 <div class={['app-shell surface-shell', {
 	'desktop-shell': viewport.desktopLayout,
 	'desktop-right': viewport.desktopLayout && desktopLayoutStore.side === 'right',
-	'touch-shell': !viewport.desktopLayout
+	'touch-shell': !viewport.desktopLayout,
+	'has-nav-bar': navBarShown
 }]}>
 	{#if viewport.desktopLayout}<TitleBar />{/if}
 	<ToastContainer />

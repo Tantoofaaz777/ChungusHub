@@ -29,6 +29,7 @@
 
   const themeColorSelector = 'meta[name="theme-color"]';
   let reportedBars;
+  let keyboardVisible;
   function syncSystemBars(force = false) {
     const meta = document.querySelector(themeColorSelector);
     const color = meta?.content || null;
@@ -176,6 +177,13 @@
   window.ChungusAndroidClient = Object.freeze({
     version: 1,
     get foreground() { return foreground; },
+    get keyboardVisible() { return keyboardVisible; },
+    setKeyboard: visible => {
+      visible = Boolean(visible);
+      if (keyboardVisible === visible) return;
+      keyboardVisible = visible;
+      window.dispatchEvent(new Event('chungus-android-keyboard'));
+    },
     setForeground: active => {
       active = Boolean(active);
       if (foreground === active) return;

@@ -1380,6 +1380,11 @@
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
 	}
 
+	/* The navigation bar below already clears that inset. */
+	:global(.has-nav-bar) .input-shell {
+		padding-bottom: clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem);
+	}
+
 	/* The composer tracks the transcript's content column (--chat-content-max,
 	   app.css), not the chat shell: above the dock breakpoint the shell is a share
 	   of the screen, and the box you type into has to sit exactly over the text it

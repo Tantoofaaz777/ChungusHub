@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            notifyKeyboard()
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
             if (bottomInset != bars.bottom) {
                 bottomInset = bars.bottom
@@ -595,6 +596,12 @@ class MainActivity : AppCompatActivity() {
         SpeechEnginePool.foreground(applicationContext, speechWarmOwner, warm)
         if (view == null || browser !== view || server?.trusts(view.url.orEmpty()) != true) return
         view.evaluateJavascript("window.ChungusAndroidClient?.setForeground?.($activityResumed)", null)
+        notifyKeyboard()
+    }
+    /** The page cannot tell a closed keyboard from the cursor left in its field. */
+    private fun notifyKeyboard() {
+        val view = browser ?: return
+        if (server?.trusts(view.url.orEmpty()) == true) view.evaluateJavascript("window.ChungusAndroidClient?.setKeyboard?.($imeVisible)", null)
     }
     override fun onPause() {
         activityResumed = false
