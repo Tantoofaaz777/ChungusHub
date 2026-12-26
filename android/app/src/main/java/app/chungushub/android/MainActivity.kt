@@ -131,14 +131,23 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { goBack() }
         })
-        if (BuildConfig.LOCAL_SERVER) {
-            addressInput.visibility = View.GONE
-            findViewById<View>(R.id.server_url_label).visibility = View.GONE
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-            connect()
+        if (LocalServerService.available(this)) {
+            findViewById<View>(R.id.local_choice).visibility = View.VISIBLE
+            findViewById<Button>(R.id.run_local).setOnClickListener { startLocal() }
         }
-        else if (intent.action != SETTINGS_ACTION && !preferences.getString("url", "").isNullOrBlank()) connect()
+        if (intent.action != SETTINGS_ACTION) resumeChoice()
     }
+
+    /** Open what was chosen last time. Nothing chosen yet leaves the setup screen up. */
+    private fun resumeChoice() {
+        if (usesLocal()) startLocal()
+        else if (!preferences.getString("url", "").isNullOrBlank()) connect()
+    }
+
+    // No saved mode means an install from before there was a choice: it has an address or nothing.
+    private fun usesLocal() = preferences.getString("mode", null) == "local" && LocalServerService.available(this)
+
+    private fun configuredUrl() = if (usesLocal()) LocalServerService.URL else preferences.getString("url", "").orEmpty()
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -148,7 +157,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == ChatShortcuts.OPEN_CHAT) {
             restoreChatShortcut(intent, null)
             if (chatShortcuts.pending != null) {
-                if (browser == null) connect()
+                if (browser == null) resumeChoice()
                 else { closeSetup(); notifyChatShortcut() }
             }
         }
@@ -181,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.action != ChatShortcuts.OPEN_CHAT && state?.getBoolean("chatShortcutState") != true) return
         chatShortcuts.clearPending()
         runCatching {
-            val configured = ServerAddress.parse(preferences.getString("url", "").orEmpty())
+            val configured = ServerAddress.parse(configuredUrl())
             if (state?.getBoolean("chatShortcutState") == true) chatShortcuts.restore(state, configured)
             else chatShortcuts.capture(intent, configured)
         }.onFailure { toast(it.message ?: "Could not open the chat shortcut.") }
@@ -200,15 +209,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connect() {
-        if (BuildConfig.LOCAL_SERVER) { startLocal(); return }
-        val selected = try { ServerAddress.parse(addressInput.text.toString()) }
+        val selected = try { ServerAddress.parse(addressInput.text.toString()).also { require(it.origin.startsWith("https://")) } }
         catch (_: Exception) { addressInput.error = "Enter a valid HTTPS address without credentials or query parameters."; return }
-        open(selected)
+        if (!open(selected)) return
+        preferences.edit().putString("mode", "remote").putString("url", selected.url).apply()
+        addressInput.setText(selected.url)
+        startingLocal = false
+        LocalServerService.stop(this)
     }
 
     private fun startLocal() {
         if (startingLocal) return
         startingLocal = true
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         status.text = "Starting Chungus on this phone…"
         LocalServerService.start(this) { error ->
             startingLocal = false
@@ -216,16 +229,20 @@ class MainActivity : AppCompatActivity() {
             if (error != null) { showSetup(error); return@start }
             CookieManager.getInstance().setCookie(LocalServerService.URL, LocalServerService.cookie())
             // Keep the open page when the server was already running.
-            if (browser == null) open(ServerAddress.parse(LocalServerService.URL))
+            // Remembered only once it works, so a failure does not become the next launch.
+            preferences.edit().putString("mode", "local").apply()
+            val local = ServerAddress.parse(LocalServerService.URL)
+            // Keep the open page when it is already this server's.
+            if (browser == null || server?.origin != local.origin) open(local)
             else closeSetup()
         }
     }
 
-    private fun open(selected: ServerAddress) {
+    private fun open(selected: ServerAddress): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             status.setText(R.string.update_webview)
-            return
+            return false
         }
         hideKeyboard()
         ReadAloudService.serverChanged(selected.origin)
@@ -238,8 +255,6 @@ class MainActivity : AppCompatActivity() {
         pageBarColor = DEFAULT_BAR_COLOR
         server = selected
         chatShortcuts.serverChanged(selected)
-        preferences.edit().putString("url", selected.url).apply()
-        addressInput.setText(selected.url)
         val view = createBrowser(selected)
         browser = view
         findViewById<FrameLayout>(R.id.web_container).addView(view,
@@ -248,6 +263,7 @@ class MainActivity : AppCompatActivity() {
         status.text = ""
         refreshPage()
         view.loadUrl(selected.url)
+        return true
     }
 
     @SuppressLint("SetJavaScriptEnabled")

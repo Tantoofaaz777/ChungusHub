@@ -238,21 +238,23 @@ O destaque respeita as palavras removidas pelas regras de TTS e fica vinculado �
 
 Atualize a VPS e instale o APK 0.1.12 por cima do atual. A sincronização usa as frases que já eram geradas, sem mudar a voz, a divisão do áudio ou a leitura em segundo plano. WebViews sem suporte à API de destaque continuam reproduzindo áudio normalmente.
 
-## Protótipo: servidor dentro do celular
+## Rodar no próprio celular
 
-O tipo de build `local` leva o Bun oficial para Android, o servidor e a interface dentro do APK.
-Instala ao lado do app normal, como **Chungus Local**, e só funciona em aparelhos ARM64.
+Na primeira abertura o app pergunta: **Connect** a um servidor, ou **Run on this phone**. No segundo
+caso ele roda o servidor com o Bun oficial para Android, incluído no APK (só ARM64; nos outros
+aparelhos a opção não aparece). Dá para trocar em **Settings → Android app**. Cada modo tem os seus
+dados: nada é sincronizado, e desinstalar apaga os dados do celular.
+
+Antes de compilar, gere o conteúdo que vai no APK. Sem ele, o release falha e o debug sai sem o
+modo local.
 
 ```powershell
 bun scripts/android-local.ts
 ```
 
 ```powershell
-.\android\gradlew.bat -p android :app:assembleLocal
+.\android\gradlew.bat -p android :app:assembleRelease
 ```
-
-O APK fica em `android/app/build/outputs/apk/local/app-local.apk`. Os dados ficam no armazenamento
-privado do app: desinstalar apaga tudo, e nada é sincronizado com outra instalação.
 
 A porta 4242 em `127.0.0.1` é visível a outros apps do aparelho, então o app gera um código a cada
 início do servidor e só a própria WebView o recebe; pedidos sem ele levam 403.

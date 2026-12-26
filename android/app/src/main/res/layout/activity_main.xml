@@ -34,6 +34,16 @@
                         android:stateListAnimator="@null" android:text="@string/resume_chat" android:textAllCaps="false"
                         android:textColor="#C9CACC" android:textSize="15sp" android:visibility="gone" />
                 </LinearLayout>
+                <LinearLayout android:id="@+id/local_choice" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:orientation="vertical" android:padding="16dp"
+                    android:background="@drawable/setup_card" android:visibility="gone">
+                    <Button android:id="@+id/run_local" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="52dp" android:background="@drawable/button_primary" android:stateListAnimator="@null"
+                        android:text="@string/run_local" android:textAllCaps="false" android:textColor="#141516"
+                        android:textSize="16sp" android:fontFamily="sans-serif-medium" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                        android:gravity="center" android:text="@string/run_local_help" android:textColor="#A8A9AB" android:textSize="13sp" />
+                </LinearLayout>
                 <TextView android:id="@+id/setup_message" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="14dp" android:gravity="center" android:textColor="#A8A9AB" android:textSize="14sp" />
             </LinearLayout>

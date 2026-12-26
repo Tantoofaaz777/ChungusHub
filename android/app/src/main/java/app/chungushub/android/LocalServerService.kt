@@ -21,11 +21,12 @@ import java.util.zip.ZipInputStream
 
 /**
  * Runs the Chungus server inside the phone: the Bun binary shipped as `libbun.so`, on the
- * server bundle unpacked from assets. Only the `local` build type declares this service.
+ * server bundle unpacked from assets.
  */
 class LocalServerService : Service() {
     private var process: Process? = null
     private var starting = false
+    @Volatile private var stopped = false
     private val awake by lazy {
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Chungus:generation")
@@ -68,6 +69,8 @@ class LocalServerService : Service() {
             }
             val started = builder.start()
             process = started
+            // Stop may have been pressed while the files were still being unpacked.
+            if (stopped) started.destroy()
             log.writeText("")
             Thread { follow(started, log) }.start()
             val deadline = System.currentTimeMillis() + 60_000
@@ -154,6 +157,7 @@ class LocalServerService : Service() {
     }
 
     override fun onDestroy() {
+        stopped = true
         process?.destroy()
         process = null
         sleep()
@@ -161,7 +165,7 @@ class LocalServerService : Service() {
     }
 
     companion object {
-        private const val PORT = 4242
+        const val PORT = 4242
         // Printed by server/host-activity.ts. The limit covers a generation that never ends.
         private const val BUSY_LINE = "[host] generating"
         private const val IDLE_LINE = "[host] idle"
@@ -175,6 +179,16 @@ class LocalServerService : Service() {
         /** The secret the running server asks of every request, for the app's own WebView. */
         fun cookie(): String = "chungus_app=$token; Path=/; HttpOnly; SameSite=Strict"
         private var listener: ((String?) -> Unit)? = null
+
+        /** False on a phone without ARM64, and in a build made without the server payload. */
+        fun available(context: Context): Boolean =
+            File(context.applicationInfo.nativeLibraryDir, "libbun.so").isFile &&
+                context.assets.list("")?.contains("server.zip") == true
+
+        fun stop(context: Context) {
+            listener = null
+            context.stopService(Intent(context, LocalServerService::class.java))
+        }
 
         /** Start the server if needed; `ready` gets null once it answers, or the reason it could not. */
         fun start(context: Context, ready: (String?) -> Unit) {

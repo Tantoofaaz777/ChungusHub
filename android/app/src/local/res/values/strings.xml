@@ -1,6 +1,0 @@
-<resources>
-    <string name="app_name">Chungus Local</string>
-    <string name="connect_description">Chungus runs entirely on this phone.</string>
-    <string name="connect">Start</string>
-    <string name="settings_help">Your chats are stored inside this app. Uninstalling it deletes them.</string>
-</resources>

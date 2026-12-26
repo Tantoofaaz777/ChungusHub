@@ -1,10 +1,10 @@
 /**
- * Prepare what the Android `local` build type carries inside the APK:
+ * Prepare what the Android app needs inside the APK to run the server on the phone:
  *
  *   android/app/src/local/assets/server.zip    server bundle, built client, default characters
  *   android/app/src/local/jniLibs/arm64-v8a/libbun.so   the official Bun build for Android
  *
- * Run: bun scripts/android-local.ts, then `gradlew :app:assembleLocal` in android/.
+ * Run: bun scripts/android-local.ts, then `gradlew :app:assembleRelease` in android/.
  */
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -77,4 +77,11 @@ await new Promise<void>((resolve, reject) => {
 		archive.readEntry();
 	});
 });
+// Android refuses to install an APK that has native code but none for the phone's processor.
+// These placeholders keep the other phones installable; the app finds no Bun there and only
+// offers to connect to a server.
+for (const abi of ['armeabi-v7a', 'x86', 'x86_64']) {
+	mkdirSync(join(target, 'jniLibs', abi), { recursive: true });
+	writeFileSync(join(target, 'jniLibs', abi, 'libplaceholder.so'), '');
+}
 console.log('Android local payload ready.');

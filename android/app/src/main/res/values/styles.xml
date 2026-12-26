@@ -13,7 +13,9 @@
     </style>
     <string name="server_settings">Chungus server</string>
     <string name="app_name">Chungus</string>
-    <string name="connect_description">Connect to the same server you use in your browser.</string>
+    <string name="connect_description">Connect to your server, or run Chungus on this phone.</string>
+    <string name="run_local">Run on this phone</string>
+    <string name="run_local_help">No server needed. Chats stay inside the app, and uninstalling it deletes them.</string>
     <string name="server_url_label">Server HTTPS address</string>
     <string name="server_url_hint">https://chungus.yourdomain.com</string>
     <string name="connect">Connect</string>
