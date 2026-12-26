@@ -21,7 +21,7 @@
 	let { entry, onClose, onNewChat, onEdit, onDelete }: Props = $props();
 
 	let name = $derived(entry.identity.name || 'Unnamed Character');
-	let portrait = $derived(imageService.thumbnailUrl(entry.identity.imageUrl));
+	let portrait = $derived(imageService.imageUrl(entry.identity.imageUrl));
 	let tags = $derived(entry.identity.tags ?? []);
 
 	// Sections that start expanded; every other one starts collapsed.
@@ -66,44 +66,43 @@
 
 <Dialog open {onClose} size="xl" bare mobileFullscreen>
 	<div class="detail">
-		<header class="detail-head">
-			<div class="detail-portrait">
+		<div class="detail-scroll panel-scroll">
+			<!-- The portrait as a cover that scrolls away with the sheet. -->
+			<header class={['detail-head', { 'detail-cover': portrait }]}>
 				{#if portrait}
 					<img src={portrait} alt={name} style={portraitFocusAim(entry.identity.portraitFocus)} />
-				{:else}
-					<Icon name="user" class="w-10 h-10 text-text-muted" strokeWidth={1} />
 				{/if}
-			</div>
-			<div class="detail-id">
-				<h2 class="detail-name">{name}</h2>
-				{#if entry.identity.alias?.trim()}
-					<p class="detail-alias">{entry.identity.alias.trim()}</p>
-				{/if}
-				{#if tags.length}
-					<div class="detail-tags">
-						{#each tags as tag (tag)}<span>{tag}</span>{/each}
-					</div>
-				{/if}
-			</div>
-		</header>
+				<div class="detail-id">
+					<h2 class="detail-name">{name}</h2>
+					{#if entry.identity.alias?.trim()}
+						<p class="detail-alias">{entry.identity.alias.trim()}</p>
+					{/if}
+					{#if tags.length}
+						<div class="detail-tags">
+							{#each tags as tag (tag)}<span>{tag}</span>{/each}
+						</div>
+					{/if}
+				</div>
+			</header>
 
-		<div class="detail-scroll panel-scroll">
-			{#if sections.length}
-				{#each sections as section (section.key)}
-					<details class="detail-section" open={OPEN_BY_DEFAULT.has(section.key)}>
-						<summary>
-							<Icon name="chevronDown" class="detail-chevron w-3.5 h-3.5" />
-							<!-- Alternate greetings are the only keys outside the map. -->
-							<Icon name={SECTION_ICONS[section.key] ?? 'chat'} class="w-4 h-4 shrink-0" />
-							<h3>{section.label}</h3>
-							<span class="detail-rule" aria-hidden="true"></span>
-						</summary>
-						<p>{section.text}</p>
-					</details>
-				{/each}
-			{:else}
-				<p class="detail-empty">This character has nothing written yet.</p>
-			{/if}
+			<div class="detail-body">
+				{#if sections.length}
+					{#each sections as section (section.key)}
+						<details class="detail-section" open={OPEN_BY_DEFAULT.has(section.key)}>
+							<summary>
+								<Icon name="chevronDown" class="detail-chevron w-3.5 h-3.5" />
+								<!-- Alternate greetings are the only keys outside the map. -->
+								<Icon name={SECTION_ICONS[section.key] ?? 'chat'} class="w-4 h-4 shrink-0" />
+								<h3>{section.label}</h3>
+								<span class="detail-rule" aria-hidden="true"></span>
+							</summary>
+							<p>{section.text}</p>
+						</details>
+					{/each}
+				{:else}
+					<p class="detail-empty">This character has nothing written yet.</p>
+				{/if}
+			</div>
 		</div>
 
 		<footer class="detail-foot">
@@ -135,34 +134,42 @@
 		flex: 1;
 	}
 	.detail-head {
+		padding: 1rem 3rem 0 1.25rem;
+	}
+	.detail-cover {
+		position: relative;
 		display: flex;
-		gap: 1rem;
-		align-items: center;
-		padding: 1rem 3rem 1rem 1.25rem;
-		border-bottom: 1px solid var(--color-border-subtle);
-		flex-shrink: 0;
+		align-items: flex-end;
+		aspect-ratio: 4 / 3;
+		width: 100%;
+		max-height: 22rem;
+		padding: 0 1.25rem;
 	}
-	.detail-portrait {
-		width: 5rem;
-		aspect-ratio: 1;
-		flex-shrink: 0;
-		border-radius: 50%;
-		overflow: hidden;
-		background: var(--color-bg-tertiary);
-		display: grid;
-		place-items: center;
-	}
-	.detail-portrait img {
+	.detail-cover img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		/* Fading the picture itself blends into any theme's panel colour. */
+		mask-image: linear-gradient(#000 55%, transparent);
+	}
+	.detail-cover .detail-id {
+		position: relative;
+		text-shadow: 0 0 0.5rem var(--color-bg-primary);
+	}
+	/* The close button is the Dialog's own; over a picture it needs a backing. */
+	:global(.dialog-panel:has(.detail-cover) > button[aria-label='Close dialog']) {
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-bg-primary) 70%, transparent);
+		color: var(--color-text-primary);
 	}
 	.detail-id {
 		min-width: 0;
 	}
 	.detail-name {
-		font-size: 1.25rem;
-		font-weight: 600;
+		font-size: 1.5rem;
+		font-weight: 700;
 		color: var(--color-text-primary);
 		overflow-wrap: anywhere;
 	}
@@ -187,7 +194,9 @@
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 0.5rem 1.25rem 1rem;
+	}
+	.detail-body {
+		padding: 0 1.25rem 1rem;
 	}
 	/* The same section header as the Threads panel: chevron, icon, label, rule. */
 	.detail-section {
