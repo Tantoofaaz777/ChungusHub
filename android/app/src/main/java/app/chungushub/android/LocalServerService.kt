@@ -128,7 +128,7 @@ class LocalServerService : Service() {
                 .setSmallIcon(R.drawable.ic_stat_chungus)
                 .setLargeIcon(BitmapFactory.decodeResource(resources, R.mipmap.chungus))
                 .setContentTitle(name)
-                .setContentText(if (reply.getBoolean("ok")) "Reply ready" else "The reply could not be generated")
+                .setContentText(if (reply.getBoolean("ok")) "Come back, your reply is ready!" else "The reply could not be generated")
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 // A group of its own keeps it from being bundled under the server's notice.
@@ -178,7 +178,7 @@ class LocalServerService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, javaClass).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_chungus)
-            .setContentTitle("Chungus is running on this phone")
+            .setContentTitle("Chungus is running")
             .setContentIntent(open)
             .addAction(0, "Stop", stop)
             .setOngoing(true)

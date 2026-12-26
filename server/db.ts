@@ -963,7 +963,7 @@ class ServerDatabase {
 			[chatId]
 		)[0];
 		try {
-			const name = (JSON.parse(row?.data_json ?? '{}') as { name?: unknown }).name;
+			const name = (JSON.parse(row?.data_json ?? '{}') as { identity?: { name?: unknown } }).identity?.name;
 			if (typeof name === 'string' && name.trim()) return name.trim();
 		} catch {
 			// A damaged card falls back to the title.
