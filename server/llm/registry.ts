@@ -9,6 +9,7 @@
  * implementation instead. Either way, one profile file + one line in
  * providers/index.ts is the whole registration.
  */
+import { whileGenerating } from '../host-activity';
 import { createHash } from 'node:crypto';
 import type {
 	LLMCompletionOptions,
@@ -224,8 +225,10 @@ export async function complete(
 	options: LLMCompletionOptions & { routing?: RoutingConfig | null }
 ): Promise<LLMCompletionResult> {
 	const { routing, ...rest } = options;
-	if (name === 'vertexai') return completeVertex(connectionId, rest);
-	return configure(connectionId, name).complete({ ...rest, providerRouting: routingFor(name, routing) });
+	return whileGenerating(async () => {
+		if (name === 'vertexai') return completeVertex(connectionId, rest);
+		return configure(connectionId, name).complete({ ...rest, providerRouting: routingFor(name, routing) });
+	});
 }
 
 export async function validateCredentials(connectionId: string, name: ProviderName, model?: string, signal?: AbortSignal): Promise<boolean> {

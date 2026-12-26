@@ -254,5 +254,9 @@ bun scripts/android-local.ts
 O APK fica em `android/app/build/outputs/apk/local/app-local.apk`. Os dados ficam no armazenamento
 privado do app: desinstalar apaga tudo, e nada é sincronizado com outra instalação.
 
-Limitações do protótipo: a porta 4242 em `127.0.0.1` não pede senha, então outros apps do mesmo
-aparelho conseguem acessá-la; não há wake lock, então a geração pode parar com a tela apagada.
+A porta 4242 em `127.0.0.1` é visível a outros apps do aparelho, então o app gera um código a cada
+início do servidor e só a própria WebView o recebe; pedidos sem ele levam 403.
+
+O processador fica acordado só enquanto há uma geração (no máximo 30 minutos sem uma nova). Para
+funcionar com a tela apagada, deixe a bateria do app como **Sem restrições** nas configurações do
+Android.

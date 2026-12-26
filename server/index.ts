@@ -8,6 +8,7 @@
 import './require-runtime';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { serveStaticAsset } from './static';
+import { fromHostApp } from './host-app';
 import { FontLibrary } from './fonts';
 import { parseReasoningRetention } from '../shared/reasoning-retention';
 import { renderUnlockPage } from './unlock-page';
@@ -1669,6 +1670,9 @@ function serve(hostname: string) {
 		async fetch(req, srv) {
 			const url = new URL(req.url);
 			const path = url.pathname;
+
+			// Ahead of everything, static files and the login included.
+			if (!fromHostApp(req.headers.get('cookie'))) return new Response('Forbidden', { status: 403 });
 
 			// Only local proxies may supply a visitor address. Use their appended peer,
 			// never the visitor-controlled prefix, and keep unknown public visitors gated.

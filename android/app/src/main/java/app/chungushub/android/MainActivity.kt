@@ -213,9 +213,10 @@ class MainActivity : AppCompatActivity() {
         LocalServerService.start(this) { error ->
             startingLocal = false
             if (isDestroyed) return@start
-            if (error != null) showSetup(error)
+            if (error != null) { showSetup(error); return@start }
+            CookieManager.getInstance().setCookie(LocalServerService.URL, LocalServerService.cookie())
             // Keep the open page when the server was already running.
-            else if (browser == null) open(ServerAddress.parse(LocalServerService.URL))
+            if (browser == null) open(ServerAddress.parse(LocalServerService.URL))
             else closeSetup()
         }
     }

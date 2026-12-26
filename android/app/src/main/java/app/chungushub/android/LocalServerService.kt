@@ -10,13 +10,13 @@ import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import java.io.File
-import java.net.InetSocketAddress
-import java.net.Socket
+import java.security.SecureRandom
 import java.util.zip.ZipInputStream
 
 /**
@@ -26,6 +26,11 @@ import java.util.zip.ZipInputStream
 class LocalServerService : Service() {
     private var process: Process? = null
     private var starting = false
+    private val awake by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Chungus:generation")
+            .apply { setReferenceCounted(false) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -48,7 +53,7 @@ class LocalServerService : Service() {
             val binary = File(applicationInfo.nativeLibraryDir, "libbun.so")
             val log = File(filesDir, "server.log")
             val builder = ProcessBuilder(binary.absolutePath, File(app, "server.js").absolutePath)
-                .directory(app).redirectErrorStream(true).redirectOutput(log)
+                .directory(app).redirectErrorStream(true)
             builder.environment().apply {
                 put("HOME", filesDir.absolutePath)
                 put("TMPDIR", cacheDir.absolutePath)
@@ -58,11 +63,17 @@ class LocalServerService : Service() {
                 put("CHUNGUS_DATA_DIR", File(filesDir, "data").absolutePath)
                 put("CHUNGUS_BACKUP_DIR", File(filesDir, "backups").absolutePath)
                 put("CHUNGUS_NO_OPEN", "1")
+                token = newToken()
+                put("CHUNGUS_APP_TOKEN", token)
             }
             val started = builder.start()
             process = started
+            log.writeText("")
+            Thread { follow(started, log) }.start()
             val deadline = System.currentTimeMillis() + 60_000
-            while (!listening()) {
+            // Wait for our own process to announce itself. A port that answers proves nothing:
+            // another app could be holding it, and would be handed the secret.
+            while (!(log.isFile && log.readText().contains(READY_LINE))) {
                 check(started.isAlive) { "The server stopped (exit ${started.exitValue()}).\n${tail(log)}" }
                 check(System.currentTimeMillis() < deadline) { "The server did not answer in time.\n${tail(log)}" }
                 Thread.sleep(200)
@@ -75,6 +86,24 @@ class LocalServerService : Service() {
             if (error != null) stopSelf()
         }
     }
+
+    /** Keep the server's output in the log, and the CPU awake only while it is generating. */
+    private fun follow(server: Process, log: File) {
+        runCatching {
+            server.inputStream.bufferedReader().useLines { lines ->
+                lines.forEach { line ->
+                    when (line) {
+                        BUSY_LINE -> awake.acquire(WAKE_LIMIT_MS)
+                        IDLE_LINE -> sleep()
+                        else -> log.appendText(line + "\n")
+                    }
+                }
+            }
+        }.onFailure { Log.w("ChungusServer", "Stopped reading the server output", it) }
+        sleep() // The server is gone, so nothing is generating.
+    }
+
+    private fun sleep() { if (awake.isHeld) awake.release() }
 
     private fun finish(error: String?) {
         val waiting = listener
@@ -103,9 +132,8 @@ class LocalServerService : Service() {
         return app
     }
 
-    private fun listening(): Boolean = runCatching {
-        Socket().use { it.connect(InetSocketAddress("127.0.0.1", PORT), 500) }
-    }.isSuccess
+    private fun newToken(): String = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        .joinToString("") { "%02x".format(it) }
 
     private fun tail(log: File): String = if (log.isFile) log.readText().takeLast(1500) else ""
 
@@ -128,14 +156,24 @@ class LocalServerService : Service() {
     override fun onDestroy() {
         process?.destroy()
         process = null
+        sleep()
         super.onDestroy()
     }
 
     companion object {
         private const val PORT = 4242
+        // Printed by server/host-activity.ts. The limit covers a generation that never ends.
+        private const val BUSY_LINE = "[host] generating"
+        private const val IDLE_LINE = "[host] idle"
+        private const val WAKE_LIMIT_MS = 30 * 60 * 1000L
         private const val CHANNEL = "local-server"
         private const val STOP = "app.chungushub.android.STOP_SERVER"
         const val URL = "http://127.0.0.1:$PORT/"
+        private const val READY_LINE = "ChungusHub server running"
+        @Volatile private var token = ""
+
+        /** The secret the running server asks of every request, for the app's own WebView. */
+        fun cookie(): String = "chungus_app=$token; Path=/; HttpOnly; SameSite=Strict"
         private var listener: ((String?) -> Unit)? = null
 
         /** Start the server if needed; `ready` gets null once it answers, or the reason it could not. */
