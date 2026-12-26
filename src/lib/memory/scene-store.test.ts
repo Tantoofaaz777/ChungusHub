@@ -8,8 +8,6 @@ const identity = <T>(value: T) => value;
 (globalThis as any).$derived = Object.assign(identity, { by: (fn: () => unknown) => fn() });
 const realDatabase = { ...await import('#lib/services/database.ts') };
 const realLlm = { ...await import('#lib/services/llm/provider.ts') };
-const { featurePromptsStore, normalizeFeaturePrompts, FEATURE_PROMPT_DEFAULTS } = await import('#lib/stores/featurePrompts.svelte.ts');
-const initialFeatures = structuredClone(featurePromptsStore.state);
 afterAll(() => {
 	mock.module('#lib/services/database.ts', () => realDatabase);
 	mock.module('#lib/services/llm/provider.ts', () => realLlm);
@@ -34,6 +32,10 @@ mock.module('#lib/services/database.ts', () => ({ ...realDatabase, db: {
 	}
 } }));
 const { SceneMemoryStore } = await import('./scene-store.svelte');
+// Imported after the store, so both hold one instance: taken earlier, Bun 1.5.0 can hand the
+// store a second copy, and the prompts set here would never reach it.
+const { featurePromptsStore, normalizeFeaturePrompts, FEATURE_PROMPT_DEFAULTS } = await import('#lib/stores/featurePrompts.svelte.ts');
+const initialFeatures = structuredClone(featurePromptsStore.state);
 let store: InstanceType<typeof SceneMemoryStore>;
 beforeEach(() => { reads = []; calls = []; saveGates = []; featurePromptsStore.state = { ...initialFeatures, memoryEnabled: true }; store = new SceneMemoryStore(); });
 const chapter = (chatId = 'a'): MemoryScene => ({
