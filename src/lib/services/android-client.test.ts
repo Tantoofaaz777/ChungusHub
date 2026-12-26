@@ -11,7 +11,7 @@ import { parseSpeechRulesImport, serializeSpeechRules } from '#lib/utils/speech-
 
 const script = readFileSync(new URL('../../../android/app/src/main/assets/client.js', import.meta.url), 'utf8');
 function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boolean; holdPicker?: boolean; failCopy?: boolean; holdCopy?: boolean; dropCopy?: boolean;
-	holdShare?: boolean; failShare?: boolean; themeColor?: string; incoming?: { name: string; mime: string; bytes: Uint8Array }[] } = {}) {
+	holdShare?: boolean; failShare?: boolean; themeColor?: string; bottomColor?: string; bottomMenu?: boolean; incoming?: { name: string; mime: string; bytes: Uint8Array }[] } = {}) {
 	let browserClicks = 0, objectId = 0;
 	let pickerReply: (() => void) | undefined;
 	let copyReply: (() => void) | undefined;
@@ -22,7 +22,8 @@ function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boole
 	const inbox = new Map((options.incoming ?? []).map((file, i) => [String(i), file]));
 	const messages: any[] = [], saved: Buffer[] = [], chunks: Buffer[] = [], revoked: string[] = [];
 	const events = new Map<string, (event: any) => void>();
-	const themeMeta = options.themeColor === undefined ? null : { content: options.themeColor };
+	const themeMeta = options.themeColor === undefined ? null
+		: { content: options.themeColor, getAttribute: () => options.bottomColor ?? null };
 	let notifyThemeChange: (() => void) | undefined;
 	class ThemeObserver {
 		constructor(private callback: () => void) {}
@@ -116,7 +117,7 @@ function harness(options: { cancel?: boolean; failChunk?: boolean; frame?: boole
 		MutationObserver: ThemeObserver,
 		document: {
 			addEventListener: (type: string, fn: (event: any) => void) => events.set(type, fn),
-			querySelector: (selector: string) => selector === 'meta[name="theme-color"]' ? themeMeta : null
+			querySelector: (selector: string) => selector === 'meta[name="theme-color"]' ? themeMeta : selector === '.nav-bar' && options.bottomMenu ? {} : null
 		},
 		fetch: async (_url: string, init: RequestInit) => { fetches++; expect(init.credentials).toBe('same-origin'); return new Response(bytes); }
 	});
@@ -161,6 +162,14 @@ test('system bars receive the cached theme and later palette changes from the pa
 	h.window.ChungusAndroidClient.setForeground(true);
 	expect(h.messages.at(-1)).toMatchObject({ type: 'systemBars.theme', color: '#135ace' });
 	expect(h.messages).toHaveLength(4);
+});
+
+test('the strip under the bottom menu takes its color only while the menu is shown', () => {
+	for (const bottomMenu of [true, false]) {
+		const h = harness({ themeColor: '#000000', bottomColor: '#0c0c0c', bottomMenu });
+		h.events.get('DOMContentLoaded')!(null);
+		expect(h.messages).toMatchObject([{ color: '#000000', bottom: bottomMenu ? '#0c0c0c' : '#000000' }]);
+	}
 });
 
 test('an absent theme color resets the native bars and subframes report nothing', () => {

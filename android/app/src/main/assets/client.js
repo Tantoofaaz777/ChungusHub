@@ -28,16 +28,21 @@
   }
 
   const themeColorSelector = 'meta[name="theme-color"]';
-  let reportedThemeColor;
+  let reportedBars;
   function syncSystemBars(force = false) {
-    const color = document.querySelector(themeColorSelector)?.content || null;
-    if (!force && color === reportedThemeColor) return;
-    reportedThemeColor = color;
-    void request('systemBars.theme', { color }, 5000).catch(() => {});
+    const meta = document.querySelector(themeColorSelector);
+    const color = meta?.content || null;
+    // The bottom menu has its own surface; screens without it end on the page color.
+    const bottom = (document.querySelector('.nav-bar') && meta?.getAttribute?.('data-bottom')) || color;
+    const bars = color + ' ' + bottom;
+    if (!force && bars === reportedBars) return;
+    reportedBars = bars;
+    void request('systemBars.theme', { color, bottom }, 5000).catch(() => {});
   }
+  window.addEventListener?.('chungus-bottom-bar', () => syncSystemBars());
   document.addEventListener('DOMContentLoaded', () => {
     const meta = document.querySelector(themeColorSelector);
-    if (meta) new MutationObserver(() => syncSystemBars()).observe(meta, { attributeFilter: ['content'] });
+    if (meta) new MutationObserver(() => syncSystemBars()).observe(meta, { attributeFilter: ['content', 'data-bottom'] });
     syncSystemBars();
   }, { once: true });
 
@@ -175,7 +180,7 @@
       active = Boolean(active);
       if (foreground === active) return;
       foreground = active;
-      if (active && reportedThemeColor !== undefined) syncSystemBars(true);
+      if (active && reportedBars !== undefined) syncSystemBars(true);
       window.dispatchEvent(new Event('chungus-android-lifecycle'));
     },
     settings: () => request('settings'),

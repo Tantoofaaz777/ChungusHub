@@ -7,10 +7,13 @@ import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -61,7 +64,9 @@ class MainActivity : AppCompatActivity() {
     private var browser: WebView? = null
     private var server: ServerAddress? = null
     private var pageBarColor = DEFAULT_BAR_COLOR
-    private var appliedBarColor: Int? = null
+    private var pageBottomColor = DEFAULT_BAR_COLOR
+    private var appliedBarColors: Pair<Int, Int>? = null
+    private var bottomInset = 0
     private var chooserCallback: ValueCallback<Array<Uri>>? = null
     private var imeVisible = false
     private var backPending = false
@@ -98,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         status = findViewById(R.id.setup_message)
         resume = findViewById(R.id.resume)
         progress = findViewById(R.id.progress)
-        applySystemBarColor(DEFAULT_BAR_COLOR)
+        applySystemBarColor(DEFAULT_BAR_COLOR, DEFAULT_BAR_COLOR)
         WindowCompat.getInsetsController(window, root).show(WindowInsetsCompat.Type.systemBars())
         // The native root owns system-bar/cutout/IME padding. Consume the insets so
         // WebView does not apply them again through its viewport and CSS safe areas.
@@ -107,6 +112,11 @@ class MainActivity : AppCompatActivity() {
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            if (bottomInset != bars.bottom) {
+                bottomInset = bars.bottom
+                appliedBarColors = null
+                updateSystemBarColor()
+            }
             WindowInsetsCompat.CONSUMED
         }
         exports = DocumentExports(contentResolver, { runOnUiThread(it) }, { name, mime ->
@@ -253,6 +263,7 @@ class MainActivity : AppCompatActivity() {
         chooserCallback?.onReceiveValue(null); chooserCallback = null
         browser?.let { (it.parent as FrameLayout).removeView(it); it.destroy() }
         pageBarColor = DEFAULT_BAR_COLOR
+        pageBottomColor = DEFAULT_BAR_COLOR
         server = selected
         chatShortcuts.serverChanged(selected)
         val view = createBrowser(selected)
@@ -408,6 +419,9 @@ class MainActivity : AppCompatActivity() {
                     color is String && BAR_COLOR_PATTERN.matches(color) -> Color.parseColor(color)
                     else -> { reply(false, "Invalid theme color.", null); return }
                 }
+                // Absent from a page older than this app: both bars then take the one color.
+                val bottom = message.optString("bottom")
+                pageBottomColor = if (BAR_COLOR_PATTERN.matches(bottom)) Color.parseColor(bottom) else pageBarColor
                 updateSystemBarColor()
                 reply(true, "", null)
             }
@@ -501,18 +515,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateSystemBarColor() {
         val showPageColor = browser != null && setup.visibility != View.VISIBLE
-        applySystemBarColor(if (showPageColor) pageBarColor else DEFAULT_BAR_COLOR)
+        if (showPageColor) applySystemBarColor(pageBarColor, pageBottomColor)
+        else applySystemBarColor(DEFAULT_BAR_COLOR, DEFAULT_BAR_COLOR)
     }
 
-    private fun applySystemBarColor(color: Int) {
-        if (appliedBarColor == color) return
-        appliedBarColor = color
+    private fun applySystemBarColor(top: Int, bottom: Int) {
+        if (appliedBarColors == top to bottom) return
+        appliedBarColors = top to bottom
         // The root's padding is drawn behind both transparent system bars.
-        root.setBackgroundColor(color)
-        val darkIcons = ColorUtils.calculateContrast(Color.BLACK, color) >= ColorUtils.calculateContrast(Color.WHITE, color)
+        root.background = LayerDrawable(arrayOf(ColorDrawable(top), ColorDrawable(bottom))).apply {
+            setLayerGravity(1, Gravity.BOTTOM)
+            setLayerHeight(1, bottomInset)
+        }
+        fun dark(color: Int) = ColorUtils.calculateContrast(Color.BLACK, color) >= ColorUtils.calculateContrast(Color.WHITE, color)
         WindowCompat.getInsetsController(window, root).apply {
-            isAppearanceLightStatusBars = darkIcons
-            isAppearanceLightNavigationBars = darkIcons
+            isAppearanceLightStatusBars = dark(top)
+            isAppearanceLightNavigationBars = dark(bottom)
         }
     }
 

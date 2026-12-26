@@ -794,9 +794,10 @@ class ThemeStore {
 		html.style.colorScheme = p.mode;
 
 		// Keep mobile browser chrome in step with the surface color.
-		document
-			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', c.bgPrimary);
+		// The Android app paints the strip under the bottom menu with the menu's own surface.
+		const chrome = document.querySelector('meta[name="theme-color"]');
+		chrome?.setAttribute('data-bottom', c.bgSecondary);
+		chrome?.setAttribute('content', c.bgPrimary);
 
 		// iOS standalone reads its status-bar glyphs from its own tag and ignores
 		// theme-color entirely: `black-translucent` paints them white over a

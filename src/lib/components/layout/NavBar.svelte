@@ -1,4 +1,12 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+
+	// Tells the Android app this menu came or went, so the strip under it can match.
+	onMount(() => {
+		const announce = () => window.dispatchEvent(new Event('chungus-bottom-bar'));
+		announce();
+		return () => queueMicrotask(announce);
+	});
 	/**
 	 * The touch layout's navigation: a bar docked to the bottom edge (the desktop uses the
 	 * TitleBar rail instead). Four destinations, each an icon over its name (Settings →
