@@ -19,9 +19,9 @@ import { steeringTargetForChat } from '#lib/types/steering.ts';
 import type { Message } from '#lib/types/chat.ts';
 import { chatAuthorsNote } from '#lib/types/chat.ts';
 
-/** The composer and inspector share one estimate, assembled by the real send pipeline. */
+/** The composer's context ring and its popup share one estimate, assembled by the real send pipeline. */
 class PromptTokensStore {
-	// Independent of draft persistence: the inspector also works with Save drafts off.
+	// Independent of draft persistence: the ring also works with Save drafts off.
 	draft = $state<{ chatId: string | null; text: string; hasAttachments?: boolean } | null>(null);
 	private chat = $derived(chatStore.activeChat);
 	private currentPreset = $derived(chatPreset(this.chat));
@@ -80,6 +80,8 @@ class PromptTokensStore {
 	})) : null);
 	private ratio = $derived(tokenCalibration.ratioFor(this.target.model));
 	model = $derived(this.target.model);
+	/** Room for the prompt in the same terms as the counts below, 0 with no connection. */
+	limit = $derived(Math.round(this.target.contextBudget * this.ratio));
 	preset = $derived(Math.round((this.assembly?.breakdown.preset ?? 0) * this.ratio));
 	context = $derived(Math.round((this.assembly?.breakdown.context ?? 0) * this.ratio));
 	memory = $derived(Math.round((this.assembly?.breakdown.memory ?? 0) * this.ratio));

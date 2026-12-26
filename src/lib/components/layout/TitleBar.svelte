@@ -4,7 +4,6 @@
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
-	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import { flushPanels, goHome } from './nav-actions.ts';
 
 	let activeOverlay = $derived(uiStore.activeOverlay);
@@ -94,17 +93,13 @@
 {#snippet debugButton()}
 			<button
 				type="button"
-				class={['overlay-btn', {
-					'is-active-tint': uiStore.debugPanelOpen,
-					'has-warning': !!promptTokensStore.warning
-				}]}
-				title={promptTokensStore.warning ? `Prompt Debug · ${promptTokensStore.warning}` : 'Prompt Debug'}
-				aria-label={promptTokensStore.warning ? `Prompt Debug · ${promptTokensStore.warning}` : 'Prompt Debug'}
+				class={['overlay-btn', { 'is-active-tint': uiStore.debugPanelOpen }]}
+				title="Prompt Debug"
+				aria-label="Prompt Debug"
 				aria-expanded={uiStore.debugPanelOpen}
 				onclick={() => uiStore.toggleDebugPanel(flush)}
 			>
 				<Icon name="wrench" class="w-3.5 h-3.5" />
-				{#if promptTokensStore.warning}<span class="prompt-warning"><Icon name="warning" class="w-2.5 h-2.5" /></span>{/if}
 			</button>
 {/snippet}
 
@@ -207,8 +202,6 @@
 		border-color: color-mix(in srgb, var(--color-accent) 33%, transparent);
 	}
 
-	.overlay-btn.has-warning { color: var(--color-warning); }
-	.prompt-warning { position: absolute; top: -2px; right: -2px; display: inline-flex; color: var(--color-warning); }
 
 	/* Settings and Library are drawn as a box around their toggle (they once carried a pin
 	   segment beside it, on wide touch screens with the old top bar): the box carries the

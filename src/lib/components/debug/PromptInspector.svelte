@@ -1,10 +1,8 @@
 <script lang="ts">
-	import PromptTokens from './PromptTokens.svelte';
 	import PromptDebugPanel from './PromptDebugPanel.svelte';
 </script>
 
 <div class="inspector">
-	<PromptTokens />
 	<div class="log"><PromptDebugPanel /></div>
 </div>
 

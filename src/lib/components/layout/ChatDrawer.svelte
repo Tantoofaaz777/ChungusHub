@@ -13,7 +13,6 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
-	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import { flushPanels, TOOLS, toggleSettingsTab, type Tool } from './nav-actions.ts';
 
 	let { open, onClose }: { open: boolean; onClose: () => void } = $props();
@@ -132,21 +131,7 @@
 		{/each}
 		<!-- Settings → Prompt Builder, which opens on the preset in use. -->
 		{@render row('promptBuilder', 'Prompt Builder', 'Edit the preset in use', () => uiStore.openBuilder(flushPanels))}
-		<button
-			type="button"
-			class={['drawer-row', { 'is-active': uiStore.debugPanelOpen }]}
-			onclick={() => pick(openDebug)}
-		>
-			<span class={['drawer-icon', { 'has-warning': !!promptTokensStore.warning }]}>
-				<Icon name={promptTokensStore.warning ? 'warning' : 'wrench'} class="w-4 h-4" />
-			</span>
-			<span class="drawer-text">
-				<span class="drawer-name">Prompt Debug</span>
-				<span class={['drawer-hint', { 'is-warning': !!promptTokensStore.warning }]}>
-					{promptTokensStore.warning || 'The prompt as sent'}
-				</span>
-			</span>
-		</button>
+		{@render row('wrench', 'Prompt Debug', 'The prompt as sent', openDebug, uiStore.debugPanelOpen)}
 		{@render row('chat', 'Chats', "This character's chats", openCharacterChats)}
 	</nav>
 </Dialog>
@@ -267,10 +252,6 @@
 		color: var(--color-accent);
 	}
 
-	.drawer-icon.has-warning {
-		color: var(--color-warning);
-	}
-
 	.drawer-text {
 		display: flex;
 		flex-direction: column;
@@ -290,9 +271,5 @@
 
 	.drawer-hint.is-status {
 		color: var(--color-text-secondary);
-	}
-
-	.drawer-hint.is-warning {
-		color: var(--color-warning);
 	}
 </style>

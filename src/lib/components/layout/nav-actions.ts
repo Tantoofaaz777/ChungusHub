@@ -5,7 +5,6 @@
  */
 import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
 import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
-import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { messageStore } from '#lib/stores/messages.svelte.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
@@ -64,11 +63,11 @@ export function toolOpen(): boolean {
 	return uiStore.debugPanelOpen || TOOLS.some((t) => t.overlay === uiStore.activeOverlay);
 }
 
-/** What the desktop rail marks on its own buttons, one tap down in the touch layout: a
- *  prompt warning, or memory behind or failing. Drawn as a dot on the chat header's menu button. */
+/** What the desktop rail marks on its own buttons, one tap down in the touch layout: memory
+ *  behind or failing. Drawn as a dot on the chat header's menu button. */
 export function toolsNeedLook(): boolean {
 	const standing = memoryStore.standing;
-	return !!promptTokensStore.warning || standing.kind === 'behind' || standing.kind === 'error';
+	return standing.kind === 'behind' || standing.kind === 'error';
 }
 
 /** Settings is showing the Prompt Builder, which the touch bar names as its own tab. */

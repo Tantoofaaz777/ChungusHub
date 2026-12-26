@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import ComposerToolsDialog from './ComposerToolsDialog.svelte';
+	import ContextRing from './ContextRing.svelte';
+	import ContextWindowDialog from './ContextWindowDialog.svelte';
 	import ChatMenu from './ChatMenu.svelte';
 	import { longPressButtons } from '#lib/actions/longPress.ts';
 	import type { IconName } from '#lib/components/ui/Icon.svelte';
@@ -364,6 +366,7 @@
 	// note edit still sitting in the store's debounce window, or against a quick-box line
 	// the user typed and never got to commit.
 	let steeringOpen = $state(false);
+	let contextOpen = $state(false);
 	let steeringPopover = $state<SteeringPopover | null>(null);
 
 	async function closeSteering() {
@@ -896,6 +899,22 @@
 	{/if}
 {/snippet}
 
+{#snippet contextButton()}
+	{#if chatStore.activeChatId}
+		<button
+			type="button"
+			class={['composer-icon-btn', { 'composer-icon-btn--active': contextOpen }]}
+			onclick={() => (contextOpen = true)}
+			aria-label={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
+			title={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
+			aria-haspopup="dialog"
+			aria-expanded={contextOpen}
+		>
+			<ContextRing />
+		</button>
+	{/if}
+{/snippet}
+
 {#snippet notesButton()}
 	{#if chatStore.activeChatId}
 		<button
@@ -1099,6 +1118,7 @@
 				<button type="button" class="composer-icon-btn" onclick={handleGoHome} aria-label="Home" title="Home">
 					<Icon name="home" class="w-4 h-4" />
 				</button>
+				{@render contextButton()}
 				<span class="composer-divider" aria-hidden="true"></span>
 				<div class="composer-feature-group composer-scroll" {@attach fadeOverflow}
 					{@attach longPressButtons(() => (toolsOrderOpen = true))}>
@@ -1272,6 +1292,7 @@
 						</Dialog>
 					</div>
 
+					{@render contextButton()}
 					{@render notesButton()}
 					{@render steeringButton()}
 
@@ -1347,6 +1368,8 @@
 		onCancel={() => (duplicateTarget = null)}
 	/>
 {/if}
+
+<ContextWindowDialog open={contextOpen} onClose={() => (contextOpen = false)} />
 
 <style>
 	.input-shell {
