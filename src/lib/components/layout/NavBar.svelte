@@ -11,18 +11,17 @@
 	 * The touch layout's navigation: a bar docked to the bottom edge (the desktop uses the
 	 * TitleBar rail instead). Four destinations, each an icon over its name (Settings →
 	 * Interface can leave the names out): Chats (Home, or
-	 * the chat you were in), Library, Builder (Settings → Prompt Builder) and Settings. The
+	 * the chat you were in), Characters, Lorebooks, Personas and Settings. The
 	 * chat-area panels belong to a chat and live behind the chat header's menu. Left out
 	 * under an open chat while the keyboard is up (AppShell).
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
-	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { uiStore, type LibraryTab } from '#lib/stores/ui.svelte.ts';
 	import { themeStore } from '#lib/stores/theme.svelte.ts';
-	import { builderOpen, closeAllPanels, flushPanels, goHome, panelOpen, toggleBuilder, toggleSettingsTab } from './nav-actions.ts';
+	import { closeAllPanels, flushPanels, goHome, panelOpen, toggleSettingsTab } from './nav-actions.ts';
 
 	// Chats is where you are whenever nothing covers Home, and on the Chats browser.
 	let chatsActive = $derived(!panelOpen() || uiStore.activeOverlay === 'chats');
-	let builderActive = $derived(builderOpen());
 
 	// From a panel, Chats lowers it and shows what was under it, the open chat included;
 	// otherwise it goes back to Home.
@@ -31,20 +30,27 @@
 		else void goHome();
 	}
 
+	// The Library's three shelves each have a tab of their own; tapping the lit one closes it.
+	function shelf(tab: LibraryTab, label: string, icon: IconName): Item {
+		const active = uiStore.libraryOpen && uiStore.libraryTab === tab;
+		return { label, icon, active, act: () => {
+			if (active) return uiStore.closeLibrary();
+			uiStore.setLibraryTab(tab, flushPanels);
+			if (uiStore.libraryTab === tab) uiStore.openLibrary(flushPanels);
+		} };
+	}
+
 	type Item = { label: string; icon: IconName; active: boolean; act: () => void };
 	let items = $derived<Item[]>([
 		{ label: 'Chats', icon: 'chat', active: chatsActive, act: chats },
-		{ label: 'Library', icon: 'bookOpen', active: uiStore.libraryOpen, act: () => uiStore.toggleLibrary(flushPanels) },
-		{ label: 'Builder', icon: 'promptBuilder', active: builderActive, act: toggleBuilder },
-		{ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen && !builderActive, act: toggleSettingsTab }
+		shelf('characters', 'Characters', 'usersPair'),
+		shelf('lorebooks', 'Lorebooks', 'bookOpen'),
+		shelf('personas', 'Personas', 'face'),
+		{ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen, act: toggleSettingsTab }
 	]);
-	// The capsule is one element sliding under the four tabs, not one per tab, so a change of
-	// tab reads as the capsule travelling there. Faded out when no tab is current.
-	let activeIndex = $derived(items.findIndex((item) => item.active));
 </script>
 
 <nav class="nav-bar" aria-label="Main">
-	<span class={['nav-bar-indicator', { 'is-hidden': activeIndex < 0 }]} style:--i={Math.max(activeIndex, 0)} aria-hidden="true"></span>
 	{#each items as item (item.label)}
 		<button
 			type="button"
@@ -52,7 +58,7 @@
 			aria-current={item.active ? 'page' : undefined}
 			onclick={item.act}
 		>
-			<span class="nav-bar-mark"><Icon name={item.icon} class="w-[1.3rem] h-[1.3rem]" /></span>
+			<span class="nav-bar-mark"><Icon name={item.icon} solid={item.active} class="w-[1.3rem] h-[1.3rem]" /></span>
 			<!-- Hidden from sight only: it stays the button's accessible name. -->
 			<span class={['nav-bar-label', { 'sr-only': !themeStore.appearance.navBarLabels }]}>{item.label}</span>
 		</button>
@@ -67,7 +73,7 @@
 		/* Interface type, not the body's: the page body is set in the chat font. */
 		font-family: var(--font-ui);
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 		/* No padding of its own: the buttons carry it, so the whole bar is hit area, edge to
 		   edge and top to bottom. Padding here was a ring of dead space a thumb aiming low
 		   or at the corners landed in, and a tab that did not answer. */
@@ -78,34 +84,6 @@
 		   one: measured on the phone, a few pixels of drift had the browser cancel the press
 		   as a pan. A drift past its tap slop is the tap rescue's (services/tap-rescue). */
 		touch-action: none;
-	}
-
-	/* One column wide, sliding by whole columns; the capsule itself is drawn centred in it,
-	   level with the icons (the button's top padding). */
-	.nav-bar-indicator {
-		position: absolute;
-		top: 0.625rem;
-		left: 0;
-		width: 25%;
-		height: 1.875rem;
-		transform: translateX(calc(var(--i) * 100%));
-		transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease;
-		pointer-events: none;
-	}
-
-	.nav-bar-indicator::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		width: 3.75rem;
-		margin-inline: auto;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
-		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
-	}
-
-	.nav-bar-indicator.is-hidden {
-		opacity: 0;
 	}
 
 	.nav-bar-btn {
@@ -122,7 +100,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* The indicator: a capsule behind the active icon. */
+	/* The current tab is told by its filled glyph and accent ink. */
 	.nav-bar-mark {
 		display: grid;
 		place-items: center;

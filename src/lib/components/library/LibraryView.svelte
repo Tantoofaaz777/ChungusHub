@@ -2,6 +2,7 @@
 	import RetainedView from '#lib/components/ui/RetainedView.svelte';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import CharacterLibraryView from './CharacterLibraryView.svelte';
@@ -19,9 +20,9 @@
 	const flush = () => lorebookStore.flush();
 
 	const TABS: { id: LibraryTab; icon: IconName; label: string }[] = [
-		{ id: 'characters', icon: 'users', label: 'Characters' },
-		{ id: 'personas', icon: 'user', label: 'Personas' },
-		{ id: 'lorebooks', icon: 'bookOpen', label: 'Lorebooks' }
+		{ id: 'characters', icon: 'usersPair', label: 'Characters' },
+		{ id: 'lorebooks', icon: 'bookOpen', label: 'Lorebooks' },
+		{ id: 'personas', icon: 'face', label: 'Personas' }
 	];
 	$effect.pre(() => {
 		const index = TABS.findIndex((t) => t.id === tab);
@@ -68,6 +69,8 @@
 		</div>
 	{/if}
 
+	<!-- On touch the navigation bar names the shelves, so only the desktop dock switches here. -->
+	{#if viewport.desktopLayout}
 	<div class="library-switch">
 		<div class="library-tabs" role="tablist" aria-label="Library sections">
 			<!-- One capsule sliding under the tabs, so a change of shelf reads as it travelling. -->
@@ -86,6 +89,7 @@
 			{/each}
 		</div>
 	</div>
+	{/if}
 
 	<div class="flex-1 min-h-0">
 		<RetainedView active={tab === 'characters'} enterFrom={shelfStep}><CharacterLibraryView /></RetainedView>

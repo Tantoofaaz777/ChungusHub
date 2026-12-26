@@ -87,6 +87,8 @@
 		| 'snowflake'
 		| 'music'
 		| 'mask'
+		| 'face'
+		| 'usersPair'
 		| 'robot'
 		| 'skull'
 		| 'star'
@@ -113,9 +115,33 @@
 		name: IconName;
 		class?: string;
 		strokeWidth?: number | string;
+		/** The solid form, for the few glyphs that have one (the navigation bar's). */
+		solid?: boolean;
 	}
 
-	let { name, class: className = '', strokeWidth = 2, ...rest }: Props = $props();
+	let { name, class: className = '', strokeWidth = 2, solid = false, ...rest }: Props = $props();
+
+	const SOLID: Partial<Record<IconName, { body: string[]; cut?: string[]; hole?: string }>> = {
+		chat: {
+			body: ['M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
+			cut: ['M8 12h.01M12 12h.01M16 12h.01']
+		},
+		usersPair: {
+			body: ['M13 7.5a4 4 0 11-8 0 4 4 0 018 0z', 'M2 20a7 7 0 0114 0H2z', 'M16.5 4a4 4 0 010 7.5z', 'M18.5 14a7 7 0 013.5 6h-3z']
+		},
+		bookOpen: {
+			body: ['M12 6.253C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253c1.168-.776 2.754-1.253 4.5-1.253 1.747 0 3.332.477 4.5 1.253v-13C19.832 5.477 18.247 5 16.5 5c-1.746 0-3.332.477-4.5 1.253z'],
+			cut: ['M12 7v11.5']
+		},
+		face: {
+			body: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+			cut: ['M9 9.5h.01M15 9.5h.01', 'M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2']
+		},
+		settings: {
+			body: ['M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
+			hole: 'M14 12a2 2 0 11-4 0 2 2 0 014 0z'
+		}
+	};
 
 	const icons: Record<IconName, { paths: string[]; fill?: boolean }> = {
 		close: {
@@ -167,6 +193,10 @@
 			paths: [
 				'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'
 			]
+		},
+		// Two people, for the cast's tab, where the three of `users` crowd a small size.
+		usersPair: {
+			paths: ['M13 7.5a4 4 0 11-8 0 4 4 0 018 0z', 'M2 20a7 7 0 0114 0H2z', 'M16.5 4a4 4 0 010 7.5M18.5 14a7 7 0 013.5 6h-3']
 		},
 		user: {
 			paths: [
@@ -444,6 +474,10 @@
 		mask: {
 			paths: ['M12 3C7 3 4 4.5 4 4.5v7c0 5 3.4 8 8 9.5 4.6-1.5 8-4.5 8-9.5v-7S17 3 12 3z', 'M8 10c.6-.8 2-.8 2.6 0M13.4 10c.6-.8 2-.8 2.6 0', 'M8.5 15c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8']
 		},
+		// A smiling face: the persona, who the reader is in the story.
+		face: {
+			paths: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M9 9.5h.01M15 9.5h.01', 'M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2']
+		},
 		robot: {
 			paths: ['M12 3v4M7 7h10a3 3 0 013 3v7a3 3 0 01-3 3H7a3 3 0 01-3-3v-7a3 3 0 013-3z', 'M2 12v3m20-3v3M9 12h.01M15 12h.01M9 16h6']
 		},
@@ -541,7 +575,15 @@
 	const icon = $derived(icons[name]);
 </script>
 
-{#if name === 'stop'}
+{#if solid && SOLID[name]}
+	<!-- The shape filled, its details cut back out in the surface's own colour. -->
+	{const shape = $derived(SOLID[name]!)}
+	<svg class={className} viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width={strokeWidth} {...rest}>
+		{#each shape.body as d}<path fill="currentColor" stroke="currentColor" {d} />{/each}
+		{#each shape.cut ?? [] as d}<path fill="none" style="stroke: var(--icon-cut, var(--color-bg-secondary))" {d} />{/each}
+		{#if shape.hole}<path style="fill: var(--icon-cut, var(--color-bg-secondary)); stroke: var(--icon-cut, var(--color-bg-secondary))" d={shape.hole} />{/if}
+	</svg>
+{:else if name === 'stop'}
 	<svg class={className} fill="currentColor" viewBox="0 0 24 24" {...rest}>
 		<rect x="6" y="6" width="12" height="12" rx="2" />
 	</svg>

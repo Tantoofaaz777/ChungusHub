@@ -45,11 +45,7 @@
 		if (!uiStore.debugPanelOpen) uiStore.openDebugPanel(flushPanels);
 	}
 
-	function openLibrary() {
-		if (!uiStore.libraryOpen) uiStore.toggleLibrary(flushPanels);
-	}
-
-	// As the bar's Settings tab does, so it never lands on the builder, which has its own row.
+	// As the bar's Settings tab does, so it lands on the list.
 	function openSettings() {
 		if (!uiStore.settingsOpen) toggleSettingsTab();
 	}
@@ -95,16 +91,10 @@
 				<Icon name="user" class="w-4 h-4" />
 				View character
 			</button>
-			<div class="drawer-pair">
-				<button type="button" class="drawer-button" onclick={() => pick(openLibrary)}>
-					<Icon name="bookOpen" class="w-4 h-4" />
-					Library
-				</button>
-				<button type="button" class="drawer-button" onclick={() => pick(openSettings)}>
-					<Icon name="settings" class="w-4 h-4" />
-					Settings
-				</button>
-			</div>
+			<button type="button" class="drawer-button" onclick={() => pick(openSettings)}>
+				<Icon name="settings" class="w-4 h-4" />
+				Settings
+			</button>
 		</div>
 
 		<div class="drawer-rule" role="separator"></div>
@@ -129,8 +119,6 @@
 				</span>
 			</button>
 		{/each}
-		<!-- Settings → Prompt Builder, which opens on the preset in use. -->
-		{@render row('promptBuilder', 'Prompt Builder', 'Edit the preset in use', () => uiStore.openBuilder(flushPanels))}
 		{@render row('wrench', 'Prompt Debug', 'The prompt as sent', openDebug, uiStore.debugPanelOpen)}
 		{@render row('chat', 'Chats', "This character's chats", openCharacterChats)}
 	</nav>
@@ -161,12 +149,6 @@
 	.drawer-shortcuts {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.drawer-pair {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 

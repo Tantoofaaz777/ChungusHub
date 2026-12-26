@@ -70,22 +70,13 @@ export function toolsNeedLook(): boolean {
 	return standing.kind === 'behind' || standing.kind === 'error';
 }
 
-/** Settings is showing the Prompt Builder, which the touch bar names as its own tab. */
-export function builderOpen(): boolean {
+/** Settings is showing the Prompt Builder. */
+function builderOpen(): boolean {
 	return uiStore.settingsOpen && uiStore.settingsPage === 'prompt-builder';
 }
 
-/** The bar's Builder tab: into Settings → Prompt Builder, or back out of it. */
-export function toggleBuilder(): void {
-	if (builderOpen()) {
-		uiStore.closeSettings();
-		return;
-	}
-	uiStore.openBuilder(flushPanels);
-}
-
 /** The bar's Settings tab. From the builder, and whenever it was the last page left open, it
- *  lands on the list, so this tab never opens the screen the Builder tab names. */
+ *  lands on the list. */
 export function toggleSettingsTab(): void {
 	const fromBuilder = builderOpen();
 	if (uiStore.settingsPage === 'prompt-builder') uiStore.gotoSettingsPage('root');
@@ -100,13 +91,16 @@ export function inChat(): boolean {
 		uiStore.activeOverlay !== 'presetControls';
 }
 
-/** Where the screen on view sits along the touch navigation bar (Chats 0, Library 1,
- *  Builder 2, Settings 3), or null for a panel the bar does not name (Preset Controls,
+/** The Library's shelves in the order the touch navigation bar lines them up. */
+const SHELVES = ['characters', 'lorebooks', 'personas'];
+
+/** Where the screen on view sits along the touch navigation bar (Chats 0, Characters 1,
+ *  Lorebooks 2, Personas 3, Settings 4), or null for a panel the bar does not name (Preset Controls,
  *  Memory, Threads, the prompt inspector, the Chats browser). Home and an open chat with nothing over it are
  *  both Chats. */
 export function navIndex(): number | null {
-	if (uiStore.settingsOpen) return builderOpen() ? 2 : 3;
-	if (uiStore.libraryOpen) return 1;
+	if (uiStore.settingsOpen) return 4;
+	if (uiStore.libraryOpen) return 1 + SHELVES.indexOf(uiStore.libraryTab);
 	if (uiStore.activeOverlay === null && !uiStore.debugPanelOpen) return 0;
 	return null;
 }
