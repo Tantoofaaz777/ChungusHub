@@ -259,13 +259,13 @@ describe('OpenAICompatibleProvider slow endpoints', () => {
 
 describe('OpenAICompatibleProvider completion failures', () => {
 	test('streaming: an error event throws with the unwrapped upstream message', async () => {
-		expect(
+		await expect(
 			provider.complete({ model: 'stream-error', messages: USER, onToken: () => {} })
 		).rejects.toThrow(/DeepInfra: upstream 502: no capacity \(502\)/);
 	});
 
 	test('streaming: a stream that closes with no output and no finish_reason throws (not a fake stop)', async () => {
-		expect(provider.complete({ model: 'truncated', messages: USER, onToken: () => {} })).rejects.toThrow(
+		await expect(provider.complete({ model: 'truncated', messages: USER, onToken: () => {} })).rejects.toThrow(
 			/closed before the model produced any output/
 		);
 	});

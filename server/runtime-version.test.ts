@@ -7,7 +7,7 @@ import { MINIMUM_BUN_VERSION, unsupportedBunReason } from './runtime-version';
 import { removeDatabaseFixture } from './test-fixtures';
 
 test('runtime floor rejects affected, missing, malformed and prerelease versions', () => {
-	for (const version of [undefined, '', '1.3.9', '1.4.4', '0.99.99', '1.4.5-canary', '1.5.0-beta.1', '1.04.5', '1.4', 'garbage']) {
+	for (const version of [undefined, '', '1.3.9', '1.4.5', '1.4.10', '0.99.99', '1.5.0-canary', '1.5.0-beta.1', '1.04.5', '1.4', 'garbage']) {
 		const reason = unsupportedBunReason(version);
 		expect(reason).toContain(`requires stable Bun ${MINIMUM_BUN_VERSION}`);
 		expect(reason).toContain('security fixes');
@@ -16,7 +16,7 @@ test('runtime floor rejects affected, missing, malformed and prerelease versions
 });
 
 test('runtime floor accepts the fixed release and compares newer versions numerically', () => {
-	for (const version of [MINIMUM_BUN_VERSION, `${MINIMUM_BUN_VERSION}+build.1`, '1.4.10', '1.10.0', '2.0.0', '10.0.0']) {
+	for (const version of [MINIMUM_BUN_VERSION, `${MINIMUM_BUN_VERSION}+build.1`, '1.5.10', '1.10.0', '2.0.0', '10.0.0']) {
 		expect(unsupportedBunReason(version)).toBeNull();
 	}
 });
