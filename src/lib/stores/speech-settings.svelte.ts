@@ -1,3 +1,4 @@
+import { backUpSpeechSettings } from '#lib/services/android-speech-backup.ts';
 import { canConfigureReadAloud, type AndroidSpeechChoice, type AndroidSpeechSettings } from '#lib/services/android-client.ts';
 
 /** The only languages the voice pickers offer: Brazilian Portuguese, American English and British English. */
@@ -5,7 +6,7 @@ export function isOfferedLanguage(language: string): boolean {
 	return /^(pt-BR|en-US|en-GB)(-|$)/i.test(language);
 }
 
-/** Voice IDs belong to a particular phone/engine. These never enter server settings. */
+/** Voice IDs belong to a particular phone/engine; the database keeps a copy for backups. */
 export class SpeechSettingsStore {
 	data = $state<AndroidSpeechSettings | null>(null);
 	loading = $state(false);
@@ -42,6 +43,7 @@ export class SpeechSettingsStore {
 		const { engine, voice, rate, mixAudio, highlightSpeech } = this.data;
 		try {
 			const saved = await window.ChungusAndroidClient!.saveReadingSettings!({ engine, voice, rate, ...(mixAudio !== undefined ? { mixAudio } : {}), ...(highlightSpeech !== undefined ? { highlightSpeech } : {}) });
+			void backUpSpeechSettings({ mixAudio, highlightSpeech, ...saved });
 			if (revision === this.revision) { this.data = { ...this.data!, ...saved }; this.unsaved = false; this.error = ''; }
 		} catch (error) { if (revision === this.revision) this.error = error instanceof Error ? error.message : 'Could not save speech settings.'; }
 		finally {

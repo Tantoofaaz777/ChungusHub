@@ -260,3 +260,9 @@ início do servidor e só a própria WebView o recebe; pedidos sem ele levam 403
 O processador fica acordado só enquanto há uma geração (no máximo 30 minutos sem uma nova). Para
 funcionar com a tela apagada, deixe a bateria do app como **Sem restrições** nas configurações do
 Android.
+
+### Leitura em voz alta nos backups
+
+As regras de texto e as opções de voz continuam no Android, e uma cópia vai para o banco, então
+entra nos backups. Ao abrir o app, o que está no banco é aplicado ao aparelho. Uma voz que não
+existir nele é ignorada. Aparelhos ligados ao mesmo servidor passam a compartilhar essas opções.

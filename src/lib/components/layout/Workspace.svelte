@@ -13,6 +13,7 @@
 	import PromptReviewDialog from '#lib/components/chat/PromptReviewDialog.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { installAndroidBack } from '#lib/services/android-client.ts';
+	import { installSpeechBackup } from '#lib/services/android-speech-backup.ts';
 	import { installAndroidChatShortcuts } from '#lib/services/android-chat-shortcuts.ts';
 	import { db } from '#lib/services/database.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
@@ -313,6 +314,8 @@
 		}
 		return false;
 	}));
+
+	onMount(() => installSpeechBackup());
 
 	onMount(() => installAndroidChatShortcuts({
 		blocked: () => uiStore.guardBlocksNav() || messageStore.warnIfNavigationBusy() || !!document.querySelector('.dialog-portal:not([inert])'),

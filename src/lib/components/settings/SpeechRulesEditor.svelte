@@ -1,4 +1,5 @@
 <script lang="ts">
+ import { backUpSpeechRules } from '#lib/services/android-speech-backup.ts';
  import { onMount } from 'svelte';
  import { dragHandle, type DndEvent } from 'svelte-dnd-action';
  import Button from '#lib/components/ui/Button.svelte';
@@ -86,7 +87,7 @@
    const result = await processSpeechText(save ? '' : source, $state.snapshot(rules));
    errors = result.errors;
    if (Object.keys(errors).length) { expandedId = rules.find(rule => errors[rule.id])?.id ?? null; error = 'Fix the highlighted rules before continuing.'; return; }
-   if (save) { await window.ChungusAndroidClient!.saveReadingRules!($state.snapshot(rules)); dirty = false; saved = true; }
+   if (save) { await window.ChungusAndroidClient!.saveReadingRules!($state.snapshot(rules)); dirty = false; saved = true; void backUpSpeechRules($state.snapshot(rules)); }
    else preview = result.text;
   } catch (e) { error = e instanceof Error ? e.message : 'Could not process speech rules.'; }
   finally { busy = false; }
