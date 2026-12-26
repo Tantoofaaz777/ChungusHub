@@ -103,6 +103,8 @@
 		if (!panelActive()) return;
 		if (e.key !== 'Escape' || e.defaultPrevented || page === 'root') return;
 		if (document.querySelector('.dialog-portal:not([inert])')) return;
+		// Reached by a shortcut: leave the key to the workspace, which closes Settings.
+		if (!split && page === 'prompt-builder' && uiStore.builderDirect) return;
 		e.preventDefault();
 		back();
 	}

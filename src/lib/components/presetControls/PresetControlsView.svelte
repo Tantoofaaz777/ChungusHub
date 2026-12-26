@@ -295,8 +295,7 @@
 
 	function openPromptBuilder(): void {
 		onNavigate?.();
-		uiStore.settingsPage = 'prompt-builder';
-		uiStore.openSettings();
+		uiStore.openBuilder();
 	}
 
 	// --- what else the preset installs ---------------------------------------------------

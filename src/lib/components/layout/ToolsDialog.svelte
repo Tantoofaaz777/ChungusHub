@@ -24,8 +24,7 @@
 	// Settings → Prompt Builder, which opens on the preset in use.
 	function openBuilder() {
 		onClose();
-		uiStore.gotoSettingsPage('prompt-builder');
-		uiStore.openSettings(flushPanels);
+		uiStore.openBuilder(flushPanels);
 	}
 
 	function openDebug() {

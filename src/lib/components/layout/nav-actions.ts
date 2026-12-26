@@ -82,8 +82,7 @@ export function toggleBuilder(): void {
 		uiStore.closeSettings();
 		return;
 	}
-	uiStore.gotoSettingsPage('prompt-builder');
-	uiStore.openSettings(flushPanels);
+	uiStore.openBuilder(flushPanels);
 }
 
 /** The bar's Settings tab. From the builder, and whenever it was the last page left open, it

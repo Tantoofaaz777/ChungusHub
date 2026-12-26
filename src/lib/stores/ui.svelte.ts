@@ -35,6 +35,9 @@ class UiStore {
 	// so the split view's history and the drill back chip can step out of the
 	// detail, and every page navigation clears it via gotoSettingsPage.
 	settingsEngineId = $state<string | null>(null);
+	/** The builder was reached by a shortcut, so Back leaves Settings instead of showing a
+	 *  list the reader never passed through. */
+	builderDirect = false;
 	/** One-shot scroll target for the composer's Manage library shortcut. */
 	pendingSteeringLibrary = $state(false);
 
@@ -307,11 +310,19 @@ class UiStore {
 	 *  here so the connection editor, its routing sub-view, and the engine detail
 	 *  can't survive a page switch. */
 	gotoSettingsPage(page: string) {
+		this.builderDirect = false;
 		this.pendingSteeringLibrary = false;
 		this.settingsPage = page;
 		this.settingsConnectionId = null;
 		this.settingsRoutingModel = null;
 		this.settingsEngineId = null;
+	}
+
+	/** Straight into the Prompt Builder, past the Settings list. */
+	openBuilder(flushFn?: () => void) {
+		this.gotoSettingsPage('prompt-builder');
+		this.builderDirect = true;
+		this.openSettings(flushFn);
 	}
 
 	openSettings(flushFn?: () => void) {
