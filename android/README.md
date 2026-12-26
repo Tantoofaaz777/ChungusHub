@@ -1,14 +1,16 @@
 # Chungus para Android
 
-Cliente Kotlin + WebView para o mesmo servidor HTTPS usado pelo navegador. Não tem banco
-local, não copia chats e não exige sincronização manual. A interface vem da VPS, inclusive
-suas atualizações. As mudanças nativas exigem um novo APK.
+App Kotlin + WebView com dois modos, escolhidos na primeira tela: conectar ao servidor HTTPS
+usado pelo navegador, sem banco local, ou rodar o servidor no próprio celular (**Run on this
+phone**, só ARM64), com os dados guardados no aparelho. No modo servidor, a interface vem da VPS.
+No modo celular, ela vem dentro do APK e o app avisa quando uma resposta fica pronta.
 
 ## Instalar e testar no celular
 
-1. Copie o APK `Chungus-Android-1.0.0.apk` para o celular e abra o arquivo para instalar.
+1. Copie o APK `Chungus-Android-1.1.0.apk` para o celular e abra o arquivo para instalar.
 2. Se o Android pedir, permita que o app usado para abrir o arquivo instale aplicativos.
-3. Abra **Chungus**, informe o endereço HTTPS que você já usa no navegador e toque em **Connect**.
+3. Abra **Chungus**, informe o endereço HTTPS que você já usa no navegador e toque em **Connect**,
+   ou toque em **Run on this phone**.
 4. Faça o login normal do seu servidor, caso esteja protegido por senha.
 
 Android 8 ou superior, com Android System WebView/Chrome atualizado. A partir da 1.0.0 o APK é uma
