@@ -116,7 +116,10 @@ class LocalServerService : Service() {
             val name = reply.getString("name").replace(Regex("[\\p{Cntrl}]"), " ").trim().take(120).ifBlank { "Chat" }
             val target = ChatShortcutTarget(ServerAddress.parse(URL).origin, reply.getString("chatId"), name)
             val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(REPLIES, "Replies", NotificationManager.IMPORTANCE_DEFAULT))
+            // High importance is what pops up. Android never raises it on an existing channel,
+            // so this one has a new ID and the quieter one is removed.
+            manager.deleteNotificationChannel("replies")
+            manager.createNotificationChannel(NotificationChannel(REPLIES, "Replies", NotificationManager.IMPORTANCE_HIGH))
             val open = PendingIntent.getActivity(this, 0, ChatShortcuts.openIntent(this, target),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // One per chat: a newer reply replaces the older notice.
@@ -126,6 +129,8 @@ class LocalServerService : Service() {
                 .setContentText(if (reply.getBoolean("ok")) "Reply ready" else "The reply could not be generated")
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                // A group of its own keeps it from being bundled under the server's notice.
+                .setGroup(target.shortcutId)
                 .build())
         }.onFailure { Log.w("ChungusServer", "Could not notify about a reply", it) }
     }
@@ -194,7 +199,7 @@ class LocalServerService : Service() {
         private const val BUSY_LINE = "[host] generating"
         private const val IDLE_LINE = "[host] idle"
         private const val REPLY_LINE = "[host] reply "
-        private const val REPLIES = "replies"
+        private const val REPLIES = "replies-popup"
         private const val REPLY_ID = 4243
         /** Set by the activity, so nothing is announced to someone already reading. */
         @Volatile var appVisible = false
