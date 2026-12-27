@@ -123,6 +123,12 @@
 		display: flex;
 	}
 
+	/* The same ring a message's portrait wears (MessageAvatar's .avatar-frame). */
+	.chat-header-faces :global(.chat-avatar) {
+		border: 1px solid color-mix(in srgb, var(--color-border) 92%, transparent);
+		box-shadow: var(--shadow-sm);
+	}
+
 	.chat-header-faces-btn {
 		position: relative;
 		padding: 0;

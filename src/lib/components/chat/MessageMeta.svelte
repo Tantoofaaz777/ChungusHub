@@ -305,8 +305,10 @@
 		min-width: 0;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.15rem;
+		gap: 0;
 		padding: 0;
+		/* Both lines are tiny caps and figures: body leading would pull them apart. */
+		line-height: 1.2;
 	}
 
 	.message-meta-stacked .message-details {
