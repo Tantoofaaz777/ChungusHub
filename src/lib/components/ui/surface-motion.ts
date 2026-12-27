@@ -61,34 +61,34 @@ export function screenMotion(node: HTMLElement, { slide }: { slide: () => number
 	};
 }
 
-/** A drawer travels its whole width, far more than a screen's short slide, so it is given
+/** A sheet travels its whole height, far more than a screen's short slide, so it is given
  *  longer to do it. */
-export const DRAWER_ENTER_MS = 320;
-export const DRAWER_EXIT_MS = 260;
+export const SHEET_ENTER_MS = 320;
+export const SHEET_EXIT_MS = 260;
 
-function drawerTiming(node: HTMLElement, direction: 'in' | 'out') {
+function sheetTiming(node: HTMLElement, direction: 'in' | 'out') {
 	return {
-		duration: reducedMotion(node) ? 0 : direction === 'out' ? DRAWER_EXIT_MS : DRAWER_ENTER_MS,
-		// Leaving eases in as well: a plain ease-out spends most of the width in its first frames.
+		duration: reducedMotion(node) ? 0 : direction === 'out' ? SHEET_EXIT_MS : SHEET_ENTER_MS,
+		// Leaving eases in as well: a plain ease-out spends most of the height in its first frames.
 		easing: direction === 'out' ? cubicInOut : cubicOut
 	};
 }
 
-/** A drawer docked to the left edge: its whole width in, and back out the way it came. */
-export function drawerMotion(node: HTMLElement):
+/** A sheet against the bottom edge: its whole height up, and back down the way it came. */
+export function sheetMotion(node: HTMLElement):
 	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
 	return ({ direction } = { direction: 'in' }) => ({
-		...drawerTiming(node, direction),
-		css: (_t, u) => `transform: translateX(${-100 * u}%);`
+		...sheetTiming(node, direction),
+		css: (_t, u) => `transform: translateY(${100 * u}%);`
 	});
 }
 
-/** The drawer's backdrop, on the same clock. It hands the scrim a number rather than fading
- *  the portal, which would take the drawer with it and show the chat through it mid-slide. */
-export function drawerScrimMotion(node: HTMLElement):
+/** The sheet's backdrop, on the same clock. It hands the scrim a number rather than fading
+ *  the portal, which would take the sheet with it and show the chat through it mid-slide. */
+export function sheetScrimMotion(node: HTMLElement):
 	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
 	return ({ direction } = { direction: 'in' }) => ({
-		...drawerTiming(node, direction),
-		css: (t) => `--drawer-fade: ${t};`
+		...sheetTiming(node, direction),
+		css: (t) => `--sheet-fade: ${t};`
 	});
 }

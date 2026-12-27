@@ -2,18 +2,18 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { drawerMotion, drawerScrimMotion, scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
-	// A drawer comes in from the edge it is docked to; every other panel rises a little.
-	const panelMotion = (node: HTMLElement) => placement === 'left'
-		? drawerMotion(node)
+	// A sheet comes in from the edge it is docked to; every other panel rises a little.
+	const panelMotion = (node: HTMLElement) => placement === 'bottom'
+		? sheetMotion(node)
 		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
-	const backdropMotion = (node: HTMLElement) => placement === 'left' ? drawerScrimMotion(node) : scrimMotion(node);
+	const backdropMotion = (node: HTMLElement) => placement === 'bottom' ? sheetScrimMotion(node) : scrimMotion(node);
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center' | 'left' | 'bottom';
+	type DialogPlacement = 'top' | 'center' | 'bottom';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -244,7 +244,6 @@
 			? 'dialog-scrim--mobile-fullscreen'
 			: '', {
 			'dialog-scrim--centered': placement === 'center',
-			'dialog-scrim--left': placement === 'left',
 			'dialog-scrim--bottom': placement === 'bottom'
 		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
@@ -264,7 +263,6 @@
 				? 'dialog-panel--mobile-fullscreen'
 				: '', {
 				'dialog-panel--centered': placement === 'center',
-				'dialog-panel--left': placement === 'left',
 				'dialog-panel--bottom': placement === 'bottom'
 			}]}
 			style="box-shadow: var(--shadow-lg);"
@@ -280,8 +278,7 @@
 
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
-			<!-- A drawer has none: it would sit on its first button. -->
-			{#if dismissible && placement !== 'left'}
+			{#if dismissible}
 				<button
 					type="button"
 					class="absolute top-3 right-3 icon-btn hover:bg-bg-tertiary z-10"
@@ -386,42 +383,19 @@
 		flex-shrink: 0;
 	}
 
-	/* A drawer: the height of the screen against its left edge, with the rest of the screen
-	   left showing to be tapped. Above the phone rules below, which it has to outrank. */
-	/* Registered so the drawer's transition can interpolate it instead of flipping halfway. */
-	@property --drawer-fade {
+	@property --sheet-fade {
 		syntax: '<number>';
 		inherits: true;
 		initial-value: 1;
 	}
 
-	.dialog-scrim.dialog-scrim--left {
-		/* The inline style paints the overlay; this has to outrank it to fade it. */
-		background: color-mix(in srgb, var(--color-overlay) calc(var(--drawer-fade, 1) * 100%), transparent) !important;
-		--dialog-inset: 0px;
-		justify-content: flex-start;
-		padding: 0;
-		overflow: hidden;
-		scrollbar-gutter: auto;
-	}
-
-	.dialog-panel.dialog-panel--left {
-		--dialog-max-h: 100dvh;
-		width: 82%;
-		max-width: 20rem !important;
-		height: 100dvh;
-		margin-bottom: 0;
-		border-width: 0 1px 0 0;
-		border-radius: 0;
-		/* Part of the screen rather than a card floating on it, so it takes the chat's own
-		   ground instead of the lighter float colour. */
-		background: var(--color-bg-primary);
-		backdrop-filter: none;
-		-webkit-backdrop-filter: none;
-	}
-
 	/* A sheet: against the bottom edge, the width of a phone, with the screen showing above. */
 	.dialog-scrim.dialog-scrim--bottom {
+		/* The inline style paints the overlay; this has to outrank it to fade it. No blur: it
+		   cannot fade with the number, and blurring the screen under a moving sheet stutters. */
+		background: color-mix(in srgb, var(--color-overlay) calc(var(--sheet-fade, 1) * 100%), transparent) !important;
+		backdrop-filter: none !important;
+		-webkit-backdrop-filter: none !important;
 		--dialog-inset: 0px;
 		align-items: flex-end;
 		padding: 0;
