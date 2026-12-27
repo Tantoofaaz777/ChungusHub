@@ -294,7 +294,7 @@
 				class="dialog-body {bare ? 'flex flex-col min-h-0 flex-1' : 'panel-scroll overscroll-contain'}"
 			>
 				{#if title}
-					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider }]}>
+					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider && placement !== 'bottom' }]}>
 						<h2
 							id={titleId}
 							class={['dialog-title text-lg font-ui font-semibold text-text-primary', titleIcon ? 'flex items-center gap-2.5' : '', {
