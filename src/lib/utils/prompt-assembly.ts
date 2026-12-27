@@ -210,6 +210,7 @@ export function buildMacroContext(input: AssembleInput): MacroContext {
 				}
 			: undefined;
 	const base: MacroContext = withIfBlocks({
+		model: input.model,
 		cardLorePositions: cardLorePositions(items),
 		sidePrompts: input.sidePrompts,
 		resolvedPersona: input.resolvedPersona,

@@ -875,7 +875,7 @@ class MessageStore {
 			// substitution deliberately not a macros.ts entry. It is NOT {{scenario}}:
 			// that macro belongs to the character card's scenario field, which resolves
 			// normally here alongside this direction.
-			const openingSceneContext = await withTokenizers(() => buildLiveMacroContext({ templates: [openingSceneTemplate] }));
+			const openingSceneContext = await withTokenizers(() => buildLiveMacroContext({ templates: [openingSceneTemplate], target: { engine: 'opening-scene' } }));
 			const openingSceneAuthored = applyContextIfs(openingSceneTemplate, openingSceneContext);
 			const openingSceneDirection = await withTokenizers(() => substitute(openingSceneAuthored, {
 				...resolveMacroValues(openingSceneAuthored, openingSceneContext),

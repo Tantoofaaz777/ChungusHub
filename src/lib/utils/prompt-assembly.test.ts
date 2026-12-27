@@ -1757,3 +1757,16 @@ describe('assemblePrompt: if blocks in lore, steering and the continue prompt', 
 		expect(run(false)).toBe('Lore | Hi. | Steer | Reply. | Go on');
 	});
 });
+
+describe('assemblePrompt: the model macro', () => {
+	const sent = (content: string, model?: string) =>
+		assemblePrompt(input(preset([item(content)]), { model })).messages.map((m) => m.content).join('\n');
+
+	test('prints the model the prompt is assembled for', () => {
+		expect(sent('You are {{model}}, also {{Model}}.', MODEL)).toContain(`You are ${MODEL}, also ${MODEL}.`);
+	});
+
+	test('resolves empty without a model', () => {
+		expect(sent('Model: [{{model}}]')).toContain('Model: []');
+	});
+});

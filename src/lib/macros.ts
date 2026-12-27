@@ -92,6 +92,7 @@ export const MACROS: readonly MacroDef[] = [
 	{ name: 'hidden_key:text', description: 'A hidden keyword available only to recursive lorebook scans.', engine: true, parameterized: true, group: 'context' },
 	{ name: 'comment:text', description: 'An inline comment shown in the story but excluded from prompts and scans.', engine: true, parameterized: true, group: 'context' },
 	// ----- Engine-owned (resolved from real story + chat state, everywhere) -----
+	{ name: 'model', description: 'The model this request is sent to, as its connection names it.', engine: true, group: 'names' },
 	{ name: 'user', description: 'Persona / protagonist name.', engine: true, group: 'names' },
 	{ name: 'userLower', description: 'Persona / protagonist name in lowercase.', engine: true, group: 'names' },
 	{ name: 'char', description: 'Character name (resolved per-character inside their own fields).', engine: true, group: 'names' },
@@ -368,6 +369,8 @@ export function pruneEmptyTagBlocks(text: string, values: Record<string, string>
 export interface MacroContext {
 	/** Set while filling macros found in a card field, which is not done a second layer down. */
 	insideCardField?: boolean;
+	/** The model of the connection this request rides, printed by {{model}}. */
+	model?: string;
 	/** Composed author's notes, returned in a single substitution pass. */
 	authorsNote?: string;
 	resolvedPersona?: PromptCharacter | null;
@@ -640,6 +643,8 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 
 	// Data system macros. With nothing resolved they resolve empty (still not shadowable).
 	switch (name) {
+		case 'model':
+			return context.model ?? '';
 		case 'user':
 		case 'userLower': {
 			const userName = resolvedPersona?.name || context.fallbackNames?.user || '';

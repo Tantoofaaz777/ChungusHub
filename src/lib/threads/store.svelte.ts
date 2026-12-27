@@ -206,6 +206,7 @@ export class ThreadsStore {
 		return {
 			resolvedCharacters: character ? [character] : [],
 			resolvedPersona: persona,
+			model: llmService.modelFor({ engine: 'threads' }),
 			fallbackNames: { char: character?.name || 'Narrator', user: persona?.name || 'User' },
 			toggles: presetToggles(chatPreset(chat), chat)
 		};
@@ -258,7 +259,8 @@ export class ThreadsStore {
 		});
 		const summaryInstructions = validate && input.config.summarizeOlderRounds ? featurePromptsStore.promptFor('threadsSummary') : '';
 		const summaryPromptFor = (scene: ThreadsRound) => buildThreadsSummaryPrompt(
-			expandPromptTemplate(summaryInstructions, this.templateContext(cast, scene.messages, pathById)), scene.label, scene.messages
+			expandPromptTemplate(summaryInstructions, this.templateContext(
+				{ ...cast, model: llmService.modelFor({ engine: THREADS_SUMMARY_POINT }) }, scene.messages, pathById)), scene.label, scene.messages
 		);
 		return { messages, branchLeafId, label, input, summaryPromptFor, expandSummary };
 	}

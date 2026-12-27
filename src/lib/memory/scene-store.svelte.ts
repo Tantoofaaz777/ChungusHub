@@ -232,6 +232,7 @@ export class SceneMemoryStore {
 			const charName = character?.name || 'Narrator', userName = persona?.name || 'User';
 			const context: MacroContext = withIfBlocks({
 				resolvedCharacters: character ? [character] : [], resolvedPersona: persona, chatMessages: messages,
+				model: llmService.modelFor({ engine: 'memory' }),
 				fallbackNames: { char: charName, user: userName }
 			}, presetToggles(presetForClaim(this.ctx?.presetClaim ?? null), chatStore.activeChat));
 			const expandSource = (text: string) => expandPromptSelfRefs(text, context);

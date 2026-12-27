@@ -50,6 +50,7 @@ export function buildComposerTransformPrompt(params: ComposerTransformParams): L
 	const ctx = buildLiveMacroContext({
 		chatMessages,
 		templates: [template],
+		target: { engine: kind },
 		historyOnly: kind === 'impersonate'
 	});
 	const authored = applyContextIfs(template, ctx);

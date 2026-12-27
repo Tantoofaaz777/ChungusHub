@@ -133,7 +133,7 @@ class SidePromptStore {
 			await sidePromptResultsStore.load(chatId);
 			if (!current() || chatStore.activeChatId !== chatId) throw new Error('The chat changed before the request was sent. Run it again.');
 			const context = {
-				...buildLiveMacroContext({ chatMessages: turns, historyOnly: true }),
+				...buildLiveMacroContext({ chatMessages: turns, historyOnly: true, target }),
 				chatMessages: turns,
 				sidePrompts: sidePromptResultsStore.valuesFor(chatId, path)
 			};

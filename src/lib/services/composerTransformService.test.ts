@@ -8,7 +8,7 @@ import { join } from 'node:path';
 let source: string;
 beforeAll(async () => {
 	const mocks: Record<string, string> = {
-		'#lib/services/llm/provider.ts': `export const llmService={getPromptPostProcessing:()=>fixture.mode,getPromptPlaceholder:()=> '[Start]',complete:async(target,request)=>{fixture.sent.push({target,request});request.onThinkingToken?.('First ');request.onThinkingToken?.('thought');request.onToken?.('A new ');request.onToken?.('draft');return {content:'A new draft'}}};`,
+		'#lib/services/llm/provider.ts': `export const llmService={modelFor:target=>target.engine+'-model',getPromptPostProcessing:()=>fixture.mode,getPromptPlaceholder:()=> '[Start]',complete:async(target,request)=>{fixture.sent.push({target,request});request.onThinkingToken?.('First ');request.onThinkingToken?.('thought');request.onToken?.('A new ');request.onToken?.('draft');return {content:'A new draft'}}};`,
 		'#lib/stores/featurePrompts.svelte.ts': `export const featurePromptsStore={promptFor:()=>fixture.template,spellcheckEnabled:true,impersonateEnabled:true};`,
 		'#lib/stores/promptHold.svelte.ts': `export const promptHoldStore={review:async(kind,messages,target)=>{fixture.reviewed.push({kind,messages,target});return fixture.approved??messages}};`,
 		'#lib/stores/chat.svelte.ts': `export const chatStore={get activeChat(){return fixture.chat},get currentChatState(){return {activePath:fixture.messages}}};`,
@@ -63,6 +63,14 @@ function harness() {
 	const params = { kind: 'impersonate' as const, draft: 'Say hello', chatMessages: messages as any };
 	return { service: module.exports, fixture, params };
 }
+
+test('the model macro names the engine connection, not the chat', () => {
+	const { service, fixture, params } = harness();
+	fixture.template = '{{model}}: {{draft}}';
+	const messages = service.buildComposerTransformPrompt(params);
+	expect(messages.at(-1)?.content).toBe('impersonate-model: Say hello');
+	expect(fixture.access).toEqual([]);
+});
 
 test('impersonation sends history and its own filled prompt without consulting RP inputs', () => {
 	const { service, fixture, params } = harness();

@@ -18,6 +18,8 @@ import { chatAuthorsNote } from '#lib/types/chat.ts';
 import { expandAuthorsNote, expandMacros, expandPromptSelfRefs, withIfBlocks, cardLoreContext, cardLorePositions, referencedLorebookOutlets, withLorebookFields, type MacroContext } from '#lib/macros.ts';
 import { resolveLorebooks } from '#lib/lorebook/engine.ts';
 import { lorebookHistory, lorebookScanFields, type LorebookTrigger } from '#lib/lorebook/types.ts';
+import type { CallTarget } from '#lib/types/llm.ts';
+import { llmService } from '#lib/services/llm/provider.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
@@ -47,6 +49,8 @@ export interface LiveMacroContextOptions {
 	historyOnly?: boolean;
 	/** Explicit templates for a request that does not assemble the roleplay preset. */
 	templates?: string[];
+	/** Where the request goes, which {{model}} names. Absent = the chat's own connection. */
+	target?: CallTarget;
 }
 
 export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): MacroContext {
@@ -70,6 +74,8 @@ export function buildLiveMacroContext(opts: LiveMacroContextOptions = {}): Macro
 		// Resolved against the raw turns: memory summaries stand in for turns that a saved
 		// answer may be anchored on.
 		sidePrompts: sidePromptResultsStore.valuesFor(chatStore.activeChatId, opts.chatMessages ?? chatStore.currentChatState?.activePath ?? []),
+		// An engine names its own connection, which asks the chat nothing.
+		model: opts.target ? llmService.modelFor(opts.target) : resolvePromptTarget(chatStore.activeChat).model,
 		resolvedPersona: toPromptCharacter(persona),
 		resolvedCharacters: character ? [character] : [],
 		chatMessages
