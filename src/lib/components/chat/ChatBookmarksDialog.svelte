@@ -66,7 +66,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Bookmarks" titleAlign="left" size="md" placement="center">
+<Dialog {open} {onClose} title="Bookmarks" titleAlign="left" size="md" placement="center" sheet>
 	{#if bookmarks.length}
 		<div class="bookmarks-list">
 			{#each bookmarks as bookmark (bookmark.key)}

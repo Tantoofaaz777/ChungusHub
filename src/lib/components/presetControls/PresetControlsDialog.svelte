@@ -11,7 +11,7 @@
 	let { open, onClose }: { open: boolean; onClose: () => void } = $props();
 </script>
 
-<Dialog {open} {onClose} title="Preset Controls" size="lg" placement="center" bare>
+<Dialog {open} {onClose} title="Preset Controls" size="lg" placement="center" sheet bare>
 	<div class="pcs-host">
 		<!-- The same lazy loader the desktop overlay uses, so the page stays one chunk. -->
 		<LazyPanel load={panels.presetControls} componentProps={{ onNavigate: onClose }} label="preset controls" />

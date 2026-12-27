@@ -40,7 +40,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Reorder buttons" size="sm" placement="center">
+<Dialog {open} {onClose} title="Reorder buttons" size="sm" placement="center" sheet>
 	<div class="tool-list" {@attach dragZone(() => ({ items: list, type: 'composer-tools', flipDurationMs, dropTargetStyle: {} }))}
 		onconsider={consider} onfinalize={finalize}>
 		{#each list as row (row.id)}

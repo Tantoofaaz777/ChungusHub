@@ -136,7 +136,7 @@
 </script>
 
 <Dialog open={shown} onClose={close} onClosed={leave} title="Author's notes" size="lg"
-	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" bare>
+	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" sheet bare>
 	<div class="notes-form panel-scroll">
 		<section class="notes-section" aria-labelledby="chat-notes-heading">
 		<h3 id="chat-notes-heading">This chat</h3>

@@ -36,7 +36,7 @@
 	</li>
 {/snippet}
 
-<Dialog {open} {onClose} title="Context Window" size="sm" placement="center">
+<Dialog {open} {onClose} title="Context Window" size="sm" placement="center" sheet>
 	<div class="context-window">
 		<div class="totals">
 			{#if tokens.limit}

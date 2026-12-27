@@ -50,7 +50,7 @@
 	]);
 </script>
 
-<nav class="nav-bar" aria-label="Main">
+<nav class={['nav-bar', { 'has-labels': themeStore.appearance.navBarLabels }]} aria-label="Main">
 	{#each items as item (item.label)}
 		<button
 			type="button"
@@ -113,6 +113,20 @@
 		font-size: 0.75rem;
 		font-weight: 500;
 		line-height: 1;
+	}
+
+	/* With names under the glyphs the two stack, so each is drawn closer to keep the bar low. */
+	.has-labels .nav-bar-btn {
+		gap: 0.125rem;
+		padding: 0.375rem 0 calc(0.375rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.has-labels .nav-bar-mark {
+		height: 1.5rem;
+	}
+
+	.has-labels .nav-bar-label {
+		font-size: 0.6875rem;
 	}
 
 	.nav-bar-btn.is-active {

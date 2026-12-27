@@ -4,7 +4,7 @@
 	import ContextRing from './ContextRing.svelte';
 	import ContextWindowDialog from './ContextWindowDialog.svelte';
 	import ChatMenu from './ChatMenu.svelte';
-	import { longPressButtons } from '#lib/actions/longPress.ts';
+	import ComposerSheet from './ComposerSheet.svelte';
 	import type { IconName } from '#lib/components/ui/Icon.svelte';
 	import { COMPOSER_TOOL_IDS, reorderVisible, type ComposerToolId } from '#shared/composer-tools.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
@@ -847,7 +847,7 @@
 		if (!commandArmed) scheduleDraftSave();
 	}
 
-	// The touch strip's buttons: which are on offer right now, in the reader's order. Holding
+	// The touch sheet's tools: which are on offer right now, in the reader's order. Holding
 	// one opens the list that reorders them.
 	let toolsOrderOpen = $state(false);
 	let composerTools = $derived.by(() => {
@@ -865,23 +865,57 @@
 			.map((id) => ({ id, label: all[id].label, icon: all[id].icon }));
 	});
 
-	/** Marks a sideways-scrolling strip while something is still hidden past its right edge. */
-	function fadeOverflow(node: HTMLElement) {
-		const update = () => node.classList.toggle('has-more', node.scrollLeft + node.clientWidth < node.scrollWidth - 1);
-		const resized = new ResizeObserver(update);
-		resized.observe(node);
-		// An engine switched on or off changes what the strip holds without resizing it.
-		const changed = new MutationObserver(update);
-		changed.observe(node, { childList: true });
-		node.addEventListener('scroll', update, { passive: true });
-		return () => {
-			resized.disconnect();
-			changed.disconnect();
-			node.removeEventListener('scroll', update);
-		};
-	}
+	// The touch composer's + and what each tool in it says and does.
+	let sheetOpen = $state(false);
+	let needsDraft = $derived(isStreaming || transformOpen || !content.trim());
+	let sheetTools = $derived(composerTools.map((tool) => {
+		const draft = content.trim() ? '' : 'Type a draft first. ';
+		const more = {
+			sidePrompts: { hint: 'Run your own prompts over a range of messages', run: () => sidePromptStore.show() },
+			presetControls: { hint: 'The controls this preset offers', run: () => (presetControlsOpen = true) },
+			notes: { hint: 'Notes sent along with this chat', active: authorsNotesActive, run: () => (authorsNotesOpen = true) },
+			steering: { hint: 'Guide the next reply', active: steeringActive, run: toggleSteering },
+			impersonate: { hint: draft + 'Expands your draft into a full message', disabled: needsDraft, run: () => startTransform('impersonate') },
+			spellcheck: { hint: draft + 'Fixes spelling, and you review the changes', disabled: needsDraft, run: () => startTransform('spellcheck') }
+		}[tool.id];
+		return { ...tool, ...more };
+	}));
 
 </script>
+
+{#snippet sendButton()}
+					{#if isStreaming}
+						<button
+							type="button"
+							onclick={onCancel}
+							class="icon-btn text-error hover:bg-error/10"
+							aria-label="Stop generating"
+							title="Stop"
+						>
+							<Icon name="stop" class="w-5 h-5" />
+						</button>
+					{:else}
+						<button
+							type="button"
+							onclick={handleSubmit}
+							disabled={uploadingImages > 0 ||
+							transformOpen ||
+							(commandOpen ? !commandReady : replyTo ? messageStore.busy : !hasMessageToSend && !canSendSteering)}
+							class="composer-send-btn flex items-center justify-center w-9 h-9 rounded-full
+						       border text-accent
+						       bg-[color-mix(in_srgb,var(--color-accent)_9%,transparent)]
+						       border-[color-mix(in_srgb,var(--color-accent)_38%,transparent)]
+						       hover:bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)]
+						       hover:border-[color-mix(in_srgb,var(--color-accent)_60%,transparent)]
+						       disabled:opacity-30 disabled:cursor-not-allowed
+						       transition-all duration-150"
+							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
+							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
+						>
+							<Icon name={!commandOpen && replyTo ? 'sparkles' : 'arrowRight'} class="w-4 h-4" strokeWidth={2.5} />
+						</button>
+					{/if}
+{/snippet}
 
 {#snippet presetControlsButton()}
 	{#if chatStore.activeChatId}
@@ -1060,7 +1094,7 @@
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
-				placeholder={compact ? '/ for commands' : 'Type your message…'}
+				placeholder={compact ? 'Type a message, or / for commands' : 'Type your message…'}
 				disabled={draftLocked || transformOpen}
 					rows="1"
 					class="composer-textarea bg-transparent font-body text-text-primary resize-none
@@ -1070,88 +1104,46 @@
 					style="max-height: 200px; min-height: 2rem;"
 				></textarea>
 
+				{#if !compact}
 				<div class="flex items-center gap-1 self-end">
-					{#if isStreaming}
-						<button
-							type="button"
-							onclick={onCancel}
-							class="icon-btn text-error hover:bg-error/10"
-							aria-label="Stop generating"
-							title="Stop"
-						>
-							<Icon name="stop" class="w-5 h-5" />
-						</button>
-					{:else}
-						<button
-							type="button"
-							onclick={handleSubmit}
-							disabled={uploadingImages > 0 ||
-							transformOpen ||
-							(commandOpen ? !commandReady : replyTo ? messageStore.busy : !hasMessageToSend && !canSendSteering)}
-							class="composer-send-btn flex items-center justify-center w-9 h-9 rounded-full
-						       border text-accent
-						       bg-[color-mix(in_srgb,var(--color-accent)_9%,transparent)]
-						       border-[color-mix(in_srgb,var(--color-accent)_38%,transparent)]
-						       hover:bg-[color-mix(in_srgb,var(--color-accent)_14%,transparent)]
-						       hover:border-[color-mix(in_srgb,var(--color-accent)_60%,transparent)]
-						       disabled:opacity-30 disabled:cursor-not-allowed
-						       transition-all duration-150"
-							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
-							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
-						>
-							<Icon name={!commandOpen && replyTo ? 'sparkles' : 'arrowRight'} class="w-4 h-4" strokeWidth={2.5} />
-						</button>
-					{/if}
+					{@render sendButton()}
 				</div>
+				{/if}
 			</div>
 
 			{#if compact}
-			<div class="composer-meta composer-meta--touch">
-				<ChatMenu>
-					{#snippet trigger(open, toggle)}
-						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': open }]} onclick={toggle}
-							aria-label="Chat menu" title="Chat menu" aria-haspopup="menu" aria-expanded={open}>
-							<Icon name="menu" class="w-4 h-4" />
+			<ChatSetupChip touch>
+				{#snippet trigger(setup)}
+				<div class="composer-meta composer-meta--touch">
+					<button type="button" class="composer-persona" onclick={setup.openPersona} aria-label={`Playing as ${setup.personaName}`}>
+						<span class="composer-persona-face">
+							{#if setup.personaThumb}<img src={setup.personaThumb} alt="" style={setup.personaFocus} />{:else}<Icon name="user" class="w-4 h-4" />{/if}
+						</span>
+						<span class="composer-persona-name">{setup.personaName}</span>
+					</button>
+					<span class="composer-spacer"></span>
+					<ChatMenu>
+						{#snippet list(actions, onAction)}
+							<button type="button" class="composer-round" onclick={() => (sheetOpen = true)}
+								aria-label="Reply and tools" title="Reply and tools" aria-haspopup="dialog" aria-expanded={sheetOpen}>
+								<Icon name="plus" class="w-5 h-5" />
+								{#if steeringActive || authorsNotesActive}<span class="steering-dot" aria-hidden="true"></span>{/if}
+							</button>
+							<ComposerSheet open={sheetOpen} onClose={() => (sheetOpen = false)} setup={setup.quick}
+								tools={sheetTools} {actions} {onAction} onHoldTools={() => { sheetOpen = false; toolsOrderOpen = true; }} />
+						{/snippet}
+					</ChatMenu>
+					{#if chatStore.activeChatId}
+						<button type="button" class="composer-round" onclick={() => (contextOpen = true)}
+							aria-label={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
+							aria-haspopup="dialog" aria-expanded={contextOpen}>
+							<ContextRing labelled />
 						</button>
-					{/snippet}
-				</ChatMenu>
-				{@render contextButton()}
-				<span class="composer-divider" aria-hidden="true"></span>
-				<div class="composer-feature-group composer-scroll" {@attach fadeOverflow}
-					{@attach longPressButtons(() => (toolsOrderOpen = true))}>
-					{#each composerTools as tool (tool.id)}
-						{#if tool.id === 'sidePrompts'}
-							<button type="button" class="composer-icon-btn" onclick={() => sidePromptStore.show()}
-								aria-label="Side prompts" title="Run your own prompts over a range of messages">
-								<Icon name="scroll" class="w-4 h-4" />
-							</button>
-						{:else if tool.id === 'presetControls'}
-							{@render presetControlsButton()}
-						{:else if tool.id === 'notes'}
-							{@render notesButton()}
-						{:else if tool.id === 'steering'}
-							{@render steeringButton()}
-						{:else if tool.id === 'impersonate'}
-							{@render impersonateButton()}
-						{:else}
-							<button
-								type="button"
-								class={['composer-icon-btn', { 'composer-icon-btn--active': transformKind === 'spellcheck' }]}
-								disabled={isStreaming || transformOpen || !content.trim()}
-								aria-label="Spellcheck draft"
-								title={transformOpen
-									? 'Finish the one already open first'
-									: content.trim()
-										? 'Fix spelling and grammar, then review the changes before they apply'
-										: 'Spellcheck: type a draft first'}
-								onclick={() => startTransform('spellcheck')}
-							>
-								<Icon name="checkCircle" class="w-4 h-4" />
-							</button>
-						{/if}
-					{/each}
+					{/if}
+					{@render sendButton()}
 				</div>
-			</div>
+				{/snippet}
+			</ChatSetupChip>
 			<ComposerToolsDialog
 				open={toolsOrderOpen}
 				tools={composerTools}
@@ -1320,6 +1312,7 @@
 		titleAlign={compact ? 'center' : 'left'}
 		size="sm"
 		placement="center"
+		sheet
 		bare
 	>
 		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
@@ -1529,38 +1522,64 @@
 		--composer-control-size: 2.25rem;
 	}
 
-	/* The menu and context ring stay put; the tools after them scroll sideways when they outgrow the row. The
-	   padding keeps the corner dots inside the clip, and the fade says there is more. */
-	.composer-scroll {
-		flex: 1;
-		min-width: 0;
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
-		padding: 3px;
-		margin: -3px;
-	}
-	.composer-scroll > :global(*) {
-		flex-shrink: 0;
-	}
-	/* A hold reorders: no selection or callout, and a disabled button lets the press
-	   through to the strip so it can be held too. */
-	.composer-scroll {
-		user-select: none;
-		-webkit-touch-callout: none;
-	}
-	.composer-scroll :global(button:disabled) {
-		pointer-events: none;
-	}
-	.composer-scroll:global(.has-more) {
-		-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
-		mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+	/* One box: no rule between the draft and its controls. */
+	.composer-meta.composer-meta--touch {
+		border-top: 0;
+		gap: 0.35rem;
 	}
 
-	.composer-divider {
-		align-self: stretch;
-		margin: 0.35rem 0.15rem;
-		border-left: 1px solid var(--color-border-raised);
+	.composer-spacer {
+		flex: 1;
+	}
+
+	.composer-persona {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
+		max-width: 11rem;
+		height: 2.5rem;
+		padding: 0 0.8rem 0 0.2rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full);
+		background: var(--color-bg-tertiary);
+		font-family: var(--font-ui);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-text-primary);
+	}
+
+	.composer-persona-face {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.1rem;
+		height: 2.1rem;
+		border-radius: var(--radius-full);
+		overflow: hidden;
+	}
+
+	.composer-persona-face img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.composer-persona-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.composer-round {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--radius-full);
+		color: var(--color-text-secondary);
 	}
 
 	.composer-feature-group {

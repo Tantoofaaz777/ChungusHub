@@ -58,13 +58,8 @@ export const TOOLS: Tool[] = [
 	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
 ];
 
-/** One of the drawer's tool panels is open. */
-export function toolOpen(): boolean {
-	return uiStore.debugPanelOpen || TOOLS.some((t) => t.overlay === uiStore.activeOverlay);
-}
-
 /** What the desktop rail marks on its own buttons, one tap down in the touch layout: memory
- *  behind or failing. Drawn as a dot on the chat header's menu button. */
+ *  behind or failing. Drawn as a dot on the chat header's "…". */
 export function toolsNeedLook(): boolean {
 	const standing = memoryStore.standing;
 	return standing.kind === 'behind' || standing.kind === 'error';

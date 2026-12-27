@@ -369,6 +369,11 @@
 		toggle: () => void;
 		personaName: string;
 		modelName: string;
+		personaThumb: string | null | undefined;
+		personaFocus: string;
+		/** What the story runs on, each with a press that opens its own list. */
+		quick: { id: string; label: string; value: string; icon: IconName; run: () => void }[];
+		openPersona: () => void;
 	}
 
 	interface Props {
@@ -385,6 +390,9 @@
 
 	let open = $state(false);
 	let drilled = $state<CategoryId | null>(null);
+	/** One category in a sheet of its own, reached from a shortcut: no level above it. Left as
+	 *  it was on close, so the sheet leaves looking the way it was. */
+	let solo = $state(false);
 	let query = $state('');
 	let panelRef = $state<HTMLDivElement | null>(null);
 	let busy = $state(false);
@@ -411,9 +419,33 @@
 	let personaThumb = $derived(imageService.thumbnailUrl(persona?.identity.imageUrl));
 	let personaFocus = $derived(portraitFocusStyle(persona?.identity.portraitFocus));
 
+	const QUICK_ICONS: Partial<Record<CategoryId, IconName>> = { connection: 'globe', preset: 'slidersH', lorebook: 'bookOpen', version: 'users' };
+	let soloVersions = $derived(solo && drilled === 'persona' ? categories.find((c) => c.id === 'persona-version') : undefined);
+	function openAt(id: CategoryId) {
+		solo = true;
+		drilled = id;
+		query = '';
+		open = true;
+	}
+	let quick = $derived(
+		(['connection', 'preset', 'lorebook', 'version'] as const).flatMap((id) => {
+			// A version is only a choice where the character has more than one, or lost its own.
+			if (id === 'version' && versions.length < 2 && !versionLost) return [];
+			const row = categories.find((c) => c.id === id);
+			return row ? [{ id, label: row.label, value: row.value, icon: QUICK_ICONS[id]!, run: () => openAt(id) }] : [];
+		})
+	);
+
+	function toggle() {
+		if (open) return close();
+		solo = false;
+		drilled = null;
+		open = true;
+	}
+
 	function close() {
 		open = false;
-		drilled = null;
+		if (!solo) drilled = null;
 		query = '';
 	}
 
@@ -454,7 +486,7 @@
 	function handleEscape(event: KeyboardEvent) {
 		if (event.defaultPrevented) return;
 		event.preventDefault();
-		if (drilled) void goBack();
+		if (drilled && !solo) void goBack();
 		else close();
 	}
 
@@ -545,13 +577,13 @@
 	<!-- flex, not a bare block: a block wrapper around the button would reserve baseline
 	     descender space under it and float the chip above the buttons it sits beside. -->
 	{#if trigger}
-		{@render trigger({ open, toggle: () => (open ? close() : (open = true)), personaName, modelName })}
+		{@render trigger({ open, toggle, personaName, modelName, personaThumb, personaFocus, quick, openPersona: () => openAt('persona') })}
 	{:else}
 	<div class="setup-chip-wrap">
 		<button
 			type="button"
 			class={['setup-chip', { 'is-open': open }]}
-			onclick={() => (open ? close() : (open = true))}
+			onclick={toggle}
 			aria-haspopup="dialog"
 			aria-expanded={open}
 			aria-label={`Chat Setup · ${personaName} · ${modelName}`}
@@ -573,15 +605,16 @@
 			{open}
 			onClose={close}
 			onEscape={handleEscape}
-			title="Chat Setup"
-			titleAlign={touch ? 'center' : 'left'}
+			title={solo ? active?.label : 'Chat Setup'}
+			titleAlign={touch && !solo ? 'center' : 'left'}
 			size="sm"
-			placement="center"
+			placement={solo ? 'bottom' : 'center'}
 			bare
 		>
-			<div class={['setup-panel', { 'is-touch': touch }]} bind:this={panelRef}>
+			<div class={['setup-panel', { 'is-touch': touch, 'is-solo': solo }]} bind:this={panelRef}>
 				<!-- One header for both levels: the panel's title, or the category drilled into
 				     and the way back out. -->
+				{#if !solo}
 				<div class={['setup-head', { 'is-root': !active }]}>
 					{#if active}
 						<!-- The whole "‹ Category" line is the way back, not just the chevron: the line
@@ -599,6 +632,7 @@
 						<InfoTip text="Anything set here applies to this chat only. The rest follows the app." />
 					{/if}
 				</div>
+				{/if}
 
 				{#if !active}
 					{#each sections as section, sectionIndex (section.label)}
@@ -751,12 +785,37 @@
 							{/each}
 						{/if}
 					</div>
+
+					<!-- A persona's own versions have no shortcut, so they sit under the personas. -->
+					{#if soloVersions}
+						<p class="setup-group">{soloVersions.label}</p>
+						<div class="setup-list">
+							{#each soloVersions.options as option (option.id)}
+								{const isPicked = $derived(soloVersions.picked.has(option.id))}
+								<button type="button" class={['setup-row', { 'is-picked': isPicked }]} disabled={busy}
+									onclick={() => soloVersions?.pick(option.id)}>
+									<span class={['setup-check', { 'is-visible': isPicked }]}><Icon name="check" class="w-3.5 h-3.5" /></span>
+									<span class="setup-row-name">{option.name}</span>
+								</button>
+							{/each}
+						</div>
+					{/if}
 				{/if}
 			</div>
 		</Dialog>
 {/if}
 
 <style>
+	.setup-panel.is-solo .setup-list,
+	.setup-panel.is-solo .setup-app-row {
+		background: var(--color-bg-tertiary);
+	}
+
+	.setup-panel.is-solo {
+		padding-top: 0.5rem;
+		padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+	}
+
 	.setup-chip-wrap {
 		display: flex;
 		min-width: var(--composer-control-size);

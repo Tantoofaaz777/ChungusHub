@@ -13,7 +13,7 @@
 		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	const backdropMotion = (node: HTMLElement) => placement === 'left' ? drawerScrimMotion(node) : scrimMotion(node);
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center' | 'left';
+	type DialogPlacement = 'top' | 'center' | 'left' | 'bottom';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -44,6 +44,9 @@
 		/** Keep the established near-top position by default, while allowing compact
 		 *  action pickers to read as a popup in the middle of the screen. */
 		placement?: DialogPlacement;
+		/** On the touch layout, a sheet from the bottom edge with its title at the left, whatever
+		 *  `placement` and `titleAlign` say for the desktop. */
+		sheet?: boolean;
 		/** The accessible name of a dialog that draws no title. */
 		label?: string;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
@@ -75,9 +78,10 @@
 		title,
 		titleIcon,
 		size = 'md',
-		titleAlign = 'center',
+		titleAlign: desktopTitleAlign = 'center',
 		titleDivider = true,
-		placement = 'top',
+		placement: desktopPlacement = 'top',
+		sheet = false,
 		label,
 		dismissible = true,
 		bare = false,
@@ -85,6 +89,10 @@
 		mobileFullscreen = false,
 		children
 	}: Props = $props();
+
+	const asSheet = $derived(sheet && !viewport.desktopLayout);
+	const placement = $derived(asSheet ? 'bottom' : desktopPlacement);
+	const titleAlign = $derived(asSheet ? 'left' : desktopTitleAlign);
 
 	/** The single door: every dismissal route runs through here, so `dismissible`
 	 *  cannot be honoured by one of them and forgotten by another. */
@@ -175,6 +183,25 @@
 		};
 	});
 
+	// A sheet's handle: pulled far enough down it closes, short of that it springs back.
+	const PULL_TO_CLOSE = 80;
+	let pullFrom: number | null = null;
+	function pullStart(e: PointerEvent) {
+		if (!dismissible || !e.isPrimary) return;
+		pullFrom = e.clientY;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	}
+	function pullMove(e: PointerEvent) {
+		if (pullFrom !== null && dialogEl) dialogEl.style.translate = `0 ${Math.max(0, e.clientY - pullFrom)}px`;
+	}
+	function pullEnd(e: PointerEvent) {
+		if (pullFrom === null) return;
+		const pulled = e.clientY - pullFrom;
+		pullFrom = null;
+		if (e.type === 'pointerup' && pulled > PULL_TO_CLOSE) requestClose();
+		else if (dialogEl) dialogEl.style.translate = '';
+	}
+
 	function handleBackdropClick(e: MouseEvent) {
 		if (e.target === e.currentTarget) {
 			requestClose();
@@ -217,7 +244,8 @@
 			? 'dialog-scrim--mobile-fullscreen'
 			: '', {
 			'dialog-scrim--centered': placement === 'center',
-			'dialog-scrim--left': placement === 'left'
+			'dialog-scrim--left': placement === 'left',
+			'dialog-scrim--bottom': placement === 'bottom'
 		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
@@ -236,13 +264,20 @@
 				? 'dialog-panel--mobile-fullscreen'
 				: '', {
 				'dialog-panel--centered': placement === 'center',
-				'dialog-panel--left': placement === 'left'
+				'dialog-panel--left': placement === 'left',
+				'dialog-panel--bottom': placement === 'bottom'
 			}]}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
 			transition:panelMotion
 		>
+			{#if placement === 'bottom'}
+				<!-- Pointer only: the X and Escape close the sheet for everyone else. -->
+				<div class="dialog-grabber" aria-hidden="true" onpointerdown={pullStart} onpointermove={pullMove}
+					onpointerup={pullEnd} onpointercancel={pullEnd}></div>
+			{/if}
+
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
 			<!-- A drawer has none: it would sit on its first button. -->
@@ -383,6 +418,48 @@
 		background: var(--color-bg-primary);
 		backdrop-filter: none;
 		-webkit-backdrop-filter: none;
+	}
+
+	/* A sheet: against the bottom edge, the width of a phone, with the screen showing above. */
+	.dialog-scrim.dialog-scrim--bottom {
+		--dialog-inset: 0px;
+		align-items: flex-end;
+		padding: 0;
+		overflow: hidden;
+		scrollbar-gutter: auto;
+	}
+
+	.dialog-panel.dialog-panel--bottom {
+		--dialog-max-h: 80dvh;
+		margin-bottom: 0;
+		border-width: 1px 0 0;
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		/* The theme's darkest ground, so what sits on the sheet reads lighter than it. */
+		background: var(--color-bg-primary);
+		backdrop-filter: none;
+		-webkit-backdrop-filter: none;
+	}
+
+	.dialog-grabber {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		height: 1.25rem;
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.dialog-grabber::before {
+		content: '';
+		width: 2.5rem;
+		height: 0.25rem;
+		border-radius: var(--radius-full);
+		background: var(--color-border-raised);
+	}
+
+	/* The close button keeps its place beside the title, under the handle. */
+	.dialog-panel--bottom > button {
+		top: 1.5rem;
 	}
 
 	@media (max-width: 700px) {

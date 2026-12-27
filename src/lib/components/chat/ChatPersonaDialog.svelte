@@ -42,7 +42,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Relabel your messages" size="md">
+<Dialog {open} {onClose} title="Relabel your messages" size="md" sheet>
 	<!-- The wording carries the whole weight here: the composer's persona button is centimetres
 	     away and also opens a persona list, so this copy has to say what only this one does.
 	     Hence the last sentence, which draws the line the other control sits on. -->
