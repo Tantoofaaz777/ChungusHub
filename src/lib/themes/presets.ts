@@ -278,6 +278,14 @@ export const bodyFonts: FontOption[] = [
 		bundledFont: 'inter'
 	},
 	{
+		// SillyTavern's chat font, at the weight it sets it in.
+		id: 'noto-sans',
+		label: 'Noto Sans (sans)',
+		stack: "'Noto Sans', 'Segoe UI', system-ui, sans-serif",
+		bundledFont: 'noto-sans',
+		weight: 500
+	},
+	{
 		id: 'jetbrains-mono',
 		label: 'JetBrains Mono (mono)',
 		stack: "'JetBrains Mono', ui-monospace, monospace"

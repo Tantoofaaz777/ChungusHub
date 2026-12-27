@@ -99,6 +99,8 @@ export interface FontOption {
 	 * Absent = already linked in app.html or a system font; nothing to load.
 	 */
 	bundledFont?: string;
+	/** Weight chat prose is set in with this family. Absent = 400. */
+	weight?: number;
 	/** Locally served stylesheet for a server-imported Google Font. */
 	stylesheet?: string;
 }

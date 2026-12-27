@@ -733,6 +733,7 @@ class ThemeStore {
 			// image it acts on (`backgroundConfig.dim`, Settings → Background).
 
 			'--theme-font-body': bodyFont.stack,
+			'--theme-font-body-weight': String(bodyFont.weight ?? 400),
 			'--theme-font-ui': uiFont.stack,
 			'--theme-font-mono': FONT_MONO,
 

@@ -40,7 +40,7 @@ function watchFontCache(): void {
 /** Every family under static/fonts/, by stylesheet name (the family name, lowercased, spaces to hyphens). */
 const BUNDLED_FAMILIES = new Set([
 	'atkinson-hyperlegible', 'figtree', 'ibm-plex-sans', 'inter', 'jetbrains-mono', 'libre-baskerville',
-	'literata', 'lora', 'manrope', 'newsreader', 'nunito-sans', 'poppins', 'source-sans-3',
+	'literata', 'lora', 'manrope', 'newsreader', 'noto-sans', 'nunito-sans', 'poppins', 'source-sans-3',
 	'source-serif-4', 'work-sans'
 ]);
 

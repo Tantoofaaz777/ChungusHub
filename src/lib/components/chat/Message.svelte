@@ -931,6 +931,7 @@
 
 	.message-prose {
 		font-size: calc(clamp(0.95rem, 0.91rem + 0.16vw, 1.03rem) * var(--user-font-scale, 1));
+		font-weight: var(--theme-font-body-weight);
 		line-height: var(--user-line-height, 1.72);
 	}
 

@@ -36,6 +36,9 @@ Manrope
 Newsreader
     Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 
+Noto Sans
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
 Nunito Sans
     Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
 

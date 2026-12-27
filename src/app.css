@@ -125,6 +125,7 @@
 	--theme-column-shade-opacity: 0;
 
 	--theme-font-body: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+	--theme-font-body-weight: 400;
 	--theme-font-ui: 'Manrope', 'Segoe UI', system-ui, sans-serif;
 	--theme-font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
