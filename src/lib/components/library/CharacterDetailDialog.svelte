@@ -140,9 +140,9 @@
 		position: relative;
 		display: flex;
 		align-items: flex-end;
-		aspect-ratio: 4 / 3;
+		aspect-ratio: 1;
 		width: 100%;
-		max-height: 22rem;
+		max-height: 26rem;
 		padding: 0 1.25rem;
 	}
 	.detail-cover img {
@@ -151,6 +151,8 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		/* Faces sit high in a portrait. A framing the reader set wins, being inline. */
+		object-position: 50% 20%;
 		/* Fading the picture itself blends into any theme's panel colour. */
 		mask-image: linear-gradient(#000 55%, transparent);
 	}
