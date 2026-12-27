@@ -89,7 +89,11 @@ class MainActivity : AppCompatActivity() {
     private val chooseFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = chooserCallback
         chooserCallback = null
-        callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        // Several picked files arrive as clip data, which parseResult never reads.
+        val clip = result.data?.clipData?.takeIf { result.resultCode == RESULT_OK }
+        val picked = clip?.let { (0 until it.itemCount).mapNotNull { index -> it.getItemAt(index).uri }.toTypedArray() }
+        callback?.onReceiveValue(picked?.takeIf { it.isNotEmpty() }
+            ?: WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
     private val saveFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
