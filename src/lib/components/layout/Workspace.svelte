@@ -19,7 +19,7 @@
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import { surfaceMotion, scrimMotion, screenMotion } from '#lib/components/ui/surface-motion.ts';
-	import { screenStep } from '#lib/components/layout/nav-actions.ts';
+	import { panelOpen } from '#lib/components/layout/nav-actions.ts';
 	import { retainedPanel } from '#lib/components/ui/retained-panel.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -42,20 +42,17 @@
 	let settingsOpen = $derived(uiStore.settingsOpen);
 	let desktop = $derived(viewport.desktopLayout);
 	let canDock = $derived(viewport.canDockSettings || desktop);
-	// The touch layout's screens slide sideways along the navigation bar (screenStep): a
-	// docked panel sits beside the chat instead, so it keeps the plain rise. Asked on every
-	// change too, so each step is measured from the screen really on view before it.
-	const slide = () => canDock ? 0 : screenStep();
-	// The chat's own tools (Memory, Threads, the prompt inspector, opened from the Tools
-	// sheet) are a level below the chat rather than a step along the navigation bar, so
-	// on a touch screen they push in from the right and pop back out to it, the way Chat
-	// Setup's categories do. Read as the motion starts: opening (+1) arrives from the
-	// right, closing (-1) leaves toward it.
-	const toolSlide = (open: () => boolean) => () => canDock ? 0 : open() ? 1 : -1;
-	const memorySlide = toolSlide(() => uiStore.activeOverlay === 'memory');
-	const threadsSlide = toolSlide(() => uiStore.activeOverlay === 'threads');
-	const debugSlide = toolSlide(() => uiStore.debugPanelOpen);
-	$effect.pre(() => { screenStep(); });
+	// The touch layout's screens drop from under the top bar (screenMotion): a docked panel
+	// sits beside the chat instead, so it keeps the plain rise. Read as the motion starts: a
+	// screen arriving, or closing onto the chat or Home, uses the top edge; one that another
+	// screen replaces leaves by the bottom.
+	const dropOf = (open: () => boolean) => () => canDock ? 0 : open() || !panelOpen() ? -1 : 1;
+	const overlayDrop = dropOf(() => uiStore.activeOverlay === 'chats' || uiStore.activeOverlay === 'presetControls');
+	const memoryDrop = dropOf(() => uiStore.activeOverlay === 'memory');
+	const threadsDrop = dropOf(() => uiStore.activeOverlay === 'threads');
+	const settingsDrop = dropOf(() => uiStore.settingsOpen);
+	const libraryDrop = dropOf(() => uiStore.libraryOpen);
+	const debugDrop = dropOf(() => uiStore.debugPanelOpen);
 	let workspaceWidth = $state(0);
 	let panelWidth = $state(DEFAULT_PANEL_WIDTH);
 	let resizing = $state(false);
@@ -348,6 +345,7 @@
 	<main
 		class={['workspace-main', {
 			'desktop-workspace': desktop,
+			'has-wallpaper': !!(shownUrl || incomingUrl),
 			'desktop-panel-open': desktopPanelOpen,
 			'workspace-resizing': resizing,
 			'dock-left-open': desktop ? desktopPanelOpen && desktopLayoutStore.side === 'left' : settingsDocked,
@@ -378,7 +376,7 @@
 			</div>
 		{/if}
 
-		<div class={['chat-host', { 'chat-host-hidden': chatCovered }]}>
+		<div class={['chat-host', { 'chat-host-hidden': chatCovered, 'chat-host-covered': coveringOverlay && !welcomeOpen }]}>
 			<ChatContainer />
 		</div>
 
@@ -408,7 +406,7 @@
 				</div>
 			</div>
 		{:else if activeOverlay && activeOverlay !== 'memory' && activeOverlay !== 'threads'}
-			<div class="chat-overlay" transition:screenMotion={{ slide }}>
+			<div class="chat-overlay" transition:screenMotion={{ drop: overlayDrop }}>
 				<div class="chat-overlay-panel" data-panel>
 					{#if activeOverlay === 'chats'}
 						<LazyPanel load={panels.chats} label="chats" />
@@ -421,14 +419,14 @@
 
 		<!-- Retain the current chat's tools across closes, but release their view state
 		     when the chat changes. Stores still own generation and live data. -->
-		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'memory', slide: memorySlide }))} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'memory', drop: memoryDrop }))} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'memory'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.memory} label="memory" />{/key}
 				</RetainedView>
 			</div>
 		</div>
-		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'threads', slide: threadsSlide }))} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'threads', drop: threadsDrop }))} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'threads'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.threads} label="threads" />{/key}
@@ -438,7 +436,7 @@
 
 		<!-- One retained instance per panel; layout changes geometry rather than ownership.
 		     Activity and interaction stop immediately; the painted shells finish their outro. -->
-		<aside class={{ 'settings-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: settingsOpen, slide }))} inert={!settingsOpen} aria-hidden={!settingsOpen}>
+		<aside class={{ 'settings-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: settingsOpen, drop: settingsDrop }))} inert={!settingsOpen} aria-hidden={!settingsOpen}>
 			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<RetainedView present active={settingsOpen}><LazyPanel load={panels.settings} componentProps={{ split: settingsSplit }} label="settings" /></RetainedView>
 			</div>
@@ -450,7 +448,7 @@
 			</div>
 		</div>
 
-		<aside class={{ 'library-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: libraryBrowseOpen, slide }))} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
+		<aside class={{ 'library-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: libraryBrowseOpen, drop: libraryDrop }))} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
 			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<!-- The shelf still owns the unsaved-entry navigation guard while its editor replaces it. -->
 				<RetainedView present active={libraryOpen}><LazyPanel load={panels.library} label="library" /></RetainedView>
@@ -479,7 +477,7 @@
 
 		<!-- Prompt tokens and captured requests, opened from the rail or the chat drawer. -->
 		{#if uiStore.debugPanelOpen}
-			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ slide: debugSlide }}>
+			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ drop: debugDrop }}>
 				<div class="chat-overlay-panel" data-panel>
 					<LazyPanel load={panels.debug} label="prompt inspector" />
 				</div>
@@ -518,8 +516,8 @@
 		min-width: 0;
 		min-height: 0;
 		/* clip, never hidden: a hidden box is still a scroller the browser may move. While a
-		   screen slides in it hangs 20% past this edge, and a focus or scrollIntoView landing
-		   then would scroll the whole workspace sideways and leave it there, every panel cut
+		   screen drops in it hangs past this edge, and a focus or scrollIntoView landing
+		   then would scroll the whole workspace and leave it there, every panel cut
 		   off on one side and the buttons under the finger moved. clip cannot be scrolled. */
 		overflow: clip;
 		background: var(--color-bg-primary);
@@ -609,8 +607,27 @@
 		min-height: 0;
 	}
 
+	/* A screen coming down covers the chat or Home gradually, so they stay painted until it
+	   has landed. Coming back they show at once. */
 	.chat-host-hidden {
 		visibility: hidden;
+	}
+
+	:global(.touch-shell) .chat-host-covered,
+	:global(.touch-shell) .welcome-hidden {
+		transition: visibility 0s linear 300ms;
+	}
+
+	:global([data-motion='reduced'] .touch-shell) .chat-host-covered,
+	:global([data-motion='reduced'] .touch-shell) .welcome-hidden {
+		transition: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.touch-shell) .chat-host-covered,
+		:global(.touch-shell) .welcome-hidden {
+			transition: none;
+		}
 	}
 
 	/* Mirrors the chat column geometry (.chat-content + .chat-center-shell): a
@@ -723,6 +740,15 @@
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
+	}
+
+	/* A touch screen drops over the chat or Home, which must not read through it on the way.
+	   With no wallpaper only the page colour lies under a landed screen, so painting it
+	   behind the glass changes nothing at rest. A wallpaper keeps the glass as it is. */
+	:global(.touch-shell) .workspace-main:not(.has-wallpaper) .chat-overlay:not(.welcome-layer) .chat-overlay-panel {
+		background:
+			linear-gradient(var(--theme-panel-bg, transparent), var(--theme-panel-bg, transparent)),
+			var(--color-bg-primary);
 	}
 
 	@media (max-width: 1500px) {

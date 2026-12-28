@@ -24,8 +24,8 @@ function fixture({ appReduced = false, systemReduced = false, supported = true }
 	const action = retainedPanel(node, false)!;
 	return {
 		state, attrs, animations, node, open: () => action.update!(true), close: () => action.update!(false), destroy: () => action.destroy!(),
-		slideOpen: (step: number) => action.update!({ active: true, slide: () => step }),
-		slideClose: (step: number) => action.update!({ active: false, slide: () => step })
+		dropOpen: (edge: number) => action.update!({ active: true, drop: () => edge }),
+		dropClose: (edge: number) => action.update!({ active: false, drop: () => edge })
 	};
 }
 
@@ -84,19 +84,19 @@ describe('retained panel motion lifecycle', () => {
 		expect(f.node.hidden).toBe(true); expect(f.animations[0].cancelled).toBe(true);
 		f.open(); expect(f.animations).toHaveLength(1);
 	});
-	test('a step along the bar slides the screen in from that side and out the other', async () => {
+	test('a screen drops from the top edge and can be pushed out of the bottom one', async () => {
 		const f = fixture();
-		f.slideOpen(1);
-		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: ' translateX(20%)' });
-		expect(f.animations[0].options.duration).toBe(340);
+		f.dropOpen(-1);
+		expect(f.animations[0].frames[0]).toEqual({ opacity: '1', transform: ' translateY(-100%)' });
+		expect(f.animations[0].options.duration).toBe(300);
 		f.animations[0].finish(); await Promise.resolve();
-		f.slideClose(-1);
-		expect(f.animations[1].frames[1]).toEqual({ opacity: '0', transform: ' translateX(20%)' });
-		expect(f.animations[1].options.duration).toBe(260);
+		f.dropClose(1);
+		expect(f.animations[1].frames[1]).toEqual({ opacity: '1', transform: ' translateY(100%)' });
+		expect(f.animations[1].options.duration).toBe(300);
 		f.destroy();
 	});
-	test('no step keeps the plain rise', () => {
-		const f = fixture(); f.slideOpen(0);
+	test('no edge keeps the plain rise', () => {
+		const f = fixture(); f.dropOpen(0);
 		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: ' translateY(8px)' });
 		expect(f.animations[0].options.duration).toBe(200);
 		f.destroy();

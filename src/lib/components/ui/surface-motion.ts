@@ -29,34 +29,33 @@ export function scrimMotion(node: HTMLElement) {
 	return surfaceMotion(node, { offset: 0 });
 }
 
-/** The touch layout's screens (Library, Preset, Settings) slide sideways as they fade, along
- *  the order of the navigation bar: a screen to the right of the one you left comes in from
- *  the right, and goes back out the same way. A short travel, so the fade does the rest. */
-export const SCREEN_SLIDE = 20; // percent of the screen's own width
-export const SCREEN_ENTER_MS = 340;
-export const SCREEN_EXIT_MS = 260;
+/** The touch layout's screens come down from under the top bar and go back up into it. One
+ *  replaced by another is pushed out of the bottom by the one coming down, on the same clock
+ *  and curve, so the two never overlap. */
+export const SCREEN_DROP_MS = 300;
 export const SCREEN_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 
-/** Where a screen slides from or to, as a translateX percentage. `dir` is the step along
- *  the bar (+1 toward the right, -1 toward the left): an arriving screen comes from that
- *  side, a leaving one heads for the other. */
-export function screenShift(dir: number, direction: 'in' | 'out'): number {
-	return (direction === 'in' ? dir : -dir) * SCREEN_SLIDE;
+/** Where a screen drops from or leaves to, as a translateY percentage: -100 is above its
+ *  place (under the bar), 100 below it. */
+export function screenShift(edge: number): number {
+	return edge * 100;
 }
 
-/** The sideways variant of surfaceMotion for screens mounted by an {#if}. `slide` is read as
- *  the transition starts; 0 (no step along the bar) falls back to the plain surface motion. */
-export function screenMotion(node: HTMLElement, { slide }: { slide: () => number }):
+/** The dropping variant of surfaceMotion for screens mounted by an {#if}. `drop` is read as
+ *  the transition starts: -1 for the top edge, 1 for the bottom one, 0 (a docked panel)
+ *  for the plain surface motion. */
+export function screenMotion(node: HTMLElement, { drop }: { drop: () => number }):
 	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
 	const surface = surfaceMotion(node);
 	return ({ direction } = { direction: 'in' }) => {
-		const dir = slide();
-		if (!dir) return surface({ direction });
-		const shift = screenShift(dir, direction);
+		const edge = drop();
+		if (!edge) return surface({ direction });
+		const shift = screenShift(edge);
 		return {
-			duration: reducedMotion(node) ? 0 : direction === 'out' ? SCREEN_EXIT_MS : SCREEN_ENTER_MS,
+			duration: reducedMotion(node) ? 0 : SCREEN_DROP_MS,
+			// cubicOut is SURFACE_EASING in script, which retained panels move on too.
 			easing: cubicOut,
-			css: (t, u) => `opacity: ${t}; transform: translateX(${shift * u}%);`
+			css: (_t, u) => `transform: translateY(${shift * u}%);`
 		};
 	};
 }
