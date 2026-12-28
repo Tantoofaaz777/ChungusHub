@@ -1531,6 +1531,8 @@
 		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
 		background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 		color: var(--color-accent);
+		/* `transition-all` takes visibility too, which held Send back as the chat returned. */
+		transition-property: background-color, border-color, color, opacity, transform, box-shadow;
 	}
 
 	:global(.chat-center-shell.is-floating) .composer-main :global(.icon-btn) {

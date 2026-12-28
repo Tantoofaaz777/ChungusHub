@@ -32,7 +32,7 @@
 		const active = builderOpen();
 		return { label: 'Prompt Builder', icon: 'promptBuilder', active, act: () => {
 			if (active) uiStore.closeSettings();
-			else uiStore.openBuilder(flushPanels);
+			else uiStore.openBuilder(flushPanels, true);
 		} };
 	}
 
@@ -124,7 +124,6 @@
 		color: var(--color-text-secondary);
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
-		transition: color 200ms ease;
 	}
 
 	/* The two ends keep their width; only the middle gives way. */

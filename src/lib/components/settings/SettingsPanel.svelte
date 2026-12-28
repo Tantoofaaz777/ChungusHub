@@ -31,7 +31,9 @@
 	// The nav bar exists only while a page is open in this panel. Split view never
 	// drills here: the dock keeps the root list and the page opens in
 	// SettingsContentPanel, which carries its own header.
-	const showHead = $derived(!split && page !== 'root');
+	const showHead = $derived(
+		!split && page !== 'root' && !(page === 'prompt-builder' && uiStore.pageFromBar)
+	);
 
 	/** Where `back()` lands, named on the chip: sub-views peel one level at a time. */
 	const backLabel = $derived(
@@ -79,7 +81,7 @@
 	// root previews, exactly like the drill-down's return to root) but must not
 	// replay the slide on a persistent list: suppress the motion, keep the remount.
 	const flyParams = $derived(
-		split || reducedMotion() ? { x: 0, duration: 0 } : { x: navDir * 26, duration: 190, easing: cubicOut }
+		split || uiStore.pageFromBar || reducedMotion() ? { x: 0, duration: 0 } : { x: navDir * 26, duration: 190, easing: cubicOut }
 	);
 
 	// Reset the shell scroll when the page changes (.settings-shell is the

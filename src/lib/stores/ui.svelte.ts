@@ -38,6 +38,9 @@ class UiStore {
 	/** The builder was reached by a shortcut, so Back leaves Settings instead of showing a
 	 *  list the reader never passed through. */
 	builderDirect = false;
+	/** The page on screen was put there by a button of the touch top bar, not drilled into: it
+	 *  appears without sliding, and the builder stands with no way back to the Settings list. */
+	pageFromBar = $state(false);
 	/** One-shot scroll target for the composer's Manage library shortcut. */
 	pendingSteeringLibrary = $state(false);
 
@@ -311,6 +314,7 @@ class UiStore {
 	 *  can't survive a page switch. */
 	gotoSettingsPage(page: string) {
 		this.builderDirect = false;
+		this.pageFromBar = false;
 		this.pendingSteeringLibrary = false;
 		this.settingsPage = page;
 		this.settingsConnectionId = null;
@@ -319,9 +323,10 @@ class UiStore {
 	}
 
 	/** Straight into the Prompt Builder, past the Settings list. */
-	openBuilder(flushFn?: () => void) {
+	openBuilder(flushFn?: () => void, fromBar = false) {
 		this.gotoSettingsPage('prompt-builder');
 		this.builderDirect = true;
+		this.pageFromBar = fromBar;
 		this.openSettings(flushFn);
 	}
 

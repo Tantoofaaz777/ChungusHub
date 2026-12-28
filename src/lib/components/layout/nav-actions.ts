@@ -36,7 +36,10 @@ export function builderOpen(): boolean {
  *  lands on the list. */
 export function toggleSettingsTab(): void {
 	const fromBuilder = builderOpen();
-	if (uiStore.settingsPage === 'prompt-builder') uiStore.gotoSettingsPage('root');
+	if (uiStore.settingsPage === 'prompt-builder') {
+		uiStore.gotoSettingsPage('root');
+		uiStore.pageFromBar = true;
+	}
 	if (!fromBuilder) uiStore.toggleSettings(flushPanels);
 }
 

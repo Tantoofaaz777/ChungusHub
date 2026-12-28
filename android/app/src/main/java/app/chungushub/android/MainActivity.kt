@@ -131,8 +131,8 @@ class MainActivity : AppCompatActivity() {
             }
             WindowInsetsCompat.CONSUMED
         }
-        // The page is resized once per keyboard movement and slides over that with a
-        // transform of its own (keyboard-slide.ts). Resizing it every frame stuttered.
+        // The page is resized once per keyboard movement and takes its new place at once
+        // (keyboard-slide.ts). Resizing it every frame stuttered.
         ViewCompat.setWindowInsetsAnimationCallback(root, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
             override fun onPrepare(animation: WindowInsetsAnimationCompat) {
                 if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) keyboardMoving = true
