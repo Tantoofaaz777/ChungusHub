@@ -1,10 +1,9 @@
 /**
  * The shell's navigation acts, shared by the desktop rail (TitleBar), the touch layout's
- * navigation bar (NavBar) and the chat header, so the two cannot drift apart on what
+ * top bar (TopBar) and the composer's + sheet, so they cannot drift apart on what
  * "Home" or "close everything" does.
  */
-import { uiStore, type OverlayType } from '#lib/stores/ui.svelte.ts';
-import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+import { uiStore } from '#lib/stores/ui.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { messageStore } from '#lib/stores/messages.svelte.ts';
 import { toastStore } from '#lib/stores/toast.svelte.ts';
@@ -12,26 +11,6 @@ import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 
 /** Pending lorebook edits are written before any panel they live in goes away. */
 export const flushPanels = () => lorebookStore.flush();
-
-/** Anything open over the chat or the landing screen: a chat-area overlay, a side panel,
- *  or the prompt inspector. */
-export function panelOpen(): boolean {
-	return uiStore.activeOverlay !== null || uiStore.settingsOpen || uiStore.libraryOpen || uiStore.debugPanelOpen;
-}
-
-/** Lower every panel, leaving whatever was under them (the open chat, or Home) in view. */
-export async function closeAllPanels(): Promise<void> {
-	if (uiStore.guardBlocksNav()) return;
-	try {
-		await flushPanels();
-		uiStore.closeOverlay();
-		uiStore.closeSettings();
-		uiStore.closeLibrary();
-		uiStore.closeDebugPanel();
-	} catch (error) {
-		toastStore.failed('close the panel', error);
-	}
-}
 
 /** Back to Home: the open chat closes and every panel with it. */
 export async function goHome(): Promise<void> {
@@ -48,23 +27,6 @@ export async function goHome(): Promise<void> {
 	}
 }
 
-export type Tool = { overlay: OverlayType; icon: 'slidersH' | 'brain' | 'threads'; label: string; hint: string };
-
-/** The chat-area panels in the touch layout's chat drawer (Prompt Builder and Prompt Debug
- *  follow them). Preset Controls is not here: on touch it is a sheet from the composer,
- *  beside Author's notes. */
-export const TOOLS: Tool[] = [
-	{ overlay: 'memory', icon: 'brain', label: 'Memory', hint: 'What the story keeps' },
-	{ overlay: 'threads', icon: 'threads', label: 'Threads', hint: 'Readers react to the story' }
-];
-
-/** What the desktop rail marks on its own buttons, one tap down in the touch layout: memory
- *  behind or failing. Drawn as a dot on the chat header's "…". */
-export function toolsNeedLook(): boolean {
-	const standing = memoryStore.standing;
-	return standing.kind === 'behind' || standing.kind === 'error';
-}
-
 /** Settings is showing the Prompt Builder. */
 function builderOpen(): boolean {
 	return uiStore.settingsOpen && uiStore.settingsPage === 'prompt-builder';
@@ -78,25 +40,21 @@ export function toggleSettingsTab(): void {
 	if (!fromBuilder) uiStore.toggleSettings(flushPanels);
 }
 
-/** The chat is on screen with nothing but its own tools over it. The touch layout takes
- *  the navigation bar away there while the keyboard is up. The Preset Controls panel has
- *  no close of its own, so the bar stays under it (a window narrowed with it open). */
+/** The chat is on screen with nothing but its own tools over it. */
 export function inChat(): boolean {
 	return !!chatStore.activeChatId && !uiStore.welcomeOpen && !uiStore.libraryOpen && !uiStore.settingsOpen &&
 		uiStore.activeOverlay !== 'presetControls';
 }
 
-/** The Library's shelves in the order the touch navigation bar lines them up. */
-const SHELVES = ['characters', 'lorebooks', 'personas'];
-
-/** Where the screen on view sits along the touch navigation bar (Chats 0, Characters 1,
- *  Lorebooks 2, Personas 3, Settings 4), or null for a panel the bar does not name (Preset Controls,
- *  Memory, Threads, the prompt inspector, the Chats browser). Home and an open chat with nothing over it are
- *  both Chats. */
+/** Where the screen on view sits along the touch top bar (Settings 0, Characters 1,
+ *  Lorebooks 2, Preset Controls 3, Personas 4), with Home and an open chat below them all
+ *  at -1, or null for a screen that pushes in on its own (Memory, Threads, the prompt
+ *  inspector, the Chats browser). */
 export function navIndex(): number | null {
-	if (uiStore.settingsOpen) return 4;
-	if (uiStore.libraryOpen) return 1 + SHELVES.indexOf(uiStore.libraryTab);
-	if (uiStore.activeOverlay === null && !uiStore.debugPanelOpen) return 0;
+	if (uiStore.settingsOpen) return 0;
+	if (uiStore.libraryOpen) return { characters: 1, lorebooks: 2, personas: 4 }[uiStore.libraryTab];
+	if (uiStore.activeOverlay === 'presetControls') return 3;
+	if (uiStore.activeOverlay === null && !uiStore.debugPanelOpen) return -1;
 	return null;
 }
 

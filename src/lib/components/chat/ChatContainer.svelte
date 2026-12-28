@@ -8,7 +8,6 @@
 	import SceneDraftDialog from '#lib/components/memory/SceneDraftDialog.svelte';
 	import MemoryReminder from '#lib/components/memory/MemoryReminder.svelte';
 	import InputArea from './InputArea.svelte';
-	import ChatHeader from './ChatHeader.svelte';
 	import ReadingStrip from '#lib/components/layout/ReadingStrip.svelte';
 	import RetryNotice from './RetryNotice.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -171,10 +170,8 @@
 		</div>
 	{/if}
 	{#if chatState}
-		<!-- The touch layout gives the chat a header of its own (ChatHeader). The desktop keeps
-		     its navigation in the rail and the chat's actions in the composer. -->
+		<!-- On touch the reading strip sits under the top bar; the desktop's is above the workspace. -->
 		{#if !viewport.desktopLayout}
-			<ChatHeader />
 			<ReadingStrip />
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->

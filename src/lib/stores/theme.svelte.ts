@@ -278,7 +278,6 @@ function normalize(raw: Partial<AppearanceState> | null, known: PaletteDef[], cu
 		showGenerationTime: bool(raw?.showGenerationTime, d.showGenerationTime),
 		glass: oneOf<GlassLevel>(raw?.glass, ['off', 'subtle', 'full'], d.glass),
 		motion: oneOf<MotionLevel>(raw?.motion, ['full', 'reduced'], d.motion),
-		navBarLabels: bool(raw?.navBarLabels, d.navBarLabels)
 	};
 }
 

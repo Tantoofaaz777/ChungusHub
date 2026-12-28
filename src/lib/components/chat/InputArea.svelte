@@ -117,7 +117,7 @@
 	let menuOpen = $state(false);
 
 	// The touch layout's composer has the desktop's shape with its own strip of
-	// tools. What acts on the conversation itself lives in the chat header (ChatHeader).
+	// tools. What acts on the conversation itself is listed under them in the + sheet (ChatMenu).
 	let compact = $derived(!viewport.desktopLayout);
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
@@ -1368,11 +1368,6 @@
 		padding: clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) 0.7rem;
 		/* Keep the composer above the home-bar inset. */
 		padding-bottom: calc(clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem) + env(safe-area-inset-bottom, 0px));
-	}
-
-	/* The navigation bar below already clears that inset. */
-	:global(.has-nav-bar) .input-shell {
-		padding-bottom: clamp(0.55rem, 0.45rem + 0.55vw, 0.92rem);
 	}
 
 	/* The composer tracks the transcript's content column (--chat-content-max,

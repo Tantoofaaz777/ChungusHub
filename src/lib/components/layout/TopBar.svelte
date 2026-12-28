@@ -1,0 +1,140 @@
+<script lang="ts">
+	/**
+	 * The touch layout's navigation: one bar along the top edge (the desktop uses the
+	 * TitleBar rail instead). Settings holds the left end, Prompt Debug the right, and the
+	 * Library's shelves and the chat's panels sit together between them. Icons only. A second
+	 * tap on the lit one closes it, back to whatever was underneath.
+	 */
+	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
+	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
+	import { uiStore, type LibraryTab, type OverlayType } from '#lib/stores/ui.svelte.ts';
+	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+	import { flushPanels, toggleSettingsTab } from './nav-actions.ts';
+
+	type Item = { label: string; icon: IconName; active: boolean; act: () => void };
+
+	// The Library's three shelves each have a button of their own.
+	function shelf(tab: LibraryTab, label: string, icon: IconName): Item {
+		const active = uiStore.libraryOpen && uiStore.libraryTab === tab;
+		return { label, icon, active, act: () => {
+			if (active) return uiStore.closeLibrary();
+			uiStore.setLibraryTab(tab, flushPanels);
+			if (uiStore.libraryTab === tab) uiStore.openLibrary(flushPanels);
+		} };
+	}
+
+	function panel(overlay: OverlayType, label: string, icon: IconName): Item {
+		return { label, icon, active: uiStore.activeOverlay === overlay, act: () => uiStore.toggleOverlay(overlay, flushPanels) };
+	}
+
+	let settings = $derived<Item>({ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen, act: toggleSettingsTab });
+	let middle = $derived<Item[]>([
+		shelf('characters', 'Characters', 'usersPair'),
+		shelf('lorebooks', 'Lorebooks', 'bookOpen'),
+		panel('presetControls', 'Preset Controls', 'slidersH'),
+		shelf('personas', 'Personas', 'face'),
+		panel('threads', 'Threads', 'threads'),
+		panel('memory', 'Memory', 'brain')
+	]);
+	let debug = $derived<Item>({ label: 'Prompt Debug', icon: 'wrench', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
+
+	// Memory says how it stands (working, behind, failing) where it has something to report.
+	let memoryStanding = $derived(memoryStore.standing);
+	function titleFor(item: Item): string {
+		if (item.icon !== 'brain' || memoryStanding.kind === 'idle') return item.label;
+		return `${item.label} · ${memoryStanding.label}`;
+	}
+</script>
+
+{#snippet button(item: Item)}
+	<button
+		type="button"
+		class={['top-bar-btn', { 'is-active': item.active }]}
+		aria-label={titleFor(item)}
+		title={titleFor(item)}
+		aria-pressed={item.active}
+		onclick={item.act}
+	>
+		<span class="top-bar-mark">
+			{#if item.icon === 'brain'}
+				<MemoryNavStatus icon={item.icon} solid={item.active} />
+			{:else}
+				<Icon name={item.icon} solid={item.active} class="w-3.5 h-3.5" />
+			{/if}
+		</span>
+	</button>
+{/snippet}
+
+<nav class="top-bar" aria-label="Main">
+	{@render button(settings)}
+	<div class="top-bar-middle">
+		{#each middle as item (item.label)}
+			{@render button(item)}
+		{/each}
+	</div>
+	{@render button(debug)}
+</nav>
+
+<style>
+	.top-bar {
+		position: relative;
+		z-index: 80;
+		flex: none;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 0.25rem;
+		border-bottom: 1px solid var(--color-border-subtle);
+		background: var(--color-bg-secondary);
+		/* Nothing here scrolls, so a thumb that slides on its way down is not the start of
+		   one: the browser would cancel the press as a pan (services/tap-rescue). */
+		touch-action: none;
+	}
+
+	/* The six in the middle share what the two ends leave, up to a comfortable width each, so
+	   all eight fit the narrowest phone. */
+	.top-bar-middle {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		justify-content: center;
+	}
+
+	.top-bar-btn {
+		/* Anchors the Memory button's status mark. */
+		position: relative;
+		flex: 0 1 2.75rem;
+		min-width: 0;
+		height: 2.75rem;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--color-text-secondary);
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		transition: color 200ms ease;
+	}
+
+	/* The two ends keep their width; only the middle gives way. */
+	.top-bar > .top-bar-btn {
+		flex: none;
+		width: 2.5rem;
+	}
+
+	.top-bar-mark {
+		display: grid;
+		place-items: center;
+	}
+
+	.top-bar-mark :global(svg) {
+		width: 1rem;
+		height: 1rem;
+	}
+
+	/* The open screen's button is told by its filled glyph and accent ink. */
+	.top-bar-btn.is-active {
+		color: var(--color-accent);
+	}
+</style>

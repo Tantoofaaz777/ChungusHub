@@ -7,7 +7,7 @@
 
 	/** Handed down rather than hardcoded, so the nav table stays the one place that says which
 	 *  glyph this button wears. */
-	let { icon }: { icon: ComponentProps<typeof Icon>['name'] } = $props();
+	let { icon, solid = false }: { icon: ComponentProps<typeof Icon>['name']; solid?: boolean } = $props();
 
 	let standing = $derived(memoryStore.standing);
 
@@ -17,7 +17,7 @@
 </script>
 
 <span class={['mem-glyph', { 'is-working': standing.kind === 'working' }]}>
-	<Icon name={icon} class="w-3.5 h-3.5" />
+	<Icon name={icon} {solid} class="w-3.5 h-3.5" />
 </span>
 
 <!-- One slot, one chain, and the order is the rule: the count takes the corner when there is

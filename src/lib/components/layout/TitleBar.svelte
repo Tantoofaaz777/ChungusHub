@@ -21,7 +21,7 @@
 
 	const handleGoHome = goHome;
 
-	// The desktop rail (the touch layout navigates with NavBar and the chat header instead).
+	// The desktop rail (the touch layout navigates with TopBar instead).
 	// The tools at the top each open a chat-area overlay; Home, Library and Settings sit at
 	// the bottom. Chats is reached from the composer's Chat actions menu.
 	type NavItem = {

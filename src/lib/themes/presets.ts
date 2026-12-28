@@ -435,7 +435,6 @@ export const DEFAULT_APPEARANCE: AppearanceState = {
 	showGenerationTime: true,
 	glass: 'full',
 	motion: 'full',
-	navBarLabels: true
 };
 
 /**
@@ -455,7 +454,6 @@ export const APPEARANCE_SCOPE: Record<keyof AppearanceState, AppearanceScope> = 
 	uiFont: 'interface',
 	glass: 'interface',
 	motion: 'interface',
-	navBarLabels: 'interface',
 
 	chatWidth: 'chat',
 	messageSpacing: 'chat',

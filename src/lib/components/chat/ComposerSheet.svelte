@@ -2,7 +2,6 @@
 	/**
 	 * Everything behind the touch composer's +: what the chat is running on, the tools that
 	 * work on the next message, and the chat's own actions. Holding a tool reorders them.
-	 * The chat header's "…" is drawn by it too, with actions alone (ChatMoreSheet).
 	 */
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';

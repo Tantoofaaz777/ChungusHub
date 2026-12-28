@@ -1,9 +1,7 @@
 <script lang="ts">
 	import Workspace from '#lib/components/layout/Workspace.svelte';
 	import TitleBar from '#lib/components/layout/TitleBar.svelte';
-	import NavBar from '#lib/components/layout/NavBar.svelte';
-	import { inChat } from '#lib/components/layout/nav-actions.ts';
-	import { watchKeyboard } from '#lib/services/keyboard.ts';
+	import TopBar from '#lib/components/layout/TopBar.svelte';
 	import { installKeyboardSlide } from '#lib/services/keyboard-slide.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -256,21 +254,15 @@
 
 	onMount(boot);
 
-	// The touch layout navigates with a bar docked to the bottom; the title bar is the
-	// desktop rail only. Under an open chat it steps aside while the keyboard is up, so the
-	// composer sits on the keyboard.
-	let keyboardOpen = $state(false);
-	onMount(() => watchKeyboard((open) => (keyboardOpen = open)));
+	// The touch layout navigates with a bar along the top; the title bar is the desktop
+	// rail only.
 	onMount(installKeyboardSlide);
-	let navBarShown = $derived(!viewport.desktopLayout && !(inChat() && keyboardOpen));
-
 </script>
 
 <div class={['app-shell surface-shell', {
 	'desktop-shell': viewport.desktopLayout,
 	'desktop-right': viewport.desktopLayout && desktopLayoutStore.side === 'right',
-	'touch-shell': !viewport.desktopLayout,
-	'has-nav-bar': navBarShown
+	'touch-shell': !viewport.desktopLayout
 }]}>
 	{#if viewport.desktopLayout}<TitleBar />{/if}
 	<ToastContainer />
@@ -333,6 +325,7 @@
 			</div>
 		</div>
 	{:else}
+		{#if !viewport.desktopLayout}<TopBar />{/if}
 		<!-- Only once the workspace is up: the boot failure states below say the same thing
 		     in their own words, and two accounts of one outage is one too many. -->
 		<!-- First of the three: an outage stops writes, while this one lets them through into
@@ -351,7 +344,6 @@
 		     own open flag, and there is nothing to greet anyone about while a boot state
 		     card is still on screen. -->
 		<WelcomeDialog />
-		{#if navBarShown}<NavBar />{/if}
 	{/if}
 	</div>
 </div>
