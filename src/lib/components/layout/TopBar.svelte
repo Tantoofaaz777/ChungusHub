@@ -55,6 +55,20 @@
 	]);
 	let debug = $derived<Item>({ label: 'Prompt Debug', icon: 'bug', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
 
+	// A finger acts as it lands: waiting for it to lift held every screen back by as long as the
+	// press lasted. The click that follows is spent; a mouse or a keyboard still acts on click.
+	let actedOnPress = false;
+	function press(event: PointerEvent, item: Item) {
+		actedOnPress = event.pointerType === 'touch' && event.isPrimary && !item.disabled;
+		if (actedOnPress) item.act();
+	}
+	function click(event: MouseEvent, item: Item) {
+		// A keyboard's click carries no count, so it is never taken for the finger's.
+		const spent = actedOnPress && event.detail !== 0;
+		actedOnPress = false;
+		if (!spent) item.act();
+	}
+
 	// Memory says how it stands (working, behind, failing) where it has something to report.
 	let memoryStanding = $derived(memoryStore.standing);
 	function titleFor(item: Item): string {
@@ -71,7 +85,8 @@
 		title={titleFor(item)}
 		aria-pressed={item.active}
 		disabled={item.disabled}
-		onclick={item.act}
+		onpointerdown={(event) => press(event, item)}
+		onclick={(event) => click(event, item)}
 	>
 		<span class="top-bar-mark">
 			{#if item.icon === 'brain'}
@@ -83,7 +98,8 @@
 	</button>
 {/snippet}
 
-<nav class="top-bar" aria-label="Main">
+<!-- The rescue would click a second time what the press has already done. -->
+<nav class="top-bar" aria-label="Main" data-no-tap-rescue>
 	{@render button(debug)}
 	<div class="top-bar-middle">
 		{#each middle as item (item.label)}
@@ -105,7 +121,7 @@
 		border-bottom: 1px solid var(--color-border-subtle);
 		background: var(--color-bg-secondary);
 		/* Nothing here scrolls, so a thumb that slides on its way down is not the start of
-		   one: the browser would cancel the press as a pan (services/tap-rescue). */
+		   one: the browser is told not to read it as a pan. */
 		touch-action: none;
 	}
 

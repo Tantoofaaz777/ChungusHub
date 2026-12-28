@@ -17,6 +17,8 @@
 		uiStore.openSettings(() => lorebookStore.flush());
 	}
 	const active = $derived(reader.state.phase === 'playing' || reader.state.phase === 'preparing');
+	// The buttons stay lit while a command is in flight: the store drops a second one, and
+	// disabling them for that round trip made the whole row blink on every press.
 	async function command(value: ReadingCommand) {
 		try { await reader.command(value); }
 		catch (error) { toastStore.failed('control the reader', error); }
@@ -28,11 +30,11 @@
 		<div class="reading-row">
 			<button type="button" class="reading-settings" onclick={settings} title="TTS settings" aria-label="TTS settings"><Icon name="settings" class="w-3.5 h-3.5" /></button>
 			<div class="reading-controls" role="group" aria-label="Reading controls">
-				<button type="button" disabled={reader.busy || reader.state.phase === 'error'} onclick={() => command('previous')} title="Previous sentence" aria-label="Previous sentence"><Icon name="skipBack" class="w-3.5 h-3.5" /></button>
-				<button type="button" class="reading-main" disabled={reader.busy || reader.state.phase === 'error'} onclick={() => command(active ? 'pause' : 'play')} title={active ? 'Pause' : 'Play'} aria-label={active ? 'Pause reading' : 'Resume reading'}><Icon name={active ? 'pause' : 'play'} class="w-3.5 h-3.5" /></button>
-				<button type="button" disabled={reader.busy || reader.state.phase === 'error' || (!!reader.state.total && reader.state.sentence === reader.state.total)} onclick={() => command('next')} title="Next sentence" aria-label="Next sentence"><Icon name="skipForward" class="w-3.5 h-3.5" /></button>
+				<button type="button" disabled={reader.state.phase === 'error'} onclick={() => command('previous')} title="Previous sentence" aria-label="Previous sentence"><Icon name="skipBack" class="w-3.5 h-3.5" /></button>
+				<button type="button" class="reading-main" disabled={reader.state.phase === 'error'} onclick={() => command(active ? 'pause' : 'play')} title={active ? 'Pause' : 'Play'} aria-label={active ? 'Pause reading' : 'Resume reading'}><Icon name={active ? 'pause' : 'play'} class="w-3.5 h-3.5" /></button>
+				<button type="button" disabled={reader.state.phase === 'error' || (!!reader.state.total && reader.state.sentence === reader.state.total)} onclick={() => command('next')} title="Next sentence" aria-label="Next sentence"><Icon name="skipForward" class="w-3.5 h-3.5" /></button>
 			</div>
-			<button type="button" class="reading-stop" disabled={reader.busy} onclick={() => command('stop')} title="Stop reading" aria-label="Stop reading"><Icon name="close" class="w-3.5 h-3.5" /></button>
+			<button type="button" class="reading-stop" onclick={() => command('stop')} title="Stop reading" aria-label="Stop reading"><Icon name="close" class="w-3.5 h-3.5" /></button>
 		</div>
 		{#if reader.state.error}<p class="reading-error" role="alert">{reader.state.error}</p>{/if}
 	</div>
