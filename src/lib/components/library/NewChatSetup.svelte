@@ -41,7 +41,7 @@
 	<fieldset class="m-0 flex max-h-[min(40dvh,18rem)] flex-col gap-2 overflow-y-auto border-0 p-1" disabled={busy}>
 		<legend class="sr-only">{step.title}</legend>
 		{#each step.options as option (option.id)}
-			<label class="flex cursor-pointer items-center gap-3 rounded-md border border-border-subtle px-3 py-2.5 text-sm text-text-primary hover:bg-bg-tertiary has-checked:border-accent">
+			<label class="option-fill flex cursor-pointer items-center gap-3 rounded-md border border-border-subtle px-3 py-2.5 text-sm text-text-primary hover:bg-bg-tertiary has-checked:border-accent">
 				<input
 					type="radio"
 					name={step.key}

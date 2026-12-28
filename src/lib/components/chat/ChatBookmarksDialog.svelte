@@ -66,13 +66,13 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Bookmarks" titleAlign="left" size="md" placement="center" sheet>
+<Dialog {open} {onClose} title="Bookmarks" titleAlign="left" size="md" placement="center">
 	{#if bookmarks.length}
 		<div class="bookmarks-list">
 			{#each bookmarks as bookmark (bookmark.key)}
 				{const name = $derived(speaker(bookmark.message))}
 				{const snippet = $derived(preview(bookmark.message))}
-				<div class="bookmark-row">
+				<div class="bookmark-row option-card">
 					<button type="button" class="bookmark-target" disabled={navigating}
 						aria-label="{bookmark.onPath ? 'Go to' : 'Inspect'} message #{bookmark.ordinal}: {snippet}" onclick={() => jump(bookmark)}>
 						<span class="bookmark-meta">#{bookmark.ordinal} · {name}{#if bookmark.variantId && (bookmark.message.variants?.length ?? 0) > 1}<span class="bookmark-version">Version {bookmark.versionIndex + 1} · {bookmark.onPath ? 'Selected' : 'Other version'}</span>{/if}</span>
@@ -86,7 +86,7 @@
 			{/each}
 		</div>
 	{:else}
-		<p class="bookmarks-empty">No bookmarks yet. Use the star on a message to save it here.</p>
+		<p class="bookmarks-empty option-card">No bookmarks yet. Use the star on a message to save it here.</p>
 	{/if}
 </Dialog>
 
@@ -102,4 +102,6 @@
 	.bookmark-remove:hover { background:var(--color-bg-tertiary); }
 	.bookmarks-empty { padding:.65rem; font-size:.85rem; line-height:1.6; color:var(--color-text-muted); }
 	button:disabled { opacity:.5; cursor:default; }
+	:global(.dialog-panel--ground) .bookmarks-list { gap:.5rem; }
+	:global(.dialog-panel--ground) .bookmarks-empty { padding:.875rem; }
 </style>

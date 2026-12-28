@@ -1318,7 +1318,7 @@
 		<ul class="space-y-2 max-h-[50dvh] overflow-y-auto">
 			{#each pendingWithBooks as item (item.result)}
 				<li>
-					<label class="flex items-start gap-3 p-3 rounded-[var(--radius-lg)] border border-border-subtle hover:bg-bg-tertiary cursor-pointer">
+					<label class="option-fill flex items-start gap-3 p-3 rounded-[var(--radius-lg)] border border-border-subtle hover:bg-bg-tertiary cursor-pointer">
 						<input type="checkbox" bind:checked={item.importBook} class="mt-1" />
 						<span class="min-w-0">
 							<span class="block text-sm font-medium text-text-primary truncate">

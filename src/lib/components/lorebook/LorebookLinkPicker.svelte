@@ -101,7 +101,7 @@
 		/>
 	</div>
 
-	<div class="lbp-list" role="group" aria-label="Lorebooks to link">
+	<div class="lbp-list option-card" role="group" aria-label="Lorebooks to link">
 		{#if visible.length === 0}
 			<p class="lbp-no-results">No lorebooks match “{query}”.</p>
 		{:else}
@@ -370,5 +370,9 @@
 	.lbp-empty-cta:hover {
 		background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 		border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+	}
+
+	:global(.dialog-panel--ground) .lbp-list {
+		margin: 0 0.75rem;
 	}
 </style>

@@ -65,7 +65,7 @@
 	}
 </script>
 
-<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" sheet>
+<Dialog open={sidePromptStore.open} onClose={() => sidePromptStore.close()} title="Side prompts" size="xl" titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center">
 	<div class="side">
 		{#if draft}
 			<p><strong>{draftName}</strong> · messages {draft.from}-{draft.to}</p>
@@ -153,6 +153,7 @@
 	.saved-toggle:hover, .saved-toggle.is-open { color: var(--color-text-primary); }
 	.saved-chevron { display: inline-flex; color: var(--color-text-muted); transition: transform 160ms ease; }
 	.is-open .saved-chevron { transform: rotate(90deg); }
+	:global(.dialog-panel--ground) li { border-color: var(--option-card-border); background: var(--option-card-bg); }
 	.saved { display: flex; flex-direction: column; gap: 0.45rem; }
 	@media (pointer: coarse) { .saved-toggle { min-height: 2.3rem; } }
 	.side :global(.side-content) { width: 100%; margin-top: 0.3rem; max-height: 45dvh; overflow-y: auto !important; line-height: 1.5; outline: none; }

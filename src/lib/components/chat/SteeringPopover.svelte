@@ -148,7 +148,7 @@
 	<!-- Recent and saved steering share a scroller; the quick field stays at the top. -->
 	<div class="pop-body panel-scroll">
 		{#if history.length > 0}
-			<details class="history" bind:open={recentOpen}>
+			<details class="history option-card" bind:open={recentOpen}>
 				<summary class="history-head">
 					<Icon name="chevronDown" class="history-chevron w-3.5 h-3.5" aria-hidden="true" />
 					<Icon name="clock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -166,7 +166,7 @@
 		{/if}
 
 		{#if scoped.length}
-			<div class="stack">
+			<div class="stack option-card">
 				{#each scoped as note (note.id)}
 					<div class={['row', { 'row--off': !note.enabled }]} {@attach fromAction(toggleRow)}>
 						<Toggle
@@ -437,5 +437,17 @@
 
 	.foot-link:hover {
 		color: var(--color-text-primary);
+	}
+
+	:global(.dialog-panel--ground) .history {
+		padding: 0.55rem 0.75rem;
+	}
+
+	:global(.dialog-panel--ground) .stack {
+		padding: 0.45rem;
+	}
+
+	:global(.dialog-panel--ground) .history + .stack {
+		border-top: 1px solid var(--color-border-subtle);
 	}
 </style>

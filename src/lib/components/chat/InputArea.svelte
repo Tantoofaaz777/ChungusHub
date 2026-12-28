@@ -1089,47 +1089,34 @@
 							titleAlign="left"
 							size="sm"
 							placement="center"
-							sheet
 							bare
 						>
 							<!-- Spellcheck wears its registry icon (checkCircle), and the two Insert rows wear the
 							     role glyphs MessageAvatar draws, so a row reads the same here as it
 							     does in the transcript. -->
 							<div class="composer-dialog-menu py-1">
-								<button
-									type="button"
-									class="composer-menu-item"
-									onclick={handleGoHome}
-									data-dialog-initial-focus
-								>
-									<Icon name="home" class="w-4 h-4" />
-									Home
-								</button>
-								<button
-									type="button"
-									class="composer-menu-item"
-									title="Browse and search this character's chats"
-									onclick={handleOpenChats}
-								>
-									<Icon name="chat" class="w-4 h-4" />
-									Chats
-								</button>
-								<!-- Directly under Chats: this is that panel's own New chat button
-								     surfaced as a shortcut, so it reads as one beside the row that
-								     opens the panel. -->
-								<button
-									type="button"
-									class="composer-menu-item"
-									disabled={!activeCharacterEntry}
-									title={activeCharacterEntry
-										? undefined
-										: "This story's character is gone from the library"}
-									onclick={handleNewChat}
-								>
-									<Icon name="plus" class="w-4 h-4" />
-									New chat
-								</button>
-								{#if compact}
+								<div class="composer-menu-group option-card">
+									<button
+										type="button"
+										class="composer-menu-item"
+										onclick={handleGoHome}
+										data-dialog-initial-focus
+									>
+										<Icon name="home" class="w-4 h-4" />
+										Home
+									</button>
+									<button
+										type="button"
+										class="composer-menu-item"
+										title="Browse and search this character's chats"
+										onclick={handleOpenChats}
+									>
+										<Icon name="chat" class="w-4 h-4" />
+										Chats
+									</button>
+									<!-- Directly under Chats: this is that panel's own New chat button
+									     surfaced as a shortcut, so it reads as one beside the row that
+									     opens the panel. -->
 									<button
 										type="button"
 										class="composer-menu-item"
@@ -1137,97 +1124,115 @@
 										title={activeCharacterEntry
 											? undefined
 											: "This story's character is gone from the library"}
-										onclick={() => { menuOpen = false; detailOpen = true; }}
+										onclick={handleNewChat}
+									>
+										<Icon name="plus" class="w-4 h-4" />
+										New chat
+									</button>
+									{#if compact}
+										<button
+											type="button"
+											class="composer-menu-item"
+											disabled={!activeCharacterEntry}
+											title={activeCharacterEntry
+												? undefined
+												: "This story's character is gone from the library"}
+											onclick={() => { menuOpen = false; detailOpen = true; }}
+										>
+											<Icon name="user" class="w-4 h-4" />
+											View character
+										</button>
+									{/if}
+									<button
+										type="button"
+										class="composer-menu-item"
+										title="Search this story's messages"
+										onclick={handleFindInChat}
+									>
+										<Icon name="search" class="w-4 h-4" />
+										Find in chat…
+									</button>
+									{#if compact}
+										<button
+											type="button"
+											class="composer-menu-item"
+											onclick={() => { menuOpen = false; bookmarksOpen = true; }}
+										>
+											<Icon name="star" class="w-4 h-4" />
+											Bookmarks
+										</button>
+									{/if}
+									{#if compact && canPinChatShortcut()}
+										<button
+											type="button"
+											class="composer-menu-item"
+											disabled={shortcutBusy}
+											onclick={handlePinShortcut}
+										>
+											<Icon name="pin" class="w-4 h-4" />
+											Add to home screen
+										</button>
+									{/if}
+								</div>
+								<div class="composer-menu-sep"></div>
+								<div class="composer-menu-group option-card">
+									<button
+										type="button"
+										class="composer-menu-item"
+										onclick={() => handleInsertDummy('user')}
 									>
 										<Icon name="user" class="w-4 h-4" />
-										View character
+										Insert user message
 									</button>
-								{/if}
-								<button
-									type="button"
-									class="composer-menu-item"
-									title="Search this story's messages"
-									onclick={handleFindInChat}
-								>
-									<Icon name="search" class="w-4 h-4" />
-									Find in chat…
-								</button>
-								{#if compact}
 									<button
 										type="button"
 										class="composer-menu-item"
-										onclick={() => { menuOpen = false; bookmarksOpen = true; }}
+										onclick={() => handleInsertDummy('assistant')}
 									>
-										<Icon name="star" class="w-4 h-4" />
-										Bookmarks
+										<Icon name="sparkles" class="w-4 h-4" />
+										Insert LLM message
 									</button>
-								{/if}
-								{#if compact && canPinChatShortcut()}
-									<button
-										type="button"
-										class="composer-menu-item"
-										disabled={shortcutBusy}
-										onclick={handlePinShortcut}
-									>
-										<Icon name="pin" class="w-4 h-4" />
-										Add to home screen
-									</button>
-								{/if}
+								</div>
 								<div class="composer-menu-sep"></div>
-								<button
-									type="button"
-									class="composer-menu-item"
-									onclick={() => handleInsertDummy('user')}
-								>
-									<Icon name="user" class="w-4 h-4" />
-									Insert user message
-								</button>
-								<button
-									type="button"
-									class="composer-menu-item"
-									onclick={() => handleInsertDummy('assistant')}
-								>
-									<Icon name="sparkles" class="w-4 h-4" />
-									Insert LLM message
-								</button>
-								{#if featurePromptsStore.spellcheckEnabled}
+								<div class="composer-menu-group option-card">
+									{#if featurePromptsStore.spellcheckEnabled}
+										<button
+											type="button"
+											class="composer-menu-item"
+											disabled={isStreaming || transformOpen || !content.trim()}
+											title={transformOpen
+												? 'Finish the one already open first'
+												: content.trim()
+													? 'Fix spelling and grammar, then review the changes before they apply'
+													: 'Type a draft first'}
+											onclick={() => startTransform('spellcheck')}
+										>
+											<Icon name="checkCircle" class="w-4 h-4" />
+											Spellcheck draft
+										</button>
+									<div class="composer-menu-sep"></div>
+									{/if}
+									<button
+										type="button"
+										class="composer-menu-item"
+										title="Run your own prompts over a range of messages"
+										disabled={!chatStore.activeChatId}
+										onclick={() => { menuOpen = false; sidePromptStore.show(); }}
+									>
+										<Icon name="scroll" class="w-4 h-4" />
+										Side prompts…
+									</button>
 									<div class="composer-menu-sep"></div>
 									<button
 										type="button"
 										class="composer-menu-item"
-										disabled={isStreaming || transformOpen || !content.trim()}
-										title={transformOpen
-											? 'Finish the one already open first'
-											: content.trim()
-												? 'Fix spelling and grammar, then review the changes before they apply'
-												: 'Type a draft first'}
-										onclick={() => startTransform('spellcheck')}
+										title="Show every message you have sent in this chat as a different persona"
+										onclick={openPersonaDialog}
 									>
-										<Icon name="checkCircle" class="w-4 h-4" />
-										Spellcheck draft
+										<Icon name="tag" class="w-4 h-4" />
+										Relabel your messages…
 									</button>
-								{/if}
-								<div class="composer-menu-sep"></div>
-								<button
-									type="button"
-									class="composer-menu-item"
-									title="Run your own prompts over a range of messages"
-									disabled={!chatStore.activeChatId}
-									onclick={() => { menuOpen = false; sidePromptStore.show(); }}
-								>
-									<Icon name="scroll" class="w-4 h-4" />
-									Side prompts…
-								</button>
-								<div class="composer-menu-sep"></div>
-								<button
-									type="button"
-									class="composer-menu-item"
-									title="Show every message you have sent in this chat as a different persona"
-									onclick={openPersonaDialog}
-								>
-									<Icon name="tag" class="w-4 h-4" />
-									Relabel your messages…
-								</button>
+								</div>
 							</div>
 						</Dialog>
 					</div>
@@ -1266,7 +1271,6 @@
 		titleAlign={compact ? 'center' : 'left'}
 		size="sm"
 		placement="center"
-		sheet
 		bare
 	>
 		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
@@ -1605,5 +1609,33 @@
 		height: 0.45rem;
 		border-radius: 999px;
 		background: var(--color-accent);
+	}
+
+	/* On the touch layout the menu is cards of finger-tall rows. */
+	:global(.dialog-panel--ground) .composer-dialog-menu {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 0.875rem;
+	}
+
+	:global(.dialog-panel--ground) .composer-menu-sep {
+		display: none;
+	}
+
+	:global(.dialog-panel--ground) .composer-menu-group {
+		flex-shrink: 0;
+		overflow: clip;
+	}
+
+	:global(.dialog-panel--ground) .composer-menu-item {
+		min-height: 2.75rem;
+		padding: 0.5rem 0.875rem;
+		color: var(--color-text-primary);
+		font-size: 0.875rem;
+	}
+
+	:global(.dialog-panel--ground) .composer-menu-item ~ .composer-menu-item {
+		border-top: 1px solid var(--color-border-subtle);
 	}
 </style>

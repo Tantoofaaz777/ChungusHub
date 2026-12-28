@@ -151,7 +151,7 @@
 				</p>
 			{/if}
 			{#if versions.length}
-				<div class="max-h-64 overflow-y-auto">
+				<div class="version-list option-card max-h-64 overflow-y-auto">
 					{#each versions as version (version.id)}
 						{const isActive = $derived(version.id === entry?.activeVersionId)}
 						{const pinned = $derived(usage[version.id] ?? 0)}
@@ -230,7 +230,7 @@
 						</div>
 					{/each}
 				</div>
-				<div class="mx-2 my-1 border-t border-border-subtle"></div>
+				<div class="version-sep mx-2 my-1 border-t border-border-subtle"></div>
 			{/if}
 
 			{#if creating || versions.length === 0}
@@ -265,7 +265,7 @@
 					</button>
 				</div>
 			{:else}
-				<button type="button" class="version-new" onclick={() => (creating = true)}>
+				<button type="button" class="version-new option-card" onclick={() => (creating = true)}>
 					<Icon name="plus" class="w-3.5 h-3.5" />
 					New version from current
 				</button>
@@ -449,5 +449,19 @@
 	.version-new:hover {
 		background: color-mix(in srgb, var(--color-bg-tertiary) 80%, transparent);
 		color: var(--color-text-primary);
+	}
+
+	:global(.dialog-panel--ground) .version-list {
+		margin: 0.5rem 0.875rem;
+	}
+
+	:global(.dialog-panel--ground) .version-sep {
+		display: none;
+	}
+
+	:global(.dialog-panel--ground) .version-new {
+		width: calc(100% - 1.75rem);
+		min-height: 2.75rem;
+		margin: 0.25rem 0.875rem 0.5rem;
 	}
 </style>

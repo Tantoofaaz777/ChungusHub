@@ -2,18 +2,14 @@
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { panelActivity } from '#lib/components/ui/panelActivity.ts';
 	import type { Snippet } from 'svelte';
-	import { scrimMotion, sheetMotion, sheetScrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
+	import { scrimMotion, surfaceMotion, SURFACE_OFFSET } from './surface-motion';
 	import Icon, { type IconName } from './Icon.svelte';
 	import { fromAction } from 'svelte/attachments';
 
 	const panelActive = panelActivity();
-	// A sheet comes in from the edge it is docked to; every other panel rises a little.
-	const panelMotion = (node: HTMLElement) => placement === 'bottom'
-		? sheetMotion(node)
-		: surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
-	const backdropMotion = (node: HTMLElement) => placement === 'bottom' ? sheetScrimMotion(node) : scrimMotion(node);
+	const panelMotion = (node: HTMLElement) => surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center' | 'bottom';
+	type DialogPlacement = 'top' | 'center';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -41,12 +37,9 @@
 		size?: DialogSize;
 		titleAlign?: 'center' | 'left';
 		titleDivider?: boolean;
-		/** Keep the established near-top position by default, while allowing compact
-		 *  action pickers to read as a popup in the middle of the screen. */
+		/** Desktop only: near the top by default, or `center` for a compact action picker. On the
+		 *  touch layout every dialog stands in the middle with its title centred. */
 		placement?: DialogPlacement;
-		/** On the touch layout, a sheet from the bottom edge with its title at the left, whatever
-		 *  `placement` and `titleAlign` say for the desktop. */
-		sheet?: boolean;
 		/** The accessible name of a dialog that draws no title. */
 		label?: string;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
@@ -81,7 +74,6 @@
 		titleAlign: desktopTitleAlign = 'center',
 		titleDivider = true,
 		placement: desktopPlacement = 'top',
-		sheet = false,
 		label,
 		dismissible = true,
 		bare = false,
@@ -90,9 +82,9 @@
 		children
 	}: Props = $props();
 
-	const asSheet = $derived(sheet && !viewport.desktopLayout);
-	const placement = $derived(asSheet ? 'bottom' : desktopPlacement);
-	const titleAlign = $derived(asSheet ? 'left' : desktopTitleAlign);
+	const touch = $derived(!viewport.desktopLayout);
+	const placement = $derived(touch ? 'center' : desktopPlacement);
+	const titleAlign = $derived(touch ? 'center' : desktopTitleAlign);
 
 	/** The single door: every dismissal route runs through here, so `dismissible`
 	 *  cannot be honoured by one of them and forgotten by another. */
@@ -183,25 +175,6 @@
 		};
 	});
 
-	// A sheet's handle: pulled far enough down it closes, short of that it springs back.
-	const PULL_TO_CLOSE = 80;
-	let pullFrom: number | null = null;
-	function pullStart(e: PointerEvent) {
-		if (!dismissible || !e.isPrimary) return;
-		pullFrom = e.clientY;
-		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-	}
-	function pullMove(e: PointerEvent) {
-		if (pullFrom !== null && dialogEl) dialogEl.style.translate = `0 ${Math.max(0, e.clientY - pullFrom)}px`;
-	}
-	function pullEnd(e: PointerEvent) {
-		if (pullFrom === null) return;
-		const pulled = e.clientY - pullFrom;
-		pullFrom = null;
-		if (e.type === 'pointerup' && pulled > PULL_TO_CLOSE) requestClose();
-		else if (dialogEl) dialogEl.style.translate = '';
-	}
-
 	function handleBackdropClick(e: MouseEvent) {
 		if (e.target === e.currentTarget) {
 			requestClose();
@@ -237,14 +210,13 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if visible}
-<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:backdropMotion onoutroend={() => onClosed?.()}>
+<div bind:this={portalEl} {@attach fromAction(portal)} class="dialog-portal" transition:scrimMotion onoutroend={() => onClosed?.()}>
 	<!-- Backdrop -->
 	<div
 		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
 			? 'dialog-scrim--mobile-fullscreen'
 			: '', {
-			'dialog-scrim--centered': placement === 'center',
-			'dialog-scrim--bottom': placement === 'bottom'
+			'dialog-scrim--centered': placement === 'center'
 		}]}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
@@ -263,19 +235,13 @@
 				? 'dialog-panel--mobile-fullscreen'
 				: '', {
 				'dialog-panel--centered': placement === 'center',
-				'dialog-panel--bottom': placement === 'bottom'
+				'dialog-panel--ground': touch
 			}]}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
 			transition:panelMotion
 		>
-			{#if placement === 'bottom'}
-				<!-- Pointer only: the X and Escape close the sheet for everyone else. -->
-				<div class="dialog-grabber" aria-hidden="true" onpointerdown={pullStart} onpointermove={pullMove}
-					onpointerup={pullEnd} onpointercancel={pullEnd}></div>
-			{/if}
-
 			<!-- Close button - outside scrollable area so it never disappears. Gone
 			     entirely while the dialog must be answered, never shown inert. -->
 			{#if dismissible}
@@ -294,7 +260,7 @@
 				class="dialog-body {bare ? 'flex flex-col min-h-0 flex-1' : 'panel-scroll overscroll-contain'}"
 			>
 				{#if title}
-					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider && placement !== 'bottom' }]}>
+					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider && !touch }]}>
 						<h2
 							id={titleId}
 							class={['dialog-title text-lg font-ui font-semibold text-text-primary', titleIcon ? 'flex items-center gap-2.5' : '', {
@@ -383,57 +349,31 @@
 		flex-shrink: 0;
 	}
 
-	@property --sheet-fade {
-		syntax: '<number>';
-		inherits: true;
-		initial-value: 1;
-	}
-
-	/* A sheet: against the bottom edge, the width of a phone, with the screen showing above. */
-	.dialog-scrim.dialog-scrim--bottom {
-		/* The inline style paints the overlay; this has to outrank it to fade it. No blur: it
-		   cannot fade with the number, and blurring the screen under a moving sheet stutters. */
-		background: color-mix(in srgb, var(--color-overlay) calc(var(--sheet-fade, 1) * 100%), transparent) !important;
-		backdrop-filter: none !important;
-		-webkit-backdrop-filter: none !important;
-		--dialog-inset: 0px;
-		align-items: flex-end;
-		padding: 0;
-		overflow: hidden;
-		scrollbar-gutter: auto;
-	}
-
-	.dialog-panel.dialog-panel--bottom {
-		--dialog-max-h: 80dvh;
-		margin-bottom: 0;
-		border-width: 1px 0 0;
-		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-		/* The theme's darkest ground, so what sits on the sheet reads lighter than it. */
+	/* On the touch layout every dialog stands on the theme's darkest ground, so what is
+	   pressed or read in it can sit on a lighter card: `.option-card` around a group,
+	   `.option-fill` on a row that already draws its own box. Neither paints on desktop. */
+	.dialog-panel.dialog-panel--ground {
+		/* The same fill and rule as a Settings card. */
+		--option-card-bg: color-mix(in srgb, var(--color-bg-secondary) 86%, transparent);
+		--option-card-border: color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
 		background: var(--color-bg-primary);
 		backdrop-filter: none;
 		-webkit-backdrop-filter: none;
 	}
 
-	.dialog-grabber {
-		flex-shrink: 0;
-		display: grid;
-		place-items: center;
-		height: 1.25rem;
-		cursor: grab;
-		touch-action: none;
+	/* A centred title keeps clear of the X on both sides. */
+	.dialog-panel--ground .dialog-title {
+		padding-inline: 1.75rem;
 	}
 
-	.dialog-grabber::before {
-		content: '';
-		width: 2.5rem;
-		height: 0.25rem;
-		border-radius: var(--radius-full);
-		background: var(--color-border-raised);
+	:global(.dialog-panel--ground .option-card) {
+		border: 1px solid var(--option-card-border);
+		border-radius: var(--radius-lg);
+		background: var(--option-card-bg);
 	}
 
-	/* The close button keeps its place beside the title, under the handle. */
-	.dialog-panel--bottom > button {
-		top: 1.5rem;
+	:global(.dialog-panel--ground .option-fill) {
+		background: var(--option-card-bg);
 	}
 
 	@media (max-width: 700px) {

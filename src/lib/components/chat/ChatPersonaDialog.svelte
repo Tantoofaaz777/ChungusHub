@@ -42,7 +42,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Relabel your messages" size="md" sheet>
+<Dialog {open} {onClose} title="Relabel your messages" size="md">
 	<!-- The wording carries the whole weight here: the composer's persona button is centimetres
 	     away and also opens a persona list, so this copy has to say what only this one does.
 	     Hence the last sentence, which draws the line the other control sits on. -->
@@ -60,7 +60,7 @@
 		rebuild in the Memory panel if you want them rewritten with the new one.
 	</p>
 
-	<div class="persona-list" role="radiogroup" aria-label="Persona for your messages">
+	<div class="persona-list option-card" role="radiogroup" aria-label="Persona for your messages">
 		<button
 			type="button"
 			role="radio"
@@ -212,5 +212,14 @@
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
 		padding: 0.5rem 0.6rem;
+	}
+
+	:global(.dialog-panel--ground) .persona-list {
+		padding: 0.35rem;
+	}
+
+	/* A step down from the card it sits on. */
+	:global(.dialog-panel--ground) .persona-avatar:not(.persona-avatar--none) {
+		background: var(--color-bg-primary);
 	}
 </style>

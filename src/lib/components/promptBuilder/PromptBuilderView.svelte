@@ -1160,7 +1160,7 @@
 		<ul class="pb-targets">
 			{#each copyTargets as preset (preset.id)}
 				<li>
-					<button type="button" class="pb-target" onclick={() => copyControlTo(preset.id)}>{preset.name}</button>
+					<button type="button" class="pb-target option-fill" onclick={() => copyControlTo(preset.id)}>{preset.name}</button>
 				</li>
 			{/each}
 		</ul>

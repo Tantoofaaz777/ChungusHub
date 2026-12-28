@@ -1,4 +1,4 @@
-import { cubicOut, cubicInOut } from 'svelte/easing';
+import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
 export const SURFACE_ENTER_MS = 200;
@@ -58,36 +58,4 @@ export function screenMotion(node: HTMLElement, { drop }: { drop: () => number }
 			css: (_t, u) => `transform: translateY(${shift * u}%);`
 		};
 	};
-}
-
-/** A sheet travels its whole height, far more than a screen's short slide, so it is given
- *  longer to do it. */
-export const SHEET_ENTER_MS = 320;
-export const SHEET_EXIT_MS = 260;
-
-function sheetTiming(node: HTMLElement, direction: 'in' | 'out') {
-	return {
-		duration: reducedMotion(node) ? 0 : direction === 'out' ? SHEET_EXIT_MS : SHEET_ENTER_MS,
-		// Leaving eases in as well: a plain ease-out spends most of the height in its first frames.
-		easing: direction === 'out' ? cubicInOut : cubicOut
-	};
-}
-
-/** A sheet against the bottom edge: its whole height up, and back down the way it came. */
-export function sheetMotion(node: HTMLElement):
-	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
-	return ({ direction } = { direction: 'in' }) => ({
-		...sheetTiming(node, direction),
-		css: (_t, u) => `transform: translateY(${100 * u}%);`
-	});
-}
-
-/** The sheet's backdrop, on the same clock. It hands the scrim a number rather than fading
- *  the portal, which would take the sheet with it and show the chat through it mid-slide. */
-export function sheetScrimMotion(node: HTMLElement):
-	(options?: { direction: 'in' | 'out' }) => TransitionConfig {
-	return ({ direction } = { direction: 'in' }) => ({
-		...sheetTiming(node, direction),
-		css: (t) => `--sheet-fade: ${t};`
-	});
 }

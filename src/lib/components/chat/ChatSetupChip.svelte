@@ -875,7 +875,20 @@
 		padding-left: 0.75rem;
 	}
 
-	/* On touch the title above is centred, so its subtitle sits centred under it. */
+	/* On touch the title above is centred, so its subtitle sits centred right under it, and
+	   no rule parts either level's head from what follows. */
+	:global(.dialog-heading:has(+ .setup-panel.is-touch)) {
+		padding-bottom: 0;
+	}
+
+	.setup-panel.is-touch {
+		padding-top: 0;
+	}
+
+	.setup-panel.is-touch .setup-head {
+		border-bottom: 0;
+	}
+
 	.setup-panel.is-touch .setup-head.is-root {
 		justify-content: center;
 		padding-left: 0.5rem;
@@ -1037,9 +1050,9 @@
 	.setup-panel.is-touch .setup-card {
 		display: block;
 		overflow: hidden;
-		border: 1px solid var(--color-border-subtle);
+		border: 1px solid var(--option-card-border);
 		border-radius: var(--radius-md);
-		background: var(--color-bg-tertiary);
+		background: var(--option-card-bg);
 	}
 
 	.setup-panel.is-touch .setup-summary {
@@ -1109,9 +1122,9 @@
 
 	.setup-panel.is-touch .setup-list,
 	.setup-panel.is-touch .setup-app-row {
-		border: 1px solid var(--color-border-subtle);
+		border: 1px solid var(--option-card-border);
 		border-radius: var(--radius-md);
-		background: var(--color-bg-tertiary);
+		background: var(--option-card-bg);
 	}
 
 	.setup-panel.is-touch .setup-row {

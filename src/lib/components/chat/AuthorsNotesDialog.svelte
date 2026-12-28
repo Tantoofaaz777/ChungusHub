@@ -136,9 +136,9 @@
 </script>
 
 <Dialog open={shown} onClose={close} onClosed={leave} title="Author's notes" size="lg"
-	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" sheet bare>
+	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" bare>
 	<div class="notes-form panel-scroll">
-		<section class="notes-section" aria-labelledby="chat-notes-heading">
+		<section class="notes-section option-card" aria-labelledby="chat-notes-heading">
 		<h3 id="chat-notes-heading">This chat</h3>
 		<p>Notes for this conversation only.</p>
 		<label class="sr-only" for="authors-notes-text">Author's notes</label>
@@ -155,7 +155,7 @@
 		/>
 		</section>
 		{#if character}
-			<section class="notes-section character-notes" aria-labelledby="character-notes-heading">
+			<section class="notes-section character-notes option-card" aria-labelledby="character-notes-heading">
 				<h3 id="character-notes-heading">Character Author's Note <span>(Private)</span></h3>
 				<p>
 					{#if targetVersion}Used by chats on {targetVersion.name}.
@@ -215,4 +215,7 @@
 	.notes-position { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-ui); font-size: 0.8rem; }
 	.notes-position input { accent-color: var(--color-accent); }
 
+	:global(.dialog-panel--ground) .notes-form { padding: 0.875rem; }
+	:global(.dialog-panel--ground) .notes-section { padding: 0.875rem; flex-shrink: 0; }
+	:global(.dialog-panel--ground) .character-notes { margin-top: 0; border-top-color: var(--color-border-subtle); }
 </style>

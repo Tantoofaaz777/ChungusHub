@@ -36,7 +36,7 @@
 	</li>
 {/snippet}
 
-<Dialog {open} {onClose} title="Context Window" size="sm" placement="center" sheet>
+<Dialog {open} {onClose} title="Context Window" size="sm" placement="center">
 	<div class="context-window">
 		<div class="totals">
 			{#if tokens.limit}
@@ -54,7 +54,7 @@
 				{/if}
 			{/each}
 		</div>
-		<ul>
+		<ul class="option-card">
 			{#each rows as row (row.label)}
 				{@render line(row.label, row.color, row.value, row.title)}
 			{/each}
@@ -166,5 +166,9 @@
 		font-size: 0.7rem;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
+	}
+
+	:global(.dialog-panel--ground) ul {
+		padding: 0.25rem 0.875rem;
 	}
 </style>
