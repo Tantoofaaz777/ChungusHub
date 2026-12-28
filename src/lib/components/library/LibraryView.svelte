@@ -12,9 +12,9 @@
 
 	// Visited shelves retain filters and scroll. Only the visible shelf owns panel activity.
 	let tab = $derived(uiStore.libraryTab);
-	// A new shelf comes down from the top on touch, like the screens under the top bar. In the
-	// desktop dock it slides in from the side of its tab, measured before the shelves update so
-	// the arriving one reads the step that brought it.
+	// In the desktop dock a new shelf slides in from the side of its tab, measured before the
+	// shelves update so the arriving one reads the step that brought it. On touch it just
+	// appears, like the screens under the top bar.
 	let lastShelf: number | undefined;
 	let step = 0;
 	const shelfStep = () => step;
@@ -93,9 +93,9 @@
 	{/if}
 
 	<div class="flex-1 min-h-0">
-		<RetainedView active={tab === 'characters'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><CharacterLibraryView /></RetainedView>
-		<RetainedView active={tab === 'personas'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><PersonasView /></RetainedView>
-		<RetainedView active={tab === 'lorebooks'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><LorebooksView /></RetainedView>
+		<RetainedView active={tab === 'characters'} enterFrom={viewport.desktopLayout ? shelfStep : undefined}><CharacterLibraryView /></RetainedView>
+		<RetainedView active={tab === 'personas'} enterFrom={viewport.desktopLayout ? shelfStep : undefined}><PersonasView /></RetainedView>
+		<RetainedView active={tab === 'lorebooks'} enterFrom={viewport.desktopLayout ? shelfStep : undefined}><LorebooksView /></RetainedView>
 	</div>
 </div>
 

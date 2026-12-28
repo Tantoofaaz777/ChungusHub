@@ -12,12 +12,6 @@ import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 /** Pending lorebook edits are written before any panel they live in goes away. */
 export const flushPanels = () => lorebookStore.flush();
 
-/** Anything open over the chat or the landing screen: a chat-area overlay, a side panel,
- *  or the prompt inspector. */
-export function panelOpen(): boolean {
-	return uiStore.activeOverlay !== null || uiStore.settingsOpen || uiStore.libraryOpen || uiStore.debugPanelOpen;
-}
-
 /** Back to Home: the open chat closes and every panel with it. */
 export async function goHome(): Promise<void> {
 	if (uiStore.guardBlocksNav() || messageStore.warnIfNavigationBusy()) return;

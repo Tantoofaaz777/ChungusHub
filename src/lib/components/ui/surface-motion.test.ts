@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { scrimMotion, surfaceMotion } from './surface-motion';
+import { scrimMotion, screenMotion, surfaceMotion } from './surface-motion';
 
 function fixture() {
 	const state = { appReduced: false, systemReduced: false };
@@ -20,6 +20,13 @@ describe('surface and central popup motion', () => {
 		const { node } = fixture(), motion = surfaceMotion(node, { fade: false });
 		expect(motion().css!(0, 1)).toBe('transform:  translateY(8px);');
 		expect(motion().css!(1, 0)).toBe('transform:  translateY(0px);');
+	});
+	test('a still screen takes no time either way; a docked one keeps the surface motion', () => {
+		const { node } = fixture();
+		const still = screenMotion(node, { still: () => true });
+		expect(still({ direction: 'in' }).duration).toBe(0);
+		expect(still({ direction: 'out' }).duration).toBe(0);
+		expect(screenMotion(node, { still: () => false })({ direction: 'in' }).duration).toBe(200);
 	});
 	test('each leg checks app and OS preferences and uses a shorter exit', () => {
 		const { state, node } = fixture(), motion = surfaceMotion(node);

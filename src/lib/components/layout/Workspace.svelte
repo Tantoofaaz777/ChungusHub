@@ -18,8 +18,7 @@
 	import { db } from '#lib/services/database.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { surfaceMotion, scrimMotion, screenMotion, type ScreenMove } from '#lib/components/ui/surface-motion.ts';
-	import { panelOpen } from '#lib/components/layout/nav-actions.ts';
+	import { surfaceMotion, scrimMotion, screenMotion } from '#lib/components/ui/surface-motion.ts';
 	import { retainedPanel } from '#lib/components/ui/retained-panel.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -42,17 +41,6 @@
 	let settingsOpen = $derived(uiStore.settingsOpen);
 	let desktop = $derived(viewport.desktopLayout);
 	let canDock = $derived(viewport.canDockSettings || desktop);
-	// The touch layout's screens fade (screenMotion): a docked panel sits beside the chat
-	// instead, so it keeps the plain rise. Read as the motion starts: a screen arriving, or
-	// closing onto the chat or Home, is shown; one that another screen replaces goes at once.
-	const moveOf = (open: () => boolean) => (): ScreenMove =>
-		canDock ? 'docked' : open() || !panelOpen() ? 'shown' : 'replaced';
-	const overlayMove = moveOf(() => uiStore.activeOverlay === 'chats' || uiStore.activeOverlay === 'presetControls');
-	const memoryMove = moveOf(() => uiStore.activeOverlay === 'memory');
-	const threadsMove = moveOf(() => uiStore.activeOverlay === 'threads');
-	const settingsMove = moveOf(() => uiStore.settingsOpen);
-	const libraryMove = moveOf(() => uiStore.libraryOpen);
-	const debugMove = moveOf(() => uiStore.debugPanelOpen);
 	let workspaceWidth = $state(0);
 	let panelWidth = $state(DEFAULT_PANEL_WIDTH);
 	let resizing = $state(false);
@@ -345,7 +333,6 @@
 	<main
 		class={['workspace-main', {
 			'desktop-workspace': desktop,
-			'has-wallpaper': !!(shownUrl || incomingUrl),
 			'desktop-panel-open': desktopPanelOpen,
 			'workspace-resizing': resizing,
 			'dock-left-open': desktop ? desktopPanelOpen && desktopLayoutStore.side === 'left' : settingsDocked,
@@ -376,7 +363,7 @@
 			</div>
 		{/if}
 
-		<div class={['chat-host', { 'chat-host-hidden': chatCovered, 'chat-host-covered': coveringOverlay && !welcomeOpen }]}>
+		<div class={['chat-host', { 'chat-host-hidden': chatCovered }]}>
 			<ChatContainer />
 		</div>
 
@@ -406,7 +393,7 @@
 				</div>
 			</div>
 		{:else if activeOverlay && activeOverlay !== 'memory' && activeOverlay !== 'threads'}
-			<div class="chat-overlay" transition:screenMotion={{ move: overlayMove }}>
+			<div class="chat-overlay" transition:screenMotion={{ still: () => !canDock }}>
 				<div class="chat-overlay-panel" data-panel>
 					{#if activeOverlay === 'chats'}
 						<LazyPanel load={panels.chats} label="chats" />
@@ -419,14 +406,14 @@
 
 		<!-- Retain the current chat's tools across closes, but release their view state
 		     when the chat changes. Stores still own generation and live data. -->
-		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'memory', move: memoryMove }))} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'memory', still: !canDock }))} inert={activeOverlay !== 'memory'} aria-hidden={activeOverlay !== 'memory'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'memory'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.memory} label="memory" />{/key}
 				</RetainedView>
 			</div>
 		</div>
-		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'threads', move: threadsMove }))} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
+		<div class="chat-overlay" hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: activeOverlay === 'threads', still: !canDock }))} inert={activeOverlay !== 'threads'} aria-hidden={activeOverlay !== 'threads'}>
 			<div class="chat-overlay-panel" data-panel>
 				<RetainedView present active={activeOverlay === 'threads'}>
 					{#key chatStore.activeChatId}<LazyPanel load={panels.threads} label="threads" />{/key}
@@ -436,7 +423,7 @@
 
 		<!-- One retained instance per panel; layout changes geometry rather than ownership.
 		     Activity and interaction stop immediately; the painted shells finish their outro. -->
-		<aside class={{ 'settings-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: settingsOpen, move: settingsMove }))} inert={!settingsOpen} aria-hidden={!settingsOpen}>
+		<aside class={{ 'settings-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: settingsOpen, still: !canDock }))} inert={!settingsOpen} aria-hidden={!settingsOpen}>
 			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<RetainedView present active={settingsOpen}><LazyPanel load={panels.settings} componentProps={{ split: settingsSplit }} label="settings" /></RetainedView>
 			</div>
@@ -448,7 +435,7 @@
 			</div>
 		</div>
 
-		<aside class={{ 'library-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: libraryBrowseOpen, move: libraryMove }))} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
+		<aside class={{ 'library-dock': canDock, 'chat-overlay': !canDock, 'chat-overlay-front': !canDock }} hidden data-retained-panel {@attach fromAction(retainedPanel, () => ({ active: libraryBrowseOpen, still: !canDock }))} inert={!libraryBrowseOpen} aria-hidden={!libraryBrowseOpen}>
 			<div class={{ 'chat-overlay-panel': !canDock, 'dock-body': canDock }} data-panel>
 				<!-- The shelf still owns the unsaved-entry navigation guard while its editor replaces it. -->
 				<RetainedView present active={libraryOpen}><LazyPanel load={panels.library} label="library" /></RetainedView>
@@ -477,7 +464,7 @@
 
 		<!-- Prompt tokens and captured requests, opened from the rail or the chat drawer. -->
 		{#if uiStore.debugPanelOpen}
-			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ move: debugMove }}>
+			<div class="chat-overlay chat-overlay-front" transition:screenMotion={{ still: () => !canDock }}>
 				<div class="chat-overlay-panel" data-panel>
 					<LazyPanel load={panels.debug} label="prompt inspector" />
 				</div>
@@ -607,27 +594,8 @@
 		min-height: 0;
 	}
 
-	/* A screen fading in covers the chat or Home gradually, so they stay painted until it
-	   is solid (SCREEN_IN_MS). Coming back they show at once. */
 	.chat-host-hidden {
 		visibility: hidden;
-	}
-
-	:global(.touch-shell) .chat-host-covered,
-	:global(.touch-shell) .welcome-hidden {
-		transition: visibility 0s linear 90ms;
-	}
-
-	:global([data-motion='reduced'] .touch-shell) .chat-host-covered,
-	:global([data-motion='reduced'] .touch-shell) .welcome-hidden {
-		transition: none;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		:global(.touch-shell) .chat-host-covered,
-		:global(.touch-shell) .welcome-hidden {
-			transition: none;
-		}
 	}
 
 	/* Mirrors the chat column geometry (.chat-content + .chat-center-shell): a
@@ -740,15 +708,6 @@
 		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-	}
-
-	/* A touch screen covers the chat or Home, which must not read through it.
-	   With no wallpaper only the page colour lies under a landed screen, so painting it
-	   behind the glass changes nothing at rest. A wallpaper keeps the glass as it is. */
-	:global(.touch-shell) .workspace-main:not(.has-wallpaper) .chat-overlay:not(.welcome-layer) .chat-overlay-panel {
-		background:
-			linear-gradient(var(--theme-panel-bg, transparent), var(--theme-panel-bg, transparent)),
-			var(--color-bg-primary);
 	}
 
 	@media (max-width: 1500px) {
