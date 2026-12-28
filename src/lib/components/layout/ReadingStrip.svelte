@@ -52,10 +52,10 @@
 	button:disabled { opacity:.35; }
 
 	/* Touch: part of the header above, on its ground and with its bare glyphs. Only
-	   play/pause takes a filled circle, the one control reached for while listening. */
+	   play/pause takes the accent, the one control reached for while listening. */
 	.is-touch { background:var(--color-bg-primary); border-bottom-color:var(--color-border-subtle); }
 	.is-touch .reading-row { padding:0 .25rem; }
 	.is-touch button { width:2.75rem; height:2.25rem; padding:0; color:var(--color-text-muted); }
 	.is-touch .reading-controls button { color:var(--color-text-primary); }
-	.is-touch .reading-controls .reading-main { width:1.875rem; height:1.875rem; margin:0 .25rem; border-radius:var(--radius-full); color:var(--color-on-accent); background:var(--color-accent); }
+	.is-touch .reading-controls .reading-main { color:var(--color-accent); background:transparent; }
 </style>

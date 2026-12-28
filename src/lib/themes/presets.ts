@@ -266,6 +266,12 @@ export const bodyFonts: FontOption[] = [
 		stack: "'Manrope', 'Segoe UI', system-ui, sans-serif"
 	},
 	{
+		id: 'onest',
+		label: 'Onest (sans)',
+		stack: "'Onest', 'Segoe UI', system-ui, sans-serif",
+		bundledFont: 'onest'
+	},
+	{
 		id: 'poppins',
 		label: 'Poppins (sans)',
 		stack: "'Poppins', 'Segoe UI', system-ui, sans-serif",
@@ -325,6 +331,12 @@ export const uiFonts: FontOption[] = [
 		label: 'Inter',
 		stack: "'Inter', 'Segoe UI', system-ui, sans-serif",
 		bundledFont: 'inter'
+	},
+	{
+		id: 'onest',
+		label: 'Onest',
+		stack: "'Onest', 'Segoe UI', system-ui, sans-serif",
+		bundledFont: 'onest'
 	},
 	{
 		id: 'figtree',

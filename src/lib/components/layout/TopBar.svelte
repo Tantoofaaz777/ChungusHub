@@ -3,15 +3,20 @@
 	 * The touch layout's navigation: one bar along the top edge (the desktop uses the
 	 * TitleBar rail instead). Prompt Debug holds the left end, Settings the right, and the
 	 * Library's shelves, the preset's two screens and the chat's panels sit between them. Icons only. A second
-	 * tap on the lit one closes it, back to whatever was underneath.
+	 * tap on the lit one closes it, back to whatever was underneath. Preset Controls, Threads and
+ * Memory open only over a chat.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type LibraryTab, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
+	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { builderOpen, flushPanels, toggleSettingsTab } from './nav-actions.ts';
 
-	type Item = { label: string; icon: IconName; active: boolean; act: () => void };
+	type Item = { label: string; icon: IconName; active: boolean; disabled?: boolean; act: () => void };
+
+	// Home counts as no chat, even with one still loaded beneath it.
+	let chatOpen = $derived(!!chatStore.activeChatId && !uiStore.welcomeOpen);
 
 	// The Library's three shelves each have a button of their own.
 	function shelf(tab: LibraryTab, label: string, icon: IconName): Item {
@@ -24,7 +29,9 @@
 	}
 
 	function panel(overlay: OverlayType, label: string, icon: IconName): Item {
-		return { label, icon, active: uiStore.activeOverlay === overlay, act: () => uiStore.toggleOverlay(overlay, flushPanels) };
+		const active = uiStore.activeOverlay === overlay;
+		// One already up stays pressable, or it could not be closed.
+		return { label, icon, active, disabled: !chatOpen && !active, act: () => uiStore.toggleOverlay(overlay, flushPanels) };
 	}
 
 	// The builder is a settings page with a button of its own, which is the one it lights.
@@ -63,6 +70,7 @@
 		aria-label={titleFor(item)}
 		title={titleFor(item)}
 		aria-pressed={item.active}
+		disabled={item.disabled}
 		onclick={item.act}
 	>
 		<span class="top-bar-mark">
@@ -140,6 +148,11 @@
 	.top-bar-mark :global(svg) {
 		width: 1rem;
 		height: 1rem;
+	}
+
+	.top-bar-btn:disabled {
+		opacity: 0.35;
+		cursor: default;
 	}
 
 	/* The open screen's button is told by its filled glyph and accent ink. */

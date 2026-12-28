@@ -42,6 +42,9 @@ Noto Sans
 Nunito Sans
     Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
 
+Onest
+    Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
+
 Poppins
     Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
 
