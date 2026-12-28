@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SceneSelectionBar from '#lib/components/memory/SceneSelectionBar.svelte';
 	import type { Message } from '#lib/types/chat.ts';
@@ -41,6 +41,8 @@
 		scrollEl?: HTMLDivElement;
 		/** Scroll offset change caused by shifting the window while holding the reading position. */
 		onContentShift?: (delta: number) => void;
+		/** Height of what floats over the list's bottom edge (the touch composer), in px. */
+		bottomRoom?: number;
 	}
 
 	let {
@@ -53,7 +55,8 @@
 		replacingMessageId = null,
 		openingSceneStream = false,
 		scrollEl = $bindable(),
-		onContentShift
+		onContentShift,
+		bottomRoom = 0
 	}: Props = $props();
 
 	// Scene summaries can cover any range; their original messages keep the dim treatment.
@@ -442,6 +445,15 @@
 		row.focus({ preventScroll: true });
 	});
 
+	// A taller composer covers more of the story; a reader at the end stays there.
+	$effect(() => {
+		void bottomRoom;
+		untrack(() => {
+			if (nearBottom) snapToBottom();
+			updateScrollBounds();
+		});
+	});
+
 	let selectionHeight = $state(0);
 </script>
 
@@ -468,7 +480,7 @@
 	{/if}
 {/snippet}
 
-<div class="message-list-wrap" style:--selection-room="{selectionHeight}px">
+<div class="message-list-wrap" style:--selection-room="{selectionHeight}px" style:--bottom-room="{bottomRoom}px">
 <!-- Measured, so the jump-to-first button floats below the bar rather than over it. -->
 <div bind:offsetHeight={selectionHeight}><SceneSelectionBar /></div>
 <div
@@ -607,6 +619,7 @@
 		min-height: 0;
 		scroll-behavior: smooth;
 		overscroll-behavior-y: contain;
+		scroll-padding-bottom: var(--bottom-room, 0px);
 	}
 
 	.scroll-jump {
@@ -629,7 +642,7 @@
 	}
 
 	.scroll-jump-first { top: calc(0.85rem + var(--selection-room, 0px)); }
-	.scroll-jump-latest { bottom: 0.85rem; }
+	.scroll-jump-latest { bottom: calc(0.85rem + var(--bottom-room, 0px)); }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 	@media (pointer: coarse) {
@@ -657,7 +670,7 @@
 		max-width: var(--chat-content-max);
 		margin-inline: auto;
 		padding-top: calc(clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + 0.28rem);
-		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem));
+		padding-bottom: calc(clamp(1rem, 0.72rem + 0.92vw, 1.68rem) + clamp(0.45rem, 0.28rem + 0.34vw, 0.82rem) + var(--bottom-room, 0px));
 	}
 
 	/* Page boundaries show how much history can be loaded on either side. */
@@ -718,6 +731,7 @@
 		display: grid;
 		place-items: center;
 		padding: 1rem;
+		padding-bottom: calc(1rem + var(--bottom-room, 0px));
 	}
 
 	.message-empty-card {

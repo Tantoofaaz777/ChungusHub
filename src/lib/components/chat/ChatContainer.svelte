@@ -98,6 +98,11 @@
 		}
 	}
 
+	// On touch the composer floats over the transcript, which keeps this much room under its
+	// last line to scroll clear of it.
+	let touch = $derived(!viewport.desktopLayout);
+	let composerHeight = $state(0);
+
 	// The centered column leaves empty margins on wide screens. When a side dock is
 	// open it covers its margin and eats the wheel itself; when it's closed the margin
 	// is dead space and the wheel never reaches the scroller. Forward it manually so
@@ -176,12 +181,12 @@
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
 		<div class={['chat-content', { 'is-opening': opening }]} inert={opening} onwheel={handleMarginWheel}>
-			<div class="chat-center-shell">
+			<div class={['chat-center-shell', { 'is-floating': touch }]}>
 				<div class="chat-message-pane">
-					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} />
+					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} bottomRoom={touch ? composerHeight : 0} />
 				</div>
 
-				<div class="chat-input-pane">
+				<div class="chat-input-pane" bind:offsetHeight={composerHeight}>
 					{#if recoveredGenerations.entries.length}
 						<div class="recovery-notice" role="status"><span>{recoveredGenerations.entries.length} saved response{recoveredGenerations.entries.length === 1 ? '' : 's'} ready for recovery</span><Button variant="ghost" size="sm" onclick={() => recoveredGenerations.open = true}>Review saved text</Button></div>
 					{/if}
@@ -351,6 +356,24 @@
 	.chat-input-pane {
 		grid-row: 2;
 		min-width: 0;
+	}
+
+	.chat-center-shell.is-floating {
+		grid-template-rows: minmax(0, 1fr);
+	}
+
+	.chat-center-shell.is-floating .chat-input-pane {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 20;
+	}
+
+	/* With the story running underneath, a notice needs a surface of its own. */
+	.is-floating .recovery-notice,
+	.is-floating .chat-input-pane :global(.retry-notice) {
+		background: var(--color-float-bg);
+		-webkit-backdrop-filter: var(--backdrop-blur);
+		backdrop-filter: var(--backdrop-blur);
 	}
 
 	@media (max-width: 1500px) {

@@ -34,7 +34,7 @@ export async function goHome(): Promise<void> {
 }
 
 /** Settings is showing the Prompt Builder. */
-function builderOpen(): boolean {
+export function builderOpen(): boolean {
 	return uiStore.settingsOpen && uiStore.settingsPage === 'prompt-builder';
 }
 

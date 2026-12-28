@@ -1,15 +1,15 @@
 <script lang="ts">
 	/**
 	 * The touch layout's navigation: one bar along the top edge (the desktop uses the
-	 * TitleBar rail instead). Settings holds the left end, Prompt Debug the right, and the
-	 * Library's shelves and the chat's panels sit together between them. Icons only. A second
+	 * TitleBar rail instead). Prompt Debug holds the left end, Settings the right, and the
+	 * Library's shelves, the preset's two screens and the chat's panels sit between them. Icons only. A second
 	 * tap on the lit one closes it, back to whatever was underneath.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type LibraryTab, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
-	import { flushPanels, toggleSettingsTab } from './nav-actions.ts';
+	import { builderOpen, flushPanels, toggleSettingsTab } from './nav-actions.ts';
 
 	type Item = { label: string; icon: IconName; active: boolean; act: () => void };
 
@@ -27,12 +27,22 @@
 		return { label, icon, active: uiStore.activeOverlay === overlay, act: () => uiStore.toggleOverlay(overlay, flushPanels) };
 	}
 
-	let settings = $derived<Item>({ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen, act: toggleSettingsTab });
+	// The builder is a settings page with a button of its own, which is the one it lights.
+	function builder(): Item {
+		const active = builderOpen();
+		return { label: 'Prompt Builder', icon: 'promptBuilder', active, act: () => {
+			if (active) uiStore.closeSettings();
+			else uiStore.openBuilder(flushPanels);
+		} };
+	}
+
+	let settings = $derived<Item>({ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen && !builderOpen(), act: toggleSettingsTab });
 	let middle = $derived<Item[]>([
 		shelf('characters', 'Characters', 'usersPair'),
 		shelf('lorebooks', 'Lorebooks', 'bookOpen'),
-		panel('presetControls', 'Preset Controls', 'slidersH'),
 		shelf('personas', 'Personas', 'face'),
+		panel('presetControls', 'Preset Controls', 'slidersH'),
+		builder(),
 		panel('threads', 'Threads', 'threads'),
 		panel('memory', 'Memory', 'brain')
 	]);
@@ -66,13 +76,13 @@
 {/snippet}
 
 <nav class="top-bar" aria-label="Main">
-	{@render button(settings)}
+	{@render button(debug)}
 	<div class="top-bar-middle">
 		{#each middle as item (item.label)}
 			{@render button(item)}
 		{/each}
 	</div>
-	{@render button(debug)}
+	{@render button(settings)}
 </nav>
 
 <style>
@@ -91,8 +101,8 @@
 		touch-action: none;
 	}
 
-	/* The six in the middle share what the two ends leave, up to a comfortable width each, so
-	   all eight fit the narrowest phone. */
+	/* The seven in the middle share what the two ends leave, up to a comfortable width each, so
+	   all nine fit the narrowest phone. */
 	.top-bar-middle {
 		flex: 1;
 		min-width: 0;

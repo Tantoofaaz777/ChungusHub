@@ -886,7 +886,7 @@
 							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
 							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
 						>
-							<Icon name={!commandOpen && replyTo ? 'sparkles' : 'arrowRight'} class="w-4 h-4" strokeWidth={2.5} />
+							<Icon name={!commandOpen && replyTo ? (compact ? 'refresh' : 'sparkles') : compact ? 'paperPlane' : 'arrowRight'} class="w-4 h-4" strokeWidth={compact ? 2 : 2.5} />
 						</button>
 					{/if}
 {/snippet}
@@ -1365,6 +1365,28 @@
 		position: relative;
 	}
 
+	/* Floating over the story (ChatContainer, touch) the box takes the app's floating surface,
+	   so the lines passing under it don't compete with the draft. */
+	:global(.chat-center-shell.is-floating) .composer-shell {
+		background: var(--color-float-bg);
+		-webkit-backdrop-filter: var(--backdrop-blur) saturate(140%);
+		backdrop-filter: var(--backdrop-blur) saturate(140%);
+	}
+
+	/* Nested blurs don't paint, and the command list above the box has its own. */
+	:global(.chat-center-shell.is-floating) .composer-shell--command {
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-elsewhere {
+		width: fit-content;
+		margin-bottom: 0.4rem;
+		padding: 0.25rem 0.65rem;
+		border-radius: var(--radius-full);
+		background: var(--color-float-bg);
+	}
+
 	/* Covers the composer while a drag is over it, and never interactive: the drop is
 	   handled by the shell underneath, so this must not become the event target. */
 	.composer-drop {
@@ -1480,6 +1502,47 @@
 		align-items: center;
 		flex-shrink: 0;
 		gap: 0.25rem;
+	}
+
+	/* A thumb's size on touch: the row's buttons, their glyphs, and Send with them. */
+	:global(.chat-center-shell.is-floating) .composer-meta {
+		--composer-control-size: 2.2rem;
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-icon-btn > :global(svg) {
+		width: 1.125rem;
+		height: 1.125rem;
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-main .composer-send-btn,
+	:global(.chat-center-shell.is-floating) .composer-main :global(.icon-btn) {
+		width: 2.45rem;
+		height: 2.45rem;
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-send-btn > :global(svg) {
+		width: 1.125rem;
+		height: 1.125rem;
+	}
+
+	/* Touch's Send, and the Stop that stands in its place, are tinted glass: a wash and a rim
+	   of their own colour, strong enough to find without going solid over the story. */
+	:global(.chat-center-shell.is-floating) .composer-main .composer-send-btn {
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+		color: var(--color-accent);
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-main :global(.icon-btn) {
+		border: 1px solid color-mix(in srgb, var(--color-error) 60%, transparent);
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--color-error) 22%, transparent);
+		color: var(--color-error);
+	}
+
+	/* Keeps a one-line draft level with the taller Send. */
+	:global(.chat-center-shell.is-floating) .composer-textarea {
+		margin-bottom: 0.2rem;
 	}
 
 	/* The touch row's rule between what the chat runs on and the tools after it. */
