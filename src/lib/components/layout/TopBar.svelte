@@ -46,7 +46,7 @@
 		panel('threads', 'Threads', 'threads'),
 		panel('memory', 'Memory', 'brain')
 	]);
-	let debug = $derived<Item>({ label: 'Prompt Debug', icon: 'wrench', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
+	let debug = $derived<Item>({ label: 'Prompt Debug', icon: 'bug', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
 
 	// Memory says how it stands (working, behind, failing) where it has something to report.
 	let memoryStanding = $derived(memoryStore.standing);

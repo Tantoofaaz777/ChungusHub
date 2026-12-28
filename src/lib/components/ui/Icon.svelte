@@ -110,7 +110,8 @@
 		| 'tag'
 		| 'threads'
 		| 'ao3'
-		| 'paperPlane';
+		| 'paperPlane'
+		| 'bug';
 
 	interface Props extends SVGAttributes<SVGSVGElement> {
 		name: IconName;
@@ -168,8 +169,13 @@
 				'M12 12h.01'
 			]
 		},
-		wrench: {
-			body: ['M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z']
+		bug: {
+			body: [
+				'M9 7V6a3 3 0 0 1 6 0v1',
+				'M8 7h8a2 2 0 0 1 2 2v6a6 6 0 0 1-12 0V9a2 2 0 0 1 2-2Z',
+				'M3 13h3M18 13h3M6 10 3 7.500M18 10l3-2.500M6.500 17.500 3 20.500M17.500 17.500l3.500 3'
+			],
+			cut: ['M12 12v6']
 		}
 	};
 
@@ -567,7 +573,14 @@
 				'M4 18h10m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h2'
 			]
 		},
-		// Prompt Builder: the braces of a {{macro}} around the slot they fill.
+		// The touch top bar's Prompt Debug.
+		bug: {
+			paths: [
+				'M9 7V6a3 3 0 0 1 6 0v1',
+				'M8 7h8a2 2 0 0 1 2 2v6a6 6 0 0 1-12 0V9a2 2 0 0 1 2-2Z',
+				'M3 13h3M18 13h3M6 10 3 7.500M18 10l3-2.500M6.500 17.500 3 20.500M17.500 17.500l3.500 3M12 12v9'
+			]
+		},
 		// The touch composer's Send.
 		paperPlane: {
 			paths: [
@@ -575,6 +588,7 @@
 				'M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.500a.55.55 0 0 1 0-1L21 3Z'
 			]
 		},
+		// Prompt Builder: the braces of a {{macro}} around the slot they fill.
 		promptBuilder: {
 			paths: [
 				'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3',

@@ -93,9 +93,9 @@
 	{/if}
 
 	<div class="flex-1 min-h-0">
-		<RetainedView active={tab === 'characters'} drops={!viewport.desktopLayout} enterFrom={shelfStep}><CharacterLibraryView /></RetainedView>
-		<RetainedView active={tab === 'personas'} drops={!viewport.desktopLayout} enterFrom={shelfStep}><PersonasView /></RetainedView>
-		<RetainedView active={tab === 'lorebooks'} drops={!viewport.desktopLayout} enterFrom={shelfStep}><LorebooksView /></RetainedView>
+		<RetainedView active={tab === 'characters'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><CharacterLibraryView /></RetainedView>
+		<RetainedView active={tab === 'personas'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><PersonasView /></RetainedView>
+		<RetainedView active={tab === 'lorebooks'} fades={!viewport.desktopLayout} enterFrom={shelfStep}><LorebooksView /></RetainedView>
 	</div>
 </div>
 

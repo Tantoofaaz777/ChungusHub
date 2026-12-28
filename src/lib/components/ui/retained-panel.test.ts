@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { retainedPanel } from './retained-panel';
+import type { ScreenMove } from './surface-motion';
 
 function fixture({ appReduced = false, systemReduced = false, supported = true } = {}) {
 	const state = { appReduced, systemReduced, paint: { opacity: '1', transform: 'none' } };
@@ -24,8 +25,8 @@ function fixture({ appReduced = false, systemReduced = false, supported = true }
 	const action = retainedPanel(node, false)!;
 	return {
 		state, attrs, animations, node, open: () => action.update!(true), close: () => action.update!(false), destroy: () => action.destroy!(),
-		dropOpen: (edge: number) => action.update!({ active: true, drop: () => edge }),
-		dropClose: (edge: number) => action.update!({ active: false, drop: () => edge })
+		screenOpen: (move: ScreenMove) => action.update!({ active: true, move: () => move }),
+		screenClose: (move: ScreenMove) => action.update!({ active: false, move: () => move })
 	};
 }
 
@@ -84,19 +85,26 @@ describe('retained panel motion lifecycle', () => {
 		expect(f.node.hidden).toBe(true); expect(f.animations[0].cancelled).toBe(true);
 		f.open(); expect(f.animations).toHaveLength(1);
 	});
-	test('a screen drops from the top edge and can be pushed out of the bottom one', async () => {
+	test('a screen fades in, and fades out faster when it closes', async () => {
 		const f = fixture();
-		f.dropOpen(-1);
-		expect(f.animations[0].frames[0]).toEqual({ opacity: '1', transform: ' translateY(-100%)' });
-		expect(f.animations[0].options.duration).toBe(300);
+		f.screenOpen('shown');
+		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: 'none' });
+		expect(f.animations[0].options.duration).toBe(90);
 		f.animations[0].finish(); await Promise.resolve();
-		f.dropClose(1);
-		expect(f.animations[1].frames[1]).toEqual({ opacity: '1', transform: ' translateY(100%)' });
-		expect(f.animations[1].options.duration).toBe(300);
+		f.screenClose('shown');
+		expect(f.animations[1].frames[1]).toEqual({ opacity: '0', transform: 'none' });
+		expect(f.animations[1].options.duration).toBe(70);
 		f.destroy();
 	});
-	test('no edge keeps the plain rise', () => {
-		const f = fixture(); f.dropOpen(0);
+	test('a screen replaced by another goes at once', async () => {
+		const f = fixture();
+		f.screenOpen('shown'); f.animations[0].finish(); await Promise.resolve();
+		f.screenClose('replaced');
+		expect(f.node.hidden).toBe(true); expect(f.animations).toHaveLength(1);
+		f.destroy();
+	});
+	test('a docked panel keeps the plain rise', () => {
+		const f = fixture(); f.screenOpen('docked');
 		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: ' translateY(8px)' });
 		expect(f.animations[0].options.duration).toBe(200);
 		f.destroy();
