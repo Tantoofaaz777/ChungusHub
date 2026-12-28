@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import ComposerToolsDialog from './ComposerToolsDialog.svelte';
 	import ContextRing from './ContextRing.svelte';
 	import ContextWindowDialog from './ContextWindowDialog.svelte';
-	import ChatMenu from './ChatMenu.svelte';
-	import ComposerSheet from './ComposerSheet.svelte';
-	import type { IconName } from '#lib/components/ui/Icon.svelte';
-	import { COMPOSER_TOOL_IDS, reorderVisible, type ComposerToolId } from '#shared/composer-tools.ts';
 	import { promptTokensStore } from '#lib/stores/promptTokens.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
@@ -17,7 +12,7 @@
 	import SidePromptPanel from './SidePromptPanel.svelte';
 	import { sidePromptStore } from '#lib/stores/sidePrompts.svelte.ts';
 	import { sidePromptResultsStore } from '#lib/stores/sidePromptResults.svelte.ts';
-	import PresetControlsDialog from '#lib/components/presetControls/PresetControlsDialog.svelte';
+	import CharacterDetailDialog from '#lib/components/library/CharacterDetailDialog.svelte';
 	import ChatBookmarksDialog from './ChatBookmarksDialog.svelte';
 	import { chatAuthorsNote } from '#lib/types/chat.ts';
 	import { resolveAuthorsNote } from '../../../../shared/character-authors-note';
@@ -29,7 +24,9 @@
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { messageStore } from '#lib/stores/messages.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { findInChat, goHomeFromChat, openCharacterChats, startChatWithCharacter } from './chat-actions.ts';
+	import { findInChat, goHomeFromChat, openCharacterChats, pinOpenChatShortcut, startChatWithCharacter } from './chat-actions.ts';
+	import { flushPanels } from '#lib/components/layout/nav-actions.ts';
+	import { canPinChatShortcut } from '#lib/services/android-client.ts';
 	import { inputDraftStore, type InputDraftSubmission } from '#lib/stores/inputDraft.svelte.ts';
 	import { inputHistoryStore } from '#lib/stores/inputHistory.svelte.ts';
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
@@ -116,11 +113,14 @@
 
 	let menuOpen = $state(false);
 
-	// The touch layout's composer has the desktop's shape with its own strip of
-	// tools. What acts on the conversation itself is listed under them in the + sheet (ChatMenu).
+	// Both layouts draw the same composer. On the touch one its menu carries Bookmarks and
+	// two acts a phone has no other door to, and Chat Setup is the persona's
+	// picture beside the context ring rather than a named chip at the end of the row.
 	let compact = $derived(!viewport.desktopLayout);
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
+	let detailOpen = $state(false);
+	let shortcutBusy = $state(false);
 
 	// The persona currently bound to this chat's user turns (from any user message,
 	// since they're uniform once set). Feeds the picker's active mark; null reads as "You".
@@ -175,7 +175,6 @@
 
 	let activePath = $derived(chatStore.currentChatState?.activePath ?? []);
 	let authorsNotesOpen = $state(false);
-	let presetControlsOpen = $state(false);
 	let authorsNotesActive = $derived(!!resolveAuthorsNote(
 		chatAuthorsNote(chatStore.activeChat),
 		characterLibraryStore.authorsNoteForVersion(activeCharacterEntry, chatStore.activeChat?.characterVersionId)
@@ -216,11 +215,10 @@
 		// them: its gates were resolved against the chat that just left the screen.
 		steeringOpen = false;
 		authorsNotesOpen = false;
-		presetControlsOpen = false;
 		bookmarksOpen = false;
+		detailOpen = false;
 		transformKind = null;
 		commandArmed = false;
-		toolsOrderOpen = false;
 		// The box was sized for the last chat's draft; shrink it once it has emptied.
 		void tick().then(handleInput);
 		if (!chatId) return;
@@ -318,6 +316,16 @@
 			handleInput();
 			textareaElement?.setSelectionRange(text.length, text.length);
 		});
+	}
+
+	async function handlePinShortcut() {
+		menuOpen = false;
+		shortcutBusy = true;
+		try {
+			await pinOpenChatShortcut();
+		} finally {
+			shortcutBusy = false;
+		}
 	}
 
 	function handleInsertDummy(role: 'user' | 'assistant') {
@@ -847,40 +855,6 @@
 		if (!commandArmed) scheduleDraftSave();
 	}
 
-	// The touch sheet's tools: which are on offer right now, in the reader's order. Holding
-	// one opens the list that reorders them.
-	let toolsOrderOpen = $state(false);
-	let composerTools = $derived.by(() => {
-		const inChat = !!chatStore.activeChatId;
-		const all: Record<ComposerToolId, { label: string; icon: IconName; shown: boolean }> = {
-			sidePrompts: { label: 'Side prompts', icon: 'scroll', shown: inChat },
-			presetControls: { label: 'Preset Controls', icon: 'slidersH', shown: inChat },
-			notes: { label: "Author's notes", icon: 'document', shown: inChat },
-			steering: { label: 'Steering', icon: 'compass', shown: inChat && featurePromptsStore.steeringEnabled },
-			impersonate: { label: 'Impersonate', icon: 'mask', shown: inChat && featurePromptsStore.impersonateEnabled },
-			spellcheck: { label: 'Spellcheck draft', icon: 'checkCircle', shown: inChat && featurePromptsStore.spellcheckEnabled }
-		};
-		return generalSettingsStore.composerToolOrder
-			.filter((id) => all[id].shown)
-			.map((id) => ({ id, label: all[id].label, icon: all[id].icon }));
-	});
-
-	// The touch composer's + and what each tool in it says and does.
-	let sheetOpen = $state(false);
-	let needsDraft = $derived(isStreaming || transformOpen || !content.trim());
-	let sheetTools = $derived(composerTools.map((tool) => {
-		const draft = content.trim() ? '' : 'Type a draft first. ';
-		const more = {
-			sidePrompts: { hint: 'Run your own prompts over a range of messages', run: () => sidePromptStore.show() },
-			presetControls: { hint: 'The controls this preset offers', run: () => (presetControlsOpen = true) },
-			notes: { hint: 'Notes sent along with this chat', active: authorsNotesActive, run: () => (authorsNotesOpen = true) },
-			steering: { hint: 'Guide the next reply', active: steeringActive, run: toggleSteering },
-			impersonate: { hint: draft + 'Expands your draft into a full message', disabled: needsDraft, run: () => startTransform('impersonate') },
-			spellcheck: { hint: draft + 'Fixes spelling, and you review the changes', disabled: needsDraft, run: () => startTransform('spellcheck') }
-		}[tool.id];
-		return { ...tool, ...more };
-	}));
-
 </script>
 
 {#snippet sendButton()}
@@ -915,22 +889,6 @@
 							<Icon name={!commandOpen && replyTo ? 'sparkles' : 'arrowRight'} class="w-4 h-4" strokeWidth={2.5} />
 						</button>
 					{/if}
-{/snippet}
-
-{#snippet presetControlsButton()}
-	{#if chatStore.activeChatId}
-		<button
-			type="button"
-			onclick={() => (presetControlsOpen = true)}
-			class="composer-icon-btn"
-			aria-label="Preset Controls"
-			aria-haspopup="dialog"
-			aria-expanded={presetControlsOpen}
-			title="Preset Controls"
-		>
-			<Icon name="slidersH" class="w-4 h-4" />
-		</button>
-	{/if}
 {/snippet}
 
 {#snippet contextButton()}
@@ -1094,7 +1052,7 @@
 					onkeydown={handleKeydown}
 					oninput={handleComposerInput}
 					onpaste={handlePaste}
-				placeholder={compact ? 'Type a message, or / for commands' : 'Type your message…'}
+				placeholder="Type your message…"
 				disabled={draftLocked || transformOpen}
 					rows="1"
 					class="composer-textarea bg-transparent font-body text-text-primary resize-none
@@ -1104,54 +1062,11 @@
 					style="max-height: 200px; min-height: 2rem;"
 				></textarea>
 
-				{#if !compact}
 				<div class="flex items-center gap-1 self-end">
 					{@render sendButton()}
 				</div>
-				{/if}
 			</div>
 
-			{#if compact}
-			<ChatSetupChip touch>
-				{#snippet trigger(setup)}
-				<div class="composer-meta composer-meta--touch">
-					<button type="button" class="composer-persona" onclick={setup.openPersona} aria-label={`Playing as ${setup.personaName}`}>
-						<span class="composer-persona-face">
-							{#if setup.personaThumb}<img src={setup.personaThumb} alt="" style={setup.personaFocus} />{:else}<Icon name="user" class="w-4 h-4" />{/if}
-						</span>
-						<span class="composer-persona-name">{setup.personaName}</span>
-					</button>
-					<span class="composer-spacer"></span>
-					<ChatMenu>
-						{#snippet list(actions, onAction)}
-							<button type="button" class="composer-round" onclick={() => (sheetOpen = true)}
-								aria-label="Reply and tools" title="Reply and tools" aria-haspopup="dialog" aria-expanded={sheetOpen}>
-								<Icon name="plus" class="w-5 h-5" />
-								{#if steeringActive || authorsNotesActive}<span class="steering-dot" aria-hidden="true"></span>{/if}
-							</button>
-							<ComposerSheet open={sheetOpen} onClose={() => (sheetOpen = false)} setup={setup.quick}
-								tools={sheetTools} {actions} {onAction} onHoldTools={() => { sheetOpen = false; toolsOrderOpen = true; }} />
-						{/snippet}
-					</ChatMenu>
-					{#if chatStore.activeChatId}
-						<button type="button" class="composer-round" onclick={() => (contextOpen = true)}
-							aria-label={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
-							aria-haspopup="dialog" aria-expanded={contextOpen}>
-							<ContextRing labelled />
-						</button>
-					{/if}
-					{@render sendButton()}
-				</div>
-				{/snippet}
-			</ChatSetupChip>
-			<ComposerToolsDialog
-				open={toolsOrderOpen}
-				tools={composerTools}
-				onReorder={(ids) => generalSettingsStore.setComposerToolOrder(reorderVisible(generalSettingsStore.composerToolOrder, ids))}
-				onReset={() => generalSettingsStore.setComposerToolOrder([...COMPOSER_TOOL_IDS])}
-				onClose={() => (toolsOrderOpen = false)}
-			/>
-			{:else}
 			<div class="composer-meta">
 				<div class="composer-feature-group">
 					<div class="composer-menu-wrap relative">
@@ -1174,6 +1089,7 @@
 							titleAlign="left"
 							size="sm"
 							placement="center"
+							sheet
 							bare
 						>
 							<!-- Spellcheck wears its registry icon (checkCircle), and the two Insert rows wear the
@@ -1213,6 +1129,20 @@
 									<Icon name="plus" class="w-4 h-4" />
 									New chat
 								</button>
+								{#if compact}
+									<button
+										type="button"
+										class="composer-menu-item"
+										disabled={!activeCharacterEntry}
+										title={activeCharacterEntry
+											? undefined
+											: "This story's character is gone from the library"}
+										onclick={() => { menuOpen = false; detailOpen = true; }}
+									>
+										<Icon name="user" class="w-4 h-4" />
+										View character
+									</button>
+								{/if}
 								<button
 									type="button"
 									class="composer-menu-item"
@@ -1222,6 +1152,27 @@
 									<Icon name="search" class="w-4 h-4" />
 									Find in chat…
 								</button>
+								{#if compact}
+									<button
+										type="button"
+										class="composer-menu-item"
+										onclick={() => { menuOpen = false; bookmarksOpen = true; }}
+									>
+										<Icon name="star" class="w-4 h-4" />
+										Bookmarks
+									</button>
+								{/if}
+								{#if compact && canPinChatShortcut()}
+									<button
+										type="button"
+										class="composer-menu-item"
+										disabled={shortcutBusy}
+										onclick={handlePinShortcut}
+									>
+										<Icon name="pin" class="w-4 h-4" />
+										Add to home screen
+									</button>
+								{/if}
 								<div class="composer-menu-sep"></div>
 								<button
 									type="button"
@@ -1282,12 +1233,16 @@
 					</div>
 
 					{@render contextButton()}
+					{#if compact && chatStore.activeChatId}
+						<ChatSetupChip touch faceOnly />
+						<span class="composer-divider" aria-hidden="true"></span>
+					{/if}
 					{@render notesButton()}
 					{@render steeringButton()}
 
 					{@render impersonateButton()}
 
-					{#if chatStore.activeChatId}
+					{#if !compact && chatStore.activeChatId}
 						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': bookmarksOpen }]}
 							onclick={() => bookmarksOpen = true} aria-label="Bookmarks" title="Bookmarks"
 							aria-haspopup="dialog" aria-expanded={bookmarksOpen}>
@@ -1295,9 +1250,8 @@
 						</button>
 					{/if}
 				</div>
-				<ChatSetupChip />
+				{#if !compact}<ChatSetupChip />{/if}
 			</div>
-			{/if}
 		</div>
 	</div>
 </div>
@@ -1325,8 +1279,13 @@
 	{/key}
 {/if}
 
-{#if compact && chatStore.activeChatId}
-	<PresetControlsDialog open={presetControlsOpen} onClose={() => (presetControlsOpen = false)} />
+{#if detailOpen && activeCharacterEntry}
+	<CharacterDetailDialog
+		entry={activeCharacterEntry}
+		onClose={() => (detailOpen = false)}
+		onNewChat={(id) => { detailOpen = false; startChatWithCharacter(id); }}
+		onEdit={(id) => { detailOpen = false; uiStore.openLibraryEntry(id, 'character', flushPanels); }}
+	/>
 {/if}
 
 {#if chatStore.activeChatId}
@@ -1512,76 +1471,20 @@
 		gap: 0.25rem;
 	}
 
-	/* The same strip as the desktop's, with targets sized for a thumb. */
-	.composer-meta--touch {
-		--composer-control-size: 2.25rem;
-	}
-
-	/* One box: no rule between the draft and its controls. */
-	.composer-meta.composer-meta--touch {
-		border-top: 0;
-		gap: 0.35rem;
-	}
-
-	.composer-spacer {
-		flex: 1;
-	}
-
-	.composer-persona {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-width: 0;
-		max-width: 11rem;
-		height: 2.5rem;
-		padding: 0 0.8rem 0 0.2rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-full);
-		background: var(--color-bg-tertiary);
-		font-family: var(--font-ui);
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--color-text-primary);
-	}
-
-	.composer-persona-face {
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		width: 2.1rem;
-		height: 2.1rem;
-		border-radius: var(--radius-full);
-		overflow: hidden;
-	}
-
-	.composer-persona-face img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.composer-persona-name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.composer-round {
-		position: relative;
-		display: grid;
-		place-items: center;
-		flex-shrink: 0;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: var(--radius-full);
-		color: var(--color-text-secondary);
-	}
-
 	.composer-feature-group {
 		display: flex;
 		align-items: center;
 		flex-shrink: 0;
 		gap: 0.25rem;
+	}
+
+	/* The touch row's rule between what the chat runs on and the tools after it. */
+	.composer-divider {
+		width: 1px;
+		height: 1.25rem;
+		flex-shrink: 0;
+		margin: 0 0.15rem;
+		background: var(--color-border-raised);
 	}
 
 	/* The button wrapper must be a flex box: a block wrapper around an inline-flex
