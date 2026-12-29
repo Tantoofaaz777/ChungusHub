@@ -74,6 +74,29 @@ export interface ChatStats {
 	lastActivity: number;
 }
 
+/** Folds the chats into what the chat-aware sorts read, per character. */
+export function characterChatStats(
+	chats: readonly { id: string; characterId?: string | null }[],
+	messageCounts: Record<string, number>,
+	lastTalked: Record<string, number>
+): Map<string, ChatStats> {
+	const map = new Map<string, ChatStats>();
+	for (const chat of chats) {
+		if (!chat.characterId) continue;
+		const messages = messageCounts[chat.id] ?? 0;
+		const talked = lastTalked[chat.id] ?? 0;
+		const cur = map.get(chat.characterId);
+		if (cur) {
+			cur.chats += 1;
+			cur.messages += messages;
+			if (talked > cur.lastActivity) cur.lastActivity = talked;
+		} else {
+			map.set(chat.characterId, { chats: 1, messages, lastActivity: talked });
+		}
+	}
+	return map;
+}
+
 export interface SortContext {
 	/** entryId → chat stats; drives the recent / chats / messages sorts. */
 	chatStats?: Map<string, ChatStats>;

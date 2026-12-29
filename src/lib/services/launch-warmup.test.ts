@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { WARM_PARALLEL, warmThumbnails, within } from './launch-warmup';
+import { shelfHeads, WARM_PARALLEL, WARM_PER_SHELF, warmThumbnails, within } from './launch-warmup';
+
+describe('shelfHeads', () => {
+	test('takes the first of each shelf, so one large shelf cannot crowd out the others', () => {
+		const large = Array.from({ length: WARM_PER_SHELF + 10 }, (_, i) => `c${i}`);
+		expect(shelfHeads([large, ['p0', 'p1'], []])).toEqual([...large.slice(0, WARM_PER_SHELF), 'p0', 'p1']);
+	});
+});
 
 describe('warmThumbnails', () => {
 	test('asks once for each address, a few at a time', async () => {

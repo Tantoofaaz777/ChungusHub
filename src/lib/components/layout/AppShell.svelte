@@ -24,7 +24,9 @@
 	import { lorebookEntryPrefs } from '#lib/stores/lorebookEntryPrefs.svelte.ts';
 	import { db } from '#lib/services/database.ts';
 	import { imageService } from '#lib/services/imageService.ts';
-	import { LAUNCH_CAP_MS, warmThumbnails, within } from '#lib/services/launch-warmup.ts';
+	import { LAUNCH_CAP_MS, shelfHeads, warmThumbnails, within } from '#lib/services/launch-warmup.ts';
+	import { characterChatStats, sortEntries } from '#lib/components/library/browse.ts';
+	import { sortLorebooks } from '#lib/lorebook/types.ts';
 	import { panels } from '#lib/components/layout/panel-loaders.ts';
 	import { settingsPages } from '#lib/components/settings/page-loaders.ts';
 	import { filterAndSortChats } from '#lib/utils/chat-browser.ts';
@@ -154,16 +156,25 @@
 		settingsPages.general
 	];
 
-	/** The pictures of the first screens: Home's faces ahead of the Library's shelves. */
+	/** The pictures of the first screens: Home's faces ahead of the first page of each Library
+	 *  shelf, in the order that shelf is sorted. */
 	async function launchThumbnails(): Promise<string[]> {
 		const stats = await db.getChatListStats().catch(() => ({}));
 		const written = chatStore.sortedChats.filter((chat) => chat.rootMessageId !== null);
 		// Home's own opening order and length (WelcomeView).
 		const home = filterAndSortChats(written, { query: '', filter: 'all', sort: 'activity', direction: 'desc', stats, twins: {} }).slice(0, 3);
+		const [messageCounts, lastTalked] = await Promise.all([
+			db.getMessageCounts(),
+			db.getLastUserMessageTimes()
+		]).catch((): Record<string, number>[] => [{}, {}]);
+		const chatStats = characterChatStats(chatStore.chats, messageCounts, lastTalked);
+		const characters = sortEntries(characterLibraryStore.characters, libraryViewPrefs.sort, { chatStats });
+		const personas = sortEntries(characterLibraryStore.personas, personasViewPrefs.sort);
+		const books = sortLorebooks(lorebookStore.books, lorebookViewPrefs.order);
 		const paths = [
 			...home.flatMap((chat) => chatCastStore.charactersForChat(chat.id).map((member) => member.imageUrl)),
-			...characterLibraryStore.entries.map((entry) => entry.identity.imageUrl),
-			...lorebookStore.books.map((book) => book.cover)
+			...shelfHeads([characters, personas]).map((entry) => entry.identity.imageUrl),
+			...shelfHeads([books]).map((book) => book.cover)
 		];
 		return paths.flatMap((path) => imageService.thumbnailUrl(path ?? undefined) ?? []);
 	}

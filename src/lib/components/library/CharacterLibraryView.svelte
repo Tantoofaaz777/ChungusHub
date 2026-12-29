@@ -29,9 +29,9 @@
 		MAX_GRID_COLUMNS,
 		PER_PAGE_OPTIONS,
 		sortEntries,
+		characterChatStats,
 		matchesSearch,
 		rankSearchResults,
-		type ChatStats,
 		type SortOption,
 		type ViewMode
 	} from './browse';
@@ -277,23 +277,7 @@
 	// Per-character chat stats feeding the chat-aware sorts. lastActivity comes
 	// from the last real user message. Creating a chat or seeding greetings does
 	// NOT count as "talked", so never-talked characters sink to the bottom of Recent.
-	let chatStats = $derived.by(() => {
-		const map = new Map<string, ChatStats>();
-		for (const chat of chatStore.chats) {
-			if (!chat.characterId) continue;
-			const messages = messageCounts[chat.id] ?? 0;
-			const talked = lastTalked[chat.id] ?? 0;
-			const cur = map.get(chat.characterId);
-			if (cur) {
-				cur.chats += 1;
-				cur.messages += messages;
-				if (talked > cur.lastActivity) cur.lastActivity = talked;
-			} else {
-				map.set(chat.characterId, { chats: 1, messages, lastActivity: talked });
-			}
-		}
-		return map;
-	});
+	let chatStats = $derived(characterChatStats(chatStore.chats, messageCounts, lastTalked));
 
 	let processedEntries = $derived.by(() => {
 		let entries = sectionEntries.filter((e) => matchesSearch(e, searchQuery));
