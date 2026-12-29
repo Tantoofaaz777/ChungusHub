@@ -16,7 +16,6 @@
 	import { generalSettingsStore } from '#lib/stores/general-settings.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { reducedMotion } from '#lib/components/ui/surface-motion.ts';
 	import { transcriptChange } from '#lib/utils/response-versions.ts';
@@ -578,17 +577,13 @@
 {/if}
 
 {#if showJumpToFirst}
-	<button type="button" class={['scroll-jump scroll-jump-first surface-float shadow-md', {
-		'scroll-jump--glass': !viewport.desktopLayout
-	}]} onclick={jumpToFirst}
+	<button type="button" class="scroll-jump scroll-jump-first surface-float" onclick={jumpToFirst}
 		aria-label="Jump to first message" title="Jump to first message">
 		<Icon name="chevronUp" class="scroll-jump-arrow w-3.5 h-3.5" />
 	</button>
 {/if}
 {#if showJumpToLatest}
-	<button type="button" class={['scroll-jump scroll-jump-latest surface-float shadow-md', {
-		'scroll-jump--glass': !viewport.desktopLayout
-	}]} onclick={jumpToLatest}
+	<button type="button" class="scroll-jump scroll-jump-latest surface-float" onclick={jumpToLatest}
 		aria-label="Jump to latest message" title="Jump to latest message">
 		<Icon name="chevronDown" class="scroll-jump-arrow w-3.5 h-3.5" />
 		{#if hasUnseen}<span>New</span>{/if}
@@ -622,6 +617,8 @@
 		scroll-padding-bottom: var(--bottom-room, 0px);
 	}
 
+	/* Glass, so the jump buttons read as floating over the story, and drawn small so they hide
+	   little of it. The blur is the app's own setting; with it off, plain translucency. */
 	.scroll-jump {
 		position: absolute;
 		right: 0.85rem;
@@ -629,11 +626,16 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-width: 2.15rem;
-		min-height: 2.15rem;
+		min-width: 2rem;
+		min-height: 2rem;
 		gap: 0.35rem;
-		padding: 0.38rem 0.8rem;
+		padding: 0.25rem 0.55rem;
+		border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
 		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
+		-webkit-backdrop-filter: var(--backdrop-blur);
+		backdrop-filter: var(--backdrop-blur);
+		box-shadow: var(--shadow-sm);
 		font-family: var(--font-ui);
 		font-size: 0.72rem;
 		font-weight: 600;
@@ -641,40 +643,23 @@
 		cursor: pointer;
 	}
 
+	/* The press reaches 2.75rem around the small circle (measured from inside the border). */
+	.scroll-jump::after {
+		content: '';
+		position: absolute;
+		inset: -0.4375rem;
+		border-radius: inherit;
+	}
+
+	.scroll-jump :global(.scroll-jump-arrow) {
+		width: 0.75rem;
+		height: 0.75rem;
+	}
+
 	.scroll-jump-first { top: calc(0.85rem + var(--selection-room, 0px)); }
 	.scroll-jump-latest { bottom: calc(0.85rem + var(--bottom-room, 0px)); }
 	.scroll-jump:hover { color: var(--color-accent); }
 	.scroll-jump:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-	@media (pointer: coarse) {
-		.scroll-jump { min-width: 2.75rem; min-height: 2.75rem; }
-	}
-
-	/* Touch layout: glass, so the jump buttons read as floating over the story. The blur is
-	   the app's own setting; with it off, plain translucency. */
-	.scroll-jump.scroll-jump--glass {
-		background: color-mix(in srgb, var(--color-input-bg) 86%, transparent);
-		border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
-		-webkit-backdrop-filter: var(--backdrop-blur);
-		backdrop-filter: var(--backdrop-blur);
-		box-shadow: var(--shadow-sm);
-		/* Drawn small, so it hides less of the story. */
-		min-width: 2rem;
-		min-height: 2rem;
-		padding: 0.25rem 0.55rem;
-	}
-
-	/* A finger still gets the full 2.75rem around the small circle. */
-	.scroll-jump--glass::after {
-		content: '';
-		position: absolute;
-		inset: -0.4375rem; /* measured from inside the 1px border */
-		border-radius: inherit;
-	}
-
-	.scroll-jump--glass :global(.scroll-jump-arrow) {
-		width: 0.75rem;
-		height: 0.75rem;
-	}
 
 	/* The transcript's content column: capped and centered inside the chat column,
 	   which above the dock breakpoint is a share of the screen rather than a fixed

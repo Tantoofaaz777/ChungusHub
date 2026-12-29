@@ -1,8 +1,8 @@
 <script lang="ts">
 	/**
 	 * The read-aloud player's row: voice settings, previous / play / next, and stop. The
-	 * desktop draws it above the workspace; the touch layout under the chat header, or at
-	 * the top of whatever screen covers the chat (ReadAloudBar places it).
+	 * desktop draws it above the workspace; the touch layout under its bar, or at the top of
+	 * whatever screen covers the chat (ReadAloudBar places it).
 	 */
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { readAloudStore as reader } from '#lib/stores/read-aloud.svelte.ts';
@@ -10,7 +10,6 @@
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import type { ReadingCommand } from '#lib/services/android-client.ts';
-	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	function settings() {
 		if (uiStore.guardBlocksNav()) return;
 		uiStore.gotoSettingsPage('tts');
@@ -26,7 +25,7 @@
 </script>
 
 {#if reader.available && reader.state.phase !== 'idle'}
-	<div class={['read-aloud-bar', { 'is-touch': !viewport.desktopLayout }]} role="region" aria-label="Read aloud player">
+	<div class="read-aloud-bar" role="region" aria-label="Read aloud player">
 		<div class="reading-row">
 			<button type="button" class="reading-settings" onclick={settings} title="TTS settings" aria-label="TTS settings"><Icon name="settings" class="w-3.5 h-3.5" /></button>
 			<div class="reading-controls" role="group" aria-label="Reading controls">
@@ -41,23 +40,17 @@
 {/if}
 
 <style>
-	.read-aloud-bar { flex-shrink:0; display:flex; flex-direction:column; border-bottom:1px solid var(--color-border); background:var(--color-bg-secondary); font-family:var(--font-ui); }
-	/* Match TitleBar's column, inset, icon width, padding and borders so all five
-	   controls share its button centers, including when the chat column is capped. */
-	.reading-row { width:100%; max-width:var(--chat-col-max); margin:0 auto; padding:.35rem .5rem; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; }
+	/* Part of the header above, on its ground and with its bare glyphs. Only play/pause takes
+	   the accent, the one control reached for while listening. */
+	.read-aloud-bar { flex-shrink:0; display:flex; flex-direction:column; border-bottom:1px solid var(--color-border-subtle); background:var(--color-bg-primary); font-family:var(--font-ui); }
+	.reading-row { width:100%; max-width:var(--chat-col-max); margin:0 auto; padding:.35rem .25rem; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; }
 	.reading-settings { justify-self:start; }
 	.reading-stop { justify-self:end; }
 	.reading-controls { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; }
 	.reading-error { max-width:var(--chat-col-max); margin:0 auto .35rem; padding:0 .5rem; font-size:.7rem; color:var(--color-text-muted); text-align:center; overflow-wrap:anywhere; }
-	button { display:flex; flex-shrink:0; align-items:center; justify-content:center; height:2.5rem; padding:0 .5rem; border:1px solid transparent; border-radius:var(--radius-md); color:var(--color-accent); }
+	button { display:flex; flex-shrink:0; align-items:center; justify-content:center; width:2.75rem; height:2.25rem; padding:0; border:1px solid transparent; border-radius:var(--radius-md); color:var(--color-text-muted); }
 	button:hover { background:var(--color-bg-tertiary); }
 	button:disabled { opacity:.35; }
-
-	/* Touch: part of the header above, on its ground and with its bare glyphs. Only
-	   play/pause takes the accent, the one control reached for while listening. */
-	.is-touch { background:var(--color-bg-primary); border-bottom-color:var(--color-border-subtle); }
-	.is-touch .reading-row { padding:0 .25rem; }
-	.is-touch button { width:2.75rem; height:2.25rem; padding:0; color:var(--color-text-muted); }
-	.is-touch .reading-controls button { color:var(--color-text-primary); }
-	.is-touch .reading-controls .reading-main { color:var(--color-accent); background:transparent; }
+	.reading-controls button { color:var(--color-text-primary); }
+	.reading-controls .reading-main { color:var(--color-accent); background:transparent; }
 </style>

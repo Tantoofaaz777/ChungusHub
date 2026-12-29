@@ -5,6 +5,7 @@ const STORAGE_KEY = 'chungushub-desktop-layout';
 class DesktopLayoutStore {
 	side = $state<SidebarSide>('left');
 	panelWidth = $state(DEFAULT_PANEL_WIDTH);
+	labels = $state(false);
 
 	constructor() {
 		if (typeof window === 'undefined') return;
@@ -12,6 +13,7 @@ class DesktopLayoutStore {
 			const saved = normalizeDesktopLayout(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
 			this.side = saved.side;
 			this.panelWidth = saved.panelWidth;
+			this.labels = saved.labels;
 		} catch { /* Private browsing or invalid storage falls back to the default layout. */ }
 	}
 
@@ -25,8 +27,13 @@ class DesktopLayoutStore {
 		this.persist();
 	}
 
+	setLabels(labels: boolean) {
+		this.labels = labels;
+		this.persist();
+	}
+
 	private persist() {
-		try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ side: this.side, panelWidth: this.panelWidth })); }
+		try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ side: this.side, panelWidth: this.panelWidth, labels: this.labels })); }
 		catch { /* Resizing still works when browser storage is unavailable. */ }
 	}
 }

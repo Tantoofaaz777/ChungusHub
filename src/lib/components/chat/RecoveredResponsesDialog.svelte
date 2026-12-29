@@ -35,7 +35,7 @@
 	}
 </script>
 
-<Dialog open={recoveredGenerations.open} onClose={() => recoveredGenerations.open = false} title="Recovered responses" titleAlign="left" size="xl" placement="center">
+<Dialog open={recoveredGenerations.open} onClose={() => recoveredGenerations.open = false} title="Recovered responses" size="xl">
 	<p class="recovery-help">These generations finished after their conversation changed. Copy the saved text before discarding it. Your current conversation is preserved.</p>
 	{#if recoveredGenerations.error}
 		<div class="recovery-error" role="alert"><p>{recoveredGenerations.error}</p><Button variant="secondary" size="sm" onclick={() => recoveredGenerations.refresh()}>Retry</Button></div>

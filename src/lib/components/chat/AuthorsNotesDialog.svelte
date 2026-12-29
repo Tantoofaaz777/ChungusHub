@@ -136,7 +136,7 @@
 </script>
 
 <Dialog open={shown} onClose={close} onClosed={leave} title="Author's notes" size="lg"
-	titleAlign={viewport.desktopLayout ? 'left' : 'center'} placement="center" bare>
+	bare>
 	<div class="notes-form panel-scroll">
 		<section class="notes-section option-card" aria-labelledby="chat-notes-heading">
 		<h3 id="chat-notes-heading">This chat</h3>
@@ -215,7 +215,7 @@
 	.notes-position { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-ui); font-size: 0.8rem; }
 	.notes-position input { accent-color: var(--color-accent); }
 
-	:global(.dialog-panel--ground) .notes-form { padding: 0.875rem; }
-	:global(.dialog-panel--ground) .notes-section { padding: 0.875rem; flex-shrink: 0; }
-	:global(.dialog-panel--ground) .character-notes { margin-top: 0; border-top-color: var(--color-border-subtle); }
+	:global(.dialog-panel) .notes-form { padding: 0.875rem; }
+	:global(.dialog-panel) .notes-section { padding: 0.875rem; flex-shrink: 0; }
+	:global(.dialog-panel) .character-notes { margin-top: 0; border-top-color: var(--color-border-subtle); }
 </style>

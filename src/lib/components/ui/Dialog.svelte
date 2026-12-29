@@ -9,7 +9,6 @@
 	const panelActive = panelActivity();
 	const panelMotion = (node: HTMLElement) => surfaceMotion(node, { fade: false, offset: SURFACE_OFFSET });
 	type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'editor';
-	type DialogPlacement = 'top' | 'center';
 
 	const sizeClasses: Record<DialogSize, string> = {
 		sm: 'max-w-sm',
@@ -35,11 +34,6 @@
 		title?: string;
 		titleIcon?: IconName;
 		size?: DialogSize;
-		titleAlign?: 'center' | 'left';
-		titleDivider?: boolean;
-		/** Desktop only: near the top by default, or `center` for a compact action picker. On the
-		 *  touch layout every dialog stands in the middle with its title centred. */
-		placement?: DialogPlacement;
 		/** The accessible name of a dialog that draws no title. */
 		label?: string;
 		/** A dialog that must be answered rather than escaped: no close X, and Escape
@@ -71,9 +65,6 @@
 		title,
 		titleIcon,
 		size = 'md',
-		titleAlign: desktopTitleAlign = 'center',
-		titleDivider = true,
-		placement: desktopPlacement = 'top',
 		label,
 		dismissible = true,
 		bare = false,
@@ -81,10 +72,6 @@
 		mobileFullscreen = false,
 		children
 	}: Props = $props();
-
-	const touch = $derived(!viewport.desktopLayout);
-	const placement = $derived(touch ? 'center' : desktopPlacement);
-	const titleAlign = $derived(touch ? 'center' : desktopTitleAlign);
 
 	/** The single door: every dismissal route runs through here, so `dismissible`
 	 *  cannot be honoured by one of them and forgotten by another. */
@@ -215,9 +202,7 @@
 	<div
 		class={['dialog-scrim fixed inset-0 z-[300] flex justify-center px-3 panel-scroll', mobileFullscreen
 			? 'dialog-scrim--mobile-fullscreen'
-			: '', {
-			'dialog-scrim--centered': placement === 'center'
-		}]}
+			: '']}
 		style="background: var(--color-overlay); backdrop-filter: var(--backdrop-blur);"
 		onclick={handleBackdropClick}
 		onkeydown={handleBackdropKeydown}
@@ -229,14 +214,11 @@
 	>
 		<!-- Dialog panel wrapper - non-scrolling container for close button -->
 		<div
-			class={['dialog-panel surface-float relative w-full', sizeClasses[size], 'mb-8 rounded-[var(--radius-xl)]', bare
+			class={['dialog-panel surface-float relative w-full', sizeClasses[size], 'rounded-[var(--radius-xl)]', bare
 				? 'flex flex-col overflow-hidden'
 				: '', fill ? 'dialog-panel--fill' : '', mobileFullscreen
 				? 'dialog-panel--mobile-fullscreen'
-				: '', {
-				'dialog-panel--centered': placement === 'center',
-				'dialog-panel--ground': touch
-			}]}
+				: '']}
 			style="box-shadow: var(--shadow-lg);"
 			bind:this={dialogEl}
 			tabindex="-1"
@@ -260,14 +242,11 @@
 				class="dialog-body {bare ? 'flex flex-col min-h-0 flex-1' : 'panel-scroll overscroll-contain'}"
 			>
 				{#if title}
-					<div class={['dialog-heading px-5 py-3 border-border-subtle', { 'border-b': titleDivider && !touch }]}>
+					<div class="dialog-heading px-5 py-3">
 						<h2
 							id={titleId}
-							class={['dialog-title text-lg font-ui font-semibold text-text-primary', titleIcon ? 'flex items-center gap-2.5' : '', {
-								'text-left': titleAlign === 'left',
-								'text-center': titleAlign === 'center',
-								'justify-center': !!titleIcon && titleAlign === 'center',
-								'pr-8': !!titleIcon && titleAlign === 'left' && dismissible
+							class={['dialog-title text-center text-lg font-ui font-semibold text-text-primary', {
+								'flex items-center justify-center gap-2.5': !!titleIcon
 							}]}
 						>
 							{#if titleIcon}
@@ -298,12 +277,8 @@
 	   restate it: this padding, top and bottom, and the panel between them. */
 	.dialog-scrim {
 		--dialog-inset: 4dvh;
-		align-items: flex-start;
-		padding-block: var(--dialog-inset);
-	}
-
-	.dialog-scrim--centered {
 		align-items: center;
+		padding-block: var(--dialog-inset);
 		/* A gutter on one side alone would hold the panel off the middle. */
 		scrollbar-gutter: stable both-edges;
 	}
@@ -326,11 +301,6 @@
 
 	.dialog-panel--fill {
 		height: min(var(--dialog-max-h), calc(100dvh - 2 * var(--dialog-inset)));
-		margin-bottom: 0;
-	}
-
-	.dialog-panel--centered {
-		margin-bottom: 0;
 	}
 
 	.dialog-body {
@@ -349,10 +319,10 @@
 		flex-shrink: 0;
 	}
 
-	/* On the touch layout every dialog stands on the theme's darkest ground, so what is
-	   pressed or read in it can sit on a lighter card: `.option-card` around a group,
-	   `.option-fill` on a row that already draws its own box. Neither paints on desktop. */
-	.dialog-panel.dialog-panel--ground {
+	/* Every dialog stands on the theme's darkest ground, so what is pressed or read in it can
+	   sit on a lighter card: `.option-card` around a group, `.option-fill` on a row that already
+	   draws its own box. */
+	.dialog-panel.surface-float {
 		/* The same fill and rule as a Settings card. */
 		--option-card-bg: color-mix(in srgb, var(--color-bg-secondary) 86%, transparent);
 		--option-card-border: color-mix(in srgb, var(--color-border-subtle) 60%, transparent);
@@ -362,17 +332,17 @@
 	}
 
 	/* A centred title keeps clear of the X on both sides. */
-	.dialog-panel--ground .dialog-title {
+	.dialog-title {
 		padding-inline: 1.75rem;
 	}
 
-	:global(.dialog-panel--ground .option-card) {
+	:global(.dialog-panel .option-card) {
 		border: 1px solid var(--option-card-border);
 		border-radius: var(--radius-lg);
 		background: var(--option-card-bg);
 	}
 
-	:global(.dialog-panel--ground .option-fill) {
+	:global(.dialog-panel .option-fill) {
 		background: var(--option-card-bg);
 	}
 

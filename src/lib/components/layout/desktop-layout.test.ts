@@ -12,7 +12,7 @@ describe('desktop dock dimensions', () => {
 		const saved = normalizeDesktopLayout({ side: 'right', panelWidth: 720 });
 		expect(clampPanelWidth(saved.panelWidth, 1000)).toBe(600);
 		expect(clampPanelWidth(saved.panelWidth, 1600)).toBe(720);
-		expect(saved).toEqual({ side: 'right', panelWidth: 720 });
+		expect(saved).toEqual({ side: 'right', panelWidth: 720, labels: false });
 	});
 	test('transient zero-sized or very small hosts produce valid non-negative bounds', () => {
 		for (const size of [0, 300, 450, 600]) {
@@ -24,9 +24,13 @@ describe('desktop dock dimensions', () => {
 	});
 	test('corrupt or obsolete device preferences use a safe default', () => {
 		for (const raw of [null, 'bad', { panelWidth: NaN }, { side: 'top', panelWidth: '700' }]) {
-			expect(normalizeDesktopLayout(raw)).toEqual({ side: 'left', panelWidth: DEFAULT_PANEL_WIDTH });
+			expect(normalizeDesktopLayout(raw)).toEqual({ side: 'left', panelWidth: DEFAULT_PANEL_WIDTH, labels: false });
 		}
-		expect(normalizeDesktopLayout({ side: 'right', panelWidth: -1 })).toEqual({ side: 'right', panelWidth: 300 });
+		expect(normalizeDesktopLayout({ side: 'right', panelWidth: -1 })).toEqual({ side: 'right', panelWidth: 300, labels: false });
 		expect(normalizeDesktopLayout({ panelWidth: 99999 }).panelWidth).toBe(960);
+	});
+	test('sidebar labels stay off unless they were turned on', () => {
+		expect(normalizeDesktopLayout({ labels: true }).labels).toBe(true);
+		expect(normalizeDesktopLayout({ labels: 'true' }).labels).toBe(false);
 	});
 });

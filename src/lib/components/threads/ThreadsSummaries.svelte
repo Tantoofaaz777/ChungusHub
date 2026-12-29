@@ -77,7 +77,7 @@
 
 <Dialog open={visible && panelActive() && !!selected}
 	title={selected ? labels.get(selected.id) ?? 'Story summary' : 'Story summary'}
-	size="xl" titleAlign="left" placement="center"
+	size="xl"
 	dismissible={store.phase !== 'saving-summary'}
 	onClose={() => { if (store.phase !== 'saving-summary') editingId = null; }}>
 	{#if selected}

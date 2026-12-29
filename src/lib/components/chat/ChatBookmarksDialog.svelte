@@ -66,7 +66,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Bookmarks" titleAlign="left" size="md" placement="center">
+<Dialog {open} {onClose} title="Bookmarks" size="md">
 	{#if bookmarks.length}
 		<div class="bookmarks-list">
 			{#each bookmarks as bookmark (bookmark.key)}
@@ -102,6 +102,6 @@
 	.bookmark-remove:hover { background:var(--color-bg-tertiary); }
 	.bookmarks-empty { padding:.65rem; font-size:.85rem; line-height:1.6; color:var(--color-text-muted); }
 	button:disabled { opacity:.5; cursor:default; }
-	:global(.dialog-panel--ground) .bookmarks-list { gap:.5rem; }
-	:global(.dialog-panel--ground) .bookmarks-empty { padding:.875rem; }
+	:global(.dialog-panel) .bookmarks-list { gap:.5rem; }
+	:global(.dialog-panel) .bookmarks-empty { padding:.875rem; }
 </style>

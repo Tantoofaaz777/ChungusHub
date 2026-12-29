@@ -522,7 +522,7 @@
 	   subject it holds strong, dim facts after) and tools trail on the right, and a
 	   panel with no subject on screen promotes its own name into the strong slot, so
 	   the loudest text on the bar is always the most specific thing in front of the
-	   reader. `--stacked` below is the second form, for the panels the TitleBar can
+	   reader. `--stacked` below is the second form, for the panels the navigation bar can
 	   name on its own. */
 	.overlay-header {
 		flex-shrink: 0;

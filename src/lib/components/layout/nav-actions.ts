@@ -1,6 +1,6 @@
 /**
- * The shell's navigation acts, shared by the desktop rail (TitleBar), the touch layout's
- * top bar (TopBar) and the composer's + sheet, so they cannot drift apart on what
+ * The shell's navigation acts, shared by the navigation bar (NavBar) and
+ * the composer's Chat actions, so they cannot drift apart on what
  * "Home" or "close everything" does.
  */
 import { uiStore } from '#lib/stores/ui.svelte.ts';

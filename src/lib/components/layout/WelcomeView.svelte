@@ -16,7 +16,6 @@
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
-	import { viewport } from '#lib/stores/viewport.svelte.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import { fromAction } from 'svelte/attachments';
@@ -172,13 +171,7 @@
 
 </script>
 
-{#snippet newChatButton()}
-	<button type="button" class="action action-primary" aria-label="New chat" title="New chat" onclick={newChat}>
-		<Icon name="plus" class="w-4 h-4" />
-	</button>
-{/snippet}
-
-<!-- The touch Home's New chat: labelled, since it sits alone on the title's line. -->
+<!-- New chat: labelled, since it sits alone on the title's line. -->
 {#snippet newChatLabelled()}
 	<button type="button" class="action action-primary action-labelled" onclick={newChat}>
 		<Icon name="plus" class="w-4 h-4" />
@@ -189,37 +182,21 @@
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
-			{#if !viewport.desktopLayout}
-				<!-- The touch layout's Chats tab: the mark and the name on one line, without the
-				     desktop hero's halo and tagline, which cost a screen's worth of height. New
-				     chat shares its line, which leaves the row below to search and filters. -->
-				<header class="hero hero-plain">
-					<div class="brand-line">
-						<img class="brand-plain-mark" src="/mark.svg" alt="" />
-						<h1 class="brand brand-plain">ChungusHub</h1>
-					</div>
-					{@render newChatLabelled()}
-				</header>
-			{:else}
+			<!-- The mark and the name on one line, with New chat sharing it, which leaves the row
+			     below to search and filters. -->
 			<header class="hero">
-				<div class="logo-shell" aria-hidden="true">
-					<div class="logo-halo"></div>
-					<img class="logo-mark" src="/mark.svg" alt="" />
-				</div>
-
-				<div class="brand-copy">
+				<div class="brand-line">
+					<img class="brand-mark" src="/mark.svg" alt="" />
 					<h1 class="brand">ChungusHub</h1>
-					<p class="tagline">Your stories, your way.</p>
 				</div>
+				{@render newChatLabelled()}
 			</header>
-			{/if}
 
 			<div class="actions">
 				<ChatBrowserControls
 					bind:searchQuery bind:sortKey bind:sortDir bind:filterMode
 					allowMessageSearch={false} mobileActions iconSort compact
-					mobileSearchRow={viewport.desktopLayout} round={!viewport.desktopLayout}
-					leading={viewport.desktopLayout ? newChatButton : undefined}
+					round
 					{twinsInScope} {selecting} {toggleSelecting} {selectedCount} {allVisibleSelected}
 					visibleCount={selectableChats.length} {selectAllVisible}
 					clearSelection={() => (selectedIds = new Set())}
@@ -389,22 +366,10 @@
 	.hero {
 		display: flex;
 		align-items: center;
-		text-align: left;
-		gap: 0.85rem;
-	}
-
-	.hero-plain {
-		padding-top: 0.25rem;
 		justify-content: space-between;
-	}
-
-	/* Doubled class: .brand, further down, sets the desktop hero's size. */
-	.brand.brand-plain {
-		font-size: 1.375rem;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		min-width: 0;
+		gap: 0.85rem;
+		padding-top: 0.25rem;
+		text-align: left;
 	}
 
 	.brand-line {
@@ -414,68 +379,24 @@
 		min-width: 0;
 	}
 
-	.brand-plain-mark {
+	.brand-mark {
 		width: 2rem;
 		height: 2rem;
 		flex-shrink: 0;
 	}
 
-	.logo-shell {
-		position: relative;
-		width: clamp(2.5rem, 2.15rem + 1vw, 3rem);
-		height: clamp(2.5rem, 2.15rem + 1vw, 3rem);
-		flex-shrink: 0;
-		display: grid;
-		place-items: center;
-	}
-
-	/* A soft blurred glow rather than a hard-edged disc. */
-	.logo-halo {
-		position: absolute;
-		inset: -16%;
-		border-radius: var(--radius-full);
-		background: radial-gradient(
-			circle at 50% 42%,
-			color-mix(in srgb, var(--color-accent) 58%, transparent),
-			transparent 72%
-		);
-		filter: blur(16px);
-		opacity: 0.5;
-	}
-
-	.logo-mark {
-		position: relative;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--color-accent) 30%, transparent));
-	}
-
-	.brand-copy {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-
 	.brand {
 		margin: 0;
 		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-family: var(--font-ui);
-		font-size: clamp(1.125rem, 1rem + 0.4vw, 1.25rem);
+		font-size: 1.375rem;
 		font-weight: 740;
 		line-height: 1.15;
 		letter-spacing: 0.01em;
-		overflow-wrap: anywhere;
 		color: var(--color-text-primary);
-	}
-
-	.tagline {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: clamp(0.78rem, 0.74rem + 0.15vw, 0.85rem);
-		line-height: 1.4;
-		color: var(--color-text-secondary);
 	}
 
 	/* ===== Quick actions ===== */
@@ -489,13 +410,13 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		flex: 0 0 2.4rem;
-		width: 2.4rem;
+		flex: none;
 		height: 2.4rem;
-		padding: 0;
+		gap: 0.4rem;
+		padding: 0 1.25rem 0 1.1rem;
 		border-radius: var(--radius-full);
 		font-family: var(--font-ui);
-		font-size: 0.84rem;
+		font-size: 0.9rem;
 		font-weight: 600;
 		white-space: nowrap;
 		cursor: pointer;
@@ -691,15 +612,7 @@
 	}
 
 	@media (pointer: coarse) {
-		.action { width: 2.75rem; height: 2.75rem; flex-basis: 2.75rem; }
-	}
-
-	.action.action-labelled {
-		flex: none;
-		width: auto;
-		gap: 0.4rem;
-		padding: 0 1.25rem 0 1.1rem;
-		font-size: 0.9rem;
+		.action { height: 2.75rem; }
 	}
 
 	/* ===== Narrow screens ===== */

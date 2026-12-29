@@ -14,12 +14,13 @@ export function clampPanelWidth(width: number, workspaceWidth: number): number {
 	return Math.round(Math.min(max, Math.max(min, Number.isFinite(width) ? width : DEFAULT_PANEL_WIDTH)));
 }
 
-export function normalizeDesktopLayout(raw: unknown): { side: SidebarSide; panelWidth: number } {
+export function normalizeDesktopLayout(raw: unknown): { side: SidebarSide; panelWidth: number; labels: boolean } {
 	const value = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
 	return {
 		side: value.side === 'right' ? 'right' : 'left',
 		panelWidth: typeof value.panelWidth === 'number' && Number.isFinite(value.panelWidth)
 			? Math.round(Math.max(MIN_PANEL_WIDTH, Math.min(MAX_PANEL_WIDTH, value.panelWidth)))
-			: DEFAULT_PANEL_WIDTH
+			: DEFAULT_PANEL_WIDTH,
+		labels: value.labels === true
 	};
 }

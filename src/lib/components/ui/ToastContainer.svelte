@@ -108,7 +108,7 @@
 	}
 
 	/* Phones: the bottom edge is owned by the composer, so the stack moves to the top,
-	   clear of the top bar (2.75rem, TopBar). */
+	   clear of the top bar (2.75rem, NavBar). */
 	@media (max-width: 680px) {
 		.toast-wrap {
 			left: 0.65rem;

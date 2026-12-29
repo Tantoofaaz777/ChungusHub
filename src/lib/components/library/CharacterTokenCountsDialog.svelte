@@ -8,7 +8,7 @@
 	} = $props();
 </script>
 
-<Dialog open title="Character token counts" titleAlign="left" placement="center" size="md" bare {onClose}>
+<Dialog open title="Character token counts" size="md" bare {onClose}>
 	<div class="token-counts panel-scroll overscroll-contain">
 		<p class="token-total">
 			<span class="token-hash" aria-hidden="true">#</span>

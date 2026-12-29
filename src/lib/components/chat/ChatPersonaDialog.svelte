@@ -214,12 +214,12 @@
 		padding: 0.5rem 0.6rem;
 	}
 
-	:global(.dialog-panel--ground) .persona-list {
+	:global(.dialog-panel) .persona-list {
 		padding: 0.35rem;
 	}
 
 	/* A step down from the card it sits on. */
-	:global(.dialog-panel--ground) .persona-avatar:not(.persona-avatar--none) {
+	:global(.dialog-panel) .persona-avatar:not(.persona-avatar--none) {
 		background: var(--color-bg-primary);
 	}
 </style>

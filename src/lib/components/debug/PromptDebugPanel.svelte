@@ -172,8 +172,6 @@
 <div class="panel">
 	<header class="panel-head">
 		<div class="title-wrap">
-			<!-- On touch the bar above already lights the screen's own button. -->
-			{#if viewport.desktopLayout}<Icon name="wrench" class="w-4 h-4" strokeWidth={1.75} />{/if}
 			<h2 class="title">Prompt Debug</h2>
 			<span class="count-chip" title="Stored prompts / retention limit">{entries.length} / {promptLogStore.limit}</span>
 		</div>

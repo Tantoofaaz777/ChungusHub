@@ -677,7 +677,7 @@
 	{const action = $derived(confirmingLater ? 'with_descendants' : 'this_only')}
 	{const holdMs = $derived(holdMsForBlast(confirmVersions))}
 	{const canConfirm = $derived(confirmingLater || canDeleteThis)}
-	<Dialog open={deleteDialogOpen} onClose={cancelDelete} onClosed={handleDeleteDialogClosed} title={deleteTitle} size="sm" placement="center" bare>
+	<Dialog open={deleteDialogOpen} onClose={cancelDelete} onClosed={handleDeleteDialogClosed} title={deleteTitle} size="sm" bare>
 		<div class="delete-dialog-body panel-scroll" bind:this={deleteDialogBody}>
 			{#if !canConfirm}
 				<p class="delete-dialog-note">This message can only be deleted together with the messages that follow it.</p>
@@ -725,7 +725,7 @@
      nobody has open. -->
 {#if loreTrace && loreMounted}
 	<Dialog open={loreOpen} onClose={() => (loreOpen = false)} onClosed={() => (loreMounted = false)}
-		title="Lorebook scan" size="xl" placement="center">
+		title="Lorebook scan" size="xl">
 		<div class="lore-scan">
 			<LorebookTraceList trace={loreTrace} />
 		</div>

@@ -8,7 +8,7 @@
 	let error = $derived(memoryStore.compactionError);
 </script>
 
-<Dialog open={selection !== null} onClose={() => memoryStore.compaction = null} title={`Create ${selection?.level ?? 'memory'}`} size="lg" titleAlign="left" placement="center">
+<Dialog open={selection !== null} onClose={() => memoryStore.compaction = null} title={`Create ${selection?.level ?? 'memory'}`} size="lg">
 	{#if selection}
 		<div class="compaction-picker">
 			<p>Select at least two consecutive {selection.level === 'arc' ? 'chapters' : 'arcs'}. Their saved summaries will be used to create the {selection.level}.</p>

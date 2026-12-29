@@ -257,7 +257,7 @@
 </header>
 
 <Dialog open={lorebookOpen} onClose={() => (lorebookOpen = false)} title="Lorebooks"
-	titleAlign="left" size="sm" placement="center" bare>
+	size="sm" bare>
 	<div class="min-h-0 panel-scroll overscroll-contain">
 		<LorebookLinkPicker
 			selected={lorebookIds}

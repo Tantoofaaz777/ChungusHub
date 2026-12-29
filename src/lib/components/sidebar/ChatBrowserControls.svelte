@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
-	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { SORT_OPTIONS, type SortKey, type SortDir, type FilterMode } from '#lib/utils/chat-browser.ts';
 
@@ -29,7 +28,6 @@
 		mobileSearchRow = false,
 		listboxId,
 		activeDescendant,
-		leading,
 		compact = false,
 		round = false
 	}: {
@@ -58,9 +56,8 @@
 		mobileSearchRow?: boolean;
 		listboxId?: string;
 		activeDescendant?: string;
-		leading?: Snippet;
 		compact?: boolean;
-		/** One row of pill-shaped controls: search, favorites, select, sort (the touch Home). */
+		/** One row of pill-shaped controls: search, favorites, select, sort (Home). */
 		round?: boolean;
 	} = $props();
 	let moreMenuOpen = $state(false);
@@ -113,7 +110,6 @@
 </script>
 
 <div class={['chats-controls', { 'compact': compact, 'round': round, 'mobile-search-row': mobileSearchRow }]}>
-	{#if leading}{@render leading()}{/if}
 	{#if showSearch}
 	<div class="chats-search input-base">
 		<Icon name="search" class="w-4 h-4 chats-search-icon" />

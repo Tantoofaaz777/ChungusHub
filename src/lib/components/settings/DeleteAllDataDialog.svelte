@@ -51,7 +51,7 @@
 	}
 </script>
 
-<Dialog {open} onClose={() => { if (!busy) onClose(); }} title="Delete all data" size="sm" placement="center">
+<Dialog {open} onClose={() => { if (!busy) onClose(); }} title="Delete all data" size="sm">
 	<div class="wipe">
 		<p>
 			Chats, characters, personas, lorebooks, memory, presets, connections and their API keys,

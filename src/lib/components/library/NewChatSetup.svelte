@@ -34,9 +34,7 @@
 	onClose={() => { if (!busy) onClose(); }}
 	title={step.title}
 	titleIcon={icons[step.key]}
-	titleAlign="left"
 	size="sm"
-	placement="center"
 >
 	<fieldset class="m-0 flex max-h-[min(40dvh,18rem)] flex-col gap-2 overflow-y-auto border-0 p-1" disabled={busy}>
 		<legend class="sr-only">{step.title}</legend>

@@ -112,11 +112,6 @@
 	let textareaElement: HTMLTextAreaElement;
 
 	let menuOpen = $state(false);
-
-	// Both layouts draw the same composer. On the touch one its menu carries Bookmarks and
-	// two acts a phone has no other door to, and Chat Setup is the persona's
-	// picture beside the context ring rather than a named chip at the end of the row.
-	let compact = $derived(!viewport.desktopLayout);
 	let personaDialogOpen = $state(false);
 	let bookmarksOpen = $state(false);
 	let detailOpen = $state(false);
@@ -886,7 +881,7 @@
 							aria-label={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send message without generating a reply' : 'Send message'}
 							title={commandOpen ? 'Run command' : replyTo ? 'Generate Reply' : sendWithoutReply ? 'Send without generating a reply' : 'Send'}
 						>
-							<Icon name={!commandOpen && replyTo ? (compact ? 'refresh' : 'sparkles') : compact ? 'paperPlane' : 'arrowRight'} class="w-4 h-4" strokeWidth={compact ? 2 : 2.5} />
+							<Icon name={!commandOpen && replyTo ? 'refresh' : 'paperPlane'} class="w-4 h-4" strokeWidth={2} />
 						</button>
 					{/if}
 {/snippet}
@@ -895,14 +890,14 @@
 	{#if chatStore.activeChatId}
 		<button
 			type="button"
-			class={['composer-icon-btn', { 'composer-icon-btn--active': contextOpen, 'composer-context-btn': compact }]}
+			class={['composer-icon-btn composer-context-btn', { 'composer-icon-btn--active': contextOpen }]}
 			onclick={() => (contextOpen = true)}
 			aria-label={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
 			title={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
 			aria-haspopup="dialog"
 			aria-expanded={contextOpen}
 		>
-			<ContextRing labelled={compact} />
+			<ContextRing />
 		</button>
 	{/if}
 {/snippet}
@@ -1086,9 +1081,7 @@
 							open={menuOpen}
 							onClose={() => (menuOpen = false)}
 							title="Chat actions"
-							titleAlign="left"
 							size="sm"
-							placement="center"
 							bare
 						>
 							<!-- Spellcheck wears its registry icon (checkCircle), and the two Insert rows wear the
@@ -1129,20 +1122,18 @@
 										<Icon name="plus" class="w-4 h-4" />
 										New chat
 									</button>
-									{#if compact}
-										<button
-											type="button"
-											class="composer-menu-item"
-											disabled={!activeCharacterEntry}
-											title={activeCharacterEntry
-												? undefined
-												: "This story's character is gone from the library"}
-											onclick={() => { menuOpen = false; detailOpen = true; }}
-										>
-											<Icon name="user" class="w-4 h-4" />
-											View character
-										</button>
-									{/if}
+									<button
+										type="button"
+										class="composer-menu-item"
+										disabled={!activeCharacterEntry}
+										title={activeCharacterEntry
+											? undefined
+											: "This story's character is gone from the library"}
+										onclick={() => { menuOpen = false; detailOpen = true; }}
+									>
+										<Icon name="user" class="w-4 h-4" />
+										View character
+									</button>
 									<button
 										type="button"
 										class="composer-menu-item"
@@ -1152,17 +1143,15 @@
 										<Icon name="search" class="w-4 h-4" />
 										Find in chat…
 									</button>
-									{#if compact}
-										<button
-											type="button"
-											class="composer-menu-item"
-											onclick={() => { menuOpen = false; bookmarksOpen = true; }}
-										>
-											<Icon name="star" class="w-4 h-4" />
-											Bookmarks
-										</button>
-									{/if}
-									{#if compact && canPinChatShortcut()}
+									<button
+										type="button"
+										class="composer-menu-item"
+										onclick={() => { menuOpen = false; bookmarksOpen = true; }}
+									>
+										<Icon name="star" class="w-4 h-4" />
+										Bookmarks
+									</button>
+									{#if canPinChatShortcut()}
 										<button
 											type="button"
 											class="composer-menu-item"
@@ -1237,26 +1226,16 @@
 						</Dialog>
 					</div>
 
-					{#if !compact}{@render contextButton()}{/if}
-					{#if compact && chatStore.activeChatId}
-						<ChatSetupChip touch faceOnly />
+					{#if chatStore.activeChatId}
+						<ChatSetupChip />
 						<span class="composer-divider" aria-hidden="true"></span>
 					{/if}
 					{@render notesButton()}
 					{@render steeringButton()}
 
 					{@render impersonateButton()}
-
-					{#if !compact && chatStore.activeChatId}
-						<button type="button" class={['composer-icon-btn', { 'composer-icon-btn--active': bookmarksOpen }]}
-							onclick={() => bookmarksOpen = true} aria-label="Bookmarks" title="Bookmarks"
-							aria-haspopup="dialog" aria-expanded={bookmarksOpen}>
-							<Icon name="star" class="w-4 h-4" />
-						</button>
-					{/if}
 				</div>
-				{#if !compact}<ChatSetupChip />{/if}
-				{#if compact}<div class="composer-meta-end">{@render contextButton()}</div>{/if}
+				<div class="composer-meta-end">{@render contextButton()}</div>
 			</div>
 		</div>
 	</div>
@@ -1269,9 +1248,7 @@
 		open={steeringOpen}
 		onClose={closeSteering}
 		title="Steering"
-		titleAlign={compact ? 'center' : 'left'}
 		size="sm"
-		placement="center"
 		bare
 	>
 		<SteeringPopover bind:this={steeringPopover} onManageLibrary={manageSteeringLibrary} />
@@ -1490,7 +1467,6 @@
 
 	.composer-meta {
 		--composer-control-size: 1.9rem;
-		container: composer-controls / inline-size;
 		padding-top: 0.45rem;
 		border-top: 1px solid var(--color-border-raised);
 		display: flex;
@@ -1498,7 +1474,7 @@
 		gap: 0.25rem;
 	}
 
-	/* Touch: the context ring at the row's far end, centred under the wider Send. */
+	/* The context ring at the row's far end, centred under the wider Send. */
 	.composer-meta-end {
 		display: flex;
 		margin-left: auto;
@@ -1696,30 +1672,30 @@
 	}
 
 	/* On the touch layout the menu is cards of finger-tall rows. */
-	:global(.dialog-panel--ground) .composer-dialog-menu {
+	:global(.dialog-panel) .composer-dialog-menu {
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
 		padding: 0.875rem;
 	}
 
-	:global(.dialog-panel--ground) .composer-menu-sep {
+	:global(.dialog-panel) .composer-menu-sep {
 		display: none;
 	}
 
-	:global(.dialog-panel--ground) .composer-menu-group {
+	:global(.dialog-panel) .composer-menu-group {
 		flex-shrink: 0;
 		overflow: clip;
 	}
 
-	:global(.dialog-panel--ground) .composer-menu-item {
+	:global(.dialog-panel) .composer-menu-item {
 		min-height: 2.75rem;
 		padding: 0.5rem 0.875rem;
 		color: var(--color-text-primary);
 		font-size: 0.875rem;
 	}
 
-	:global(.dialog-panel--ground) .composer-menu-item ~ .composer-menu-item {
+	:global(.dialog-panel) .composer-menu-item ~ .composer-menu-item {
 		border-top: 1px solid var(--color-border-subtle);
 	}
 </style>

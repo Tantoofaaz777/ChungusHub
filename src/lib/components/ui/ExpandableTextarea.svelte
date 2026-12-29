@@ -231,10 +231,7 @@
 	{open}
 	onClose={() => { open = false; findOpen = false; macrosOpen = false; }}
 	title={dialogTitle}
-	titleAlign="left"
-	titleDivider={false}
 	size="editor"
-	placement="center"
 	bare
 	fill
 	mobileFullscreen
@@ -308,7 +305,7 @@
 </Dialog>
 
 {#if open && macrosOpen && macroScope !== 'none'}
-	<Dialog open onClose={() => { macrosOpen = false; }} title="Macros" titleAlign="left" size="xl" bare fill mobileFullscreen>
+	<Dialog open onClose={() => { macrosOpen = false; }} title="Macros" size="xl" bare fill mobileFullscreen>
 	<MacroReference collapsible={false} scope={macroScope} templates={macroScope === 'preset'} controls={macroControls} />
 	</Dialog>
 {/if}

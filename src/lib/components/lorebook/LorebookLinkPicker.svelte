@@ -372,7 +372,7 @@
 		border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
 	}
 
-	:global(.dialog-panel--ground) .lbp-list {
+	:global(.dialog-panel) .lbp-list {
 		margin: 0 0.75rem;
 	}
 </style>

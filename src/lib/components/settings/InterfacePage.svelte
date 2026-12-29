@@ -197,6 +197,15 @@
 						<option value="left">Left</option><option value="right">Right</option>
 					</Select>
 				</div>
+
+				<div class="toggle-row" {@attach fromAction(toggleRow)}>
+					<span class="slider-label">Show icon labels</span>
+					<Toggle
+						checked={desktopLayoutStore.labels}
+						label="Show icon labels"
+						onchange={(on) => desktopLayoutStore.setLabels(on)}
+					/>
+				</div>
 			</div>
 		</section>
 	{/if}

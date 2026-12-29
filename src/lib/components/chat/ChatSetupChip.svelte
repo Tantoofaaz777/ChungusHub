@@ -362,15 +362,6 @@
 		rows: ids.map(id => categories.find(category => category.id === id)).filter(row => row !== undefined)
 	})).filter(section => section.rows.length > 0));
 
-	interface Props {
-		/** The touch layout's look: grouped cards with rows a finger tall. */
-		touch?: boolean;
-		/** The button is the persona's picture alone, the size of the composer's other tools. */
-		faceOnly?: boolean;
-	}
-
-	let { touch = false, faceOnly = false }: Props = $props();
-
 	// ===== Panel state =====
 
 	let open = $state(false);
@@ -537,7 +528,7 @@
 	<div class="setup-chip-wrap">
 		<button
 			type="button"
-			class={['setup-chip', { 'is-open': open, 'is-face': faceOnly }]}
+			class={['setup-chip', { 'is-open': open }]}
 			onclick={() => (open ? close() : (open = true))}
 			aria-haspopup="dialog"
 			aria-expanded={open}
@@ -548,12 +539,9 @@
 				{#if personaThumb}
 					<img src={personaThumb} alt="" style={personaFocus} />
 				{:else}
-					<Icon name="user" class={faceOnly ? 'w-4 h-4' : 'w-3 h-3'} />
+					<Icon name="user" class="w-4 h-4" />
 				{/if}
 			</span>
-			{#if !faceOnly}
-				<span class="setup-chip-label">{personaName} · {modelName}</span>
-			{/if}
 		</button>
 	</div>
 
@@ -562,12 +550,10 @@
 			onClose={close}
 			onEscape={handleEscape}
 			title="Chat Setup"
-			titleAlign={touch ? 'center' : 'left'}
 			size="sm"
-			placement="center"
 			bare
 		>
-			<div class={['setup-panel', { 'is-touch': touch }]} bind:this={panelRef}>
+			<div class="setup-panel is-touch" bind:this={panelRef}>
 				<!-- One header for both levels: the panel's title, or the category drilled into
 				     and the way back out. -->
 				<div class={['setup-head', { 'is-root': !active }]}>
@@ -662,13 +648,6 @@
 						</button>
 					{/if}
 
-					<!-- Only where it separates something: under the app's own row it says the list
-					     below is the chat's choices. Alone it would repeat the heading above, and a
-					     touch layout already sets the app's row apart as its own card. -->
-					{#if !touch && active.app && !query.trim()}
-						<p class="setup-group">{active.noun}</p>
-					{/if}
-
 					<div class={['setup-list', { 'is-grid': asFaces }]}>
 						{#if shown.length === 0}
 							<p class="setup-note">Nothing matches that</p>
@@ -751,26 +730,19 @@
 		max-width: 100%;
 	}
 
-	/* Height, border tier and radius are the composer's icon buttons' (InputArea), including
-	   their coarse-pointer size: this chip sits in that strip and any difference reads as a
-	   misalignment rather than as a different kind of control. */
+	/* The persona's picture alone, in the box and border of the composer's other tools. */
 	.setup-chip {
+		width: var(--composer-control-size);
 		height: var(--composer-control-size);
-		min-width: 100%;
-		max-width: 13rem;
-		/* Tighter on the portrait's side: a circle carries its own edge, so equal padding
-		   reads as a gap. */
-		padding: 0 0.55rem 0 0.25rem;
+		padding: 0;
+		overflow: hidden;
 		border: 1px solid var(--color-border-raised);
 		border-radius: var(--radius-md);
 		background: color-mix(in srgb, var(--color-bg-tertiary) 70%, transparent);
 		color: var(--color-text-muted);
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
-		font-family: var(--font-ui);
-		font-size: 0.67rem;
-		font-weight: 600;
+		justify-content: center;
 		cursor: pointer;
 		transition: color 140ms ease, border-color 140ms ease;
 	}
@@ -784,65 +756,14 @@
 	.setup-chip-face {
 		display: grid;
 		place-items: center;
-		width: 1.4rem;
-		height: 1.4rem;
-		flex-shrink: 0;
-		border-radius: 999px;
-		overflow: hidden;
-		background: var(--color-bg-tertiary);
-		color: var(--color-text-muted);
+		width: 100%;
+		height: 100%;
 	}
 
 	.setup-chip-face img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-
-	@media (pointer: coarse) {
-		.setup-chip-face {
-			width: 1.8rem;
-			height: 1.8rem;
-		}
-	}
-
-	/* The picture fills the button, which keeps the box and border of its neighbours. */
-	.setup-chip.is-face {
-		width: var(--composer-control-size);
-		min-width: 0;
-		justify-content: center;
-		padding: 0;
-		overflow: hidden;
-	}
-
-	.setup-chip.is-face .setup-chip-face {
-		width: 100%;
-		height: 100%;
-		border-radius: 0;
-		background: transparent;
-	}
-
-	.setup-chip-label {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	@media (pointer: coarse), (max-width: 560px) {
-		.setup-chip { max-width: 100%; }
-	}
-
-	@media (pointer: fine) and (width > 560px) {
-		@container composer-controls (width < 18rem) {
-			.setup-chip {
-				width: var(--composer-control-size);
-				justify-content: center;
-				padding: 0;
-			}
-
-			.setup-chip-label { display: none; }
-		}
 	}
 
 	/* One width for both levels: the panel's contents change, the panel does not, so a drill
@@ -1106,12 +1027,6 @@
 		font-size: 0.75rem;
 	}
 
-	.setup-panel.is-touch .setup-group {
-		padding: 0.625rem 1.25rem 0.375rem;
-		font-size: 0.6875rem;
-		letter-spacing: 0.06em;
-	}
-
 	.setup-panel.is-touch .setup-list {
 		flex: 0 1 auto;
 		min-height: 0;
@@ -1265,18 +1180,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	/* Left edge shared with the rows it labels and with the search field above them, which is
-	   0.5rem here rather than the panel's own 0.75rem gutter. */
-	.setup-group {
-		padding: 0.15rem 0.5rem 0.2rem;
-		font-family: var(--font-ui);
-		font-size: 0.64rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: var(--color-text-muted);
 	}
 
 	/* The mark pops in with a slight overshoot as a choice lands, and fades out as it moves

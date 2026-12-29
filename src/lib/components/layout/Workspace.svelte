@@ -42,11 +42,11 @@
 	let settingsOpen = $derived(uiStore.settingsOpen);
 	let desktop = $derived(viewport.desktopLayout);
 	let canDock = $derived(viewport.canDockSettings || desktop);
-	// The touch layout's screens fade (screenMotion): a docked panel sits beside the chat
-	// instead, so it keeps the plain rise. Read as the motion starts: a screen arriving, or
-	// closing onto the chat or Home, is shown; one that another screen replaces goes at once.
+	// Screens fade (screenMotion). Only a wide touch screen's side docks keep the plain rise.
+	// Read as the motion starts: a screen arriving, or closing onto the chat or Home, is shown;
+	// one that another screen replaces goes at once.
 	const moveOf = (open: () => boolean) => (): ScreenMove =>
-		canDock ? 'docked' : open() || !panelOpen() ? 'shown' : 'replaced';
+		canDock && !desktop ? 'docked' : open() || !panelOpen() ? 'shown' : 'replaced';
 	const overlayMove = moveOf(() => uiStore.activeOverlay === 'chats' || uiStore.activeOverlay === 'presetControls');
 	const memoryMove = moveOf(() => uiStore.activeOverlay === 'memory');
 	const threadsMove = moveOf(() => uiStore.activeOverlay === 'threads');
@@ -397,7 +397,7 @@
 		     stay untouched. -->
 		{#if chatsPopup}
 			<!-- Deliberately NOT aria-modal: nothing outside is made inert here (the
-			     TitleBar and composer stay reachable by Tab on purpose), and claiming
+			     navigation bar and composer stay reachable by Tab on purpose), and claiming
 			     modality a focus trap doesn't back up only misleads a screen reader.
 			     ChatsView lands focus in its own search field and Escape closes it. -->
 			<div class="chats-modal" role="dialog" aria-label="Chats" transition:scrimMotion>

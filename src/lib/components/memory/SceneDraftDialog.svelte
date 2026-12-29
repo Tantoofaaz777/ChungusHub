@@ -33,7 +33,7 @@
   if (memoryStore.compaction) uiStore.openOverlay('memory'); else uiStore.closeOverlay();
  }
 </script>
-<Dialog open={draft !== null} onClose={() => { if (!memoryStore.saving) memoryStore.cancelDraft(); }} title={draft ? memoryLabel(draft.level) : 'Memory'} size="xl" titleAlign="left" placement="center" dismissible={!memoryStore.saving}>
+<Dialog open={draft !== null} onClose={() => { if (!memoryStore.saving) memoryStore.cancelDraft(); }} title={draft ? memoryLabel(draft.level) : 'Memory'} size="xl" dismissible={!memoryStore.saving}>
  {#if draft}
   {const currentDraft = $derived(draft)}
   <div class="scene-draft">

@@ -32,16 +32,14 @@ export function scrimMotion(node: HTMLElement) {
 /** The curve of the touch layout's slides between the levels of a popup. */
 export const SCREEN_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 
-/** A view that slides in as another replaces it, on the desktop's Library shelves. */
-export const VIEW_SLIDE_MS = 300;
-
-/** The touch layout's screens only fade, briefly enough that nobody waits on one. */
+/** Screens only fade, briefly enough that nobody waits on one. */
 export const SCREEN_IN_MS = 180;
 export const SCREEN_OUT_MS = 140;
 
-/** How a screen is moving, read as its motion starts: `docked` sits beside the chat and takes
- *  the plain surface motion; `replaced` is making way for another screen and goes at once, so
- *  the two never read through each other; `shown` is a touch screen arriving or closing. */
+/** How a screen is moving, read as its motion starts: `docked` is a wide touch screen's side
+ *  dock and takes the plain surface motion; `replaced` is making way for another screen and
+ *  goes at once, so the two never read through each other; `shown` is a screen arriving or
+ *  closing. */
 export type ScreenMove = 'docked' | 'shown' | 'replaced';
 
 export function screenMs(move: 'shown' | 'replaced', entering: boolean): number {

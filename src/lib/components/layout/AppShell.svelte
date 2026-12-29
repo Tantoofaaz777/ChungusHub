@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Workspace from '#lib/components/layout/Workspace.svelte';
-	import TitleBar from '#lib/components/layout/TitleBar.svelte';
-	import TopBar from '#lib/components/layout/TopBar.svelte';
+	import NavBar from '#lib/components/layout/NavBar.svelte';
 	import { installKeyboardSlide } from '#lib/services/keyboard-slide.ts';
 	import ReadAloudBar from '#lib/components/layout/ReadAloudBar.svelte';
 	import { viewport } from '#lib/stores/viewport.svelte.ts';
@@ -139,8 +138,8 @@
 		openWelcomeDialog();
 	}
 
-	/** The code of every screen under the phone's top bar, and of the settings pages a phone
-	 *  visits most. */
+	/** The code of every screen under the navigation bar, and of the most visited settings
+	 *  pages. */
 	const launchScreens = [
 		panels.library,
 		panels.presetControls,
@@ -155,7 +154,7 @@
 		settingsPages.general
 	];
 
-	/** The pictures of the phone's first screens: Home's faces ahead of the Library's shelves. */
+	/** The pictures of the first screens: Home's faces ahead of the Library's shelves. */
 	async function launchThumbnails(): Promise<string[]> {
 		const stats = await db.getChatListStats().catch(() => ({}));
 		const written = chatStore.sortedChats.filter((chat) => chat.rootMessageId !== null);
@@ -232,12 +231,10 @@
 			// story each one is. Non-fatal: the lists fall back to titles without it.
 			await chatCastStore.load();
 
-			if (!viewport.desktopLayout) {
-				await within(LAUNCH_CAP_MS - performance.now(), [
-					...launchScreens.map((load) => load()),
-					launchThumbnails().then((urls) => warmThumbnails(urls))
-				]);
-			}
+			await within(LAUNCH_CAP_MS - performance.now(), [
+				...launchScreens.map((load) => load()),
+				launchThumbnails().then((urls) => warmThumbnails(urls))
+			]);
 
 			// Land on the welcome screen: the user continues their last story, starts
 			// a fresh one, or jumps into the Chats browser from here.
@@ -306,7 +303,7 @@
 	'desktop-right': viewport.desktopLayout && desktopLayoutStore.side === 'right',
 	'touch-shell': !viewport.desktopLayout
 }]}>
-	{#if viewport.desktopLayout}<TitleBar />{/if}
+	{#if viewport.desktopLayout && phase === 'ready'}<NavBar />{/if}
 	<ToastContainer />
 	{#if !viewport.desktopLayout}<ScrollIndicator />{/if}
 	<div class="app-body">
@@ -367,7 +364,7 @@
 			</div>
 		</div>
 	{:else}
-		{#if !viewport.desktopLayout}<TopBar />{/if}
+		{#if !viewport.desktopLayout}<NavBar />{/if}
 		<!-- Only once the workspace is up: the boot failure states below say the same thing
 		     in their own words, and two accounts of one outage is one too many. -->
 		<!-- First of the three: an outage stops writes, while this one lets them through into
@@ -401,7 +398,7 @@
 	}
 	.app-body { flex:1; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:clip; }
 	.desktop-shell { flex-direction:row; }
-	/* The touch layout has no title bar to absorb the status-bar inset. */
+	/* The touch layout takes the status-bar inset above its bar. */
 	.touch-shell {
 		padding-top: env(safe-area-inset-top, 0px);
 	}

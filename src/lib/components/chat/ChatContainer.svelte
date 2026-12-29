@@ -98,9 +98,8 @@
 		}
 	}
 
-	// On touch the composer floats over the transcript, which keeps this much room under its
-	// last line to scroll clear of it.
-	let touch = $derived(!viewport.desktopLayout);
+	// The composer floats over the transcript, which keeps this much room under its last line to
+	// scroll clear of it.
 	let composerHeight = $state(0);
 
 	// The centered column leaves empty margins on wide screens. When a side dock is
@@ -181,9 +180,9 @@
 		{/if}
 		<!-- Preserve layout under loading so the arriving transcript can measure and scroll to its end. -->
 		<div class={['chat-content', { 'is-opening': opening }]} inert={opening} onwheel={handleMarginWheel}>
-			<div class={['chat-center-shell', { 'is-floating': touch }]}>
+			<div class="chat-center-shell is-floating">
 				<div class="chat-message-pane">
-					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} bottomRoom={touch ? composerHeight : 0} />
+					<MessageList bind:scrollEl messages={activePath} {allMessages} {isStreaming} {streamingContent} {streamingThinking} {continuingMessageId} {replacingMessageId} {openingSceneStream} onContentShift={handleContentShift} bottomRoom={composerHeight} />
 				</div>
 
 				<div class="chat-input-pane" bind:offsetHeight={composerHeight}>

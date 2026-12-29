@@ -36,7 +36,7 @@
 	</li>
 {/snippet}
 
-<Dialog {open} {onClose} title="Context Window" size="sm" placement="center">
+<Dialog {open} {onClose} title="Context Window" size="sm">
 	<div class="context-window">
 		<div class="totals">
 			{#if tokens.limit}
@@ -168,7 +168,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	:global(.dialog-panel--ground) ul {
+	:global(.dialog-panel) ul {
 		padding: 0.25rem 0.875rem;
 	}
 </style>

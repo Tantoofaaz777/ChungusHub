@@ -44,7 +44,7 @@
 	}
 </script>
 
-<Dialog {open} {onClose} title="Opening scene" titleAlign="left" size="sm" placement="center">
+<Dialog {open} {onClose} title="Opening scene" size="sm">
 	<div class="opening-form">
 		<textarea
 			class="opening-box"

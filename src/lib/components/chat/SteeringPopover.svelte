@@ -439,15 +439,15 @@
 		color: var(--color-text-primary);
 	}
 
-	:global(.dialog-panel--ground) .history {
+	:global(.dialog-panel) .history {
 		padding: 0.55rem 0.75rem;
 	}
 
-	:global(.dialog-panel--ground) .stack {
+	:global(.dialog-panel) .stack {
 		padding: 0.45rem;
 	}
 
-	:global(.dialog-panel--ground) .history + .stack {
+	:global(.dialog-panel) .history + .stack {
 		border-top: 1px solid var(--color-border-subtle);
 	}
 </style>

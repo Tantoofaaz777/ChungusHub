@@ -86,7 +86,7 @@
 	}
 </script>
 
-<Dialog open={target !== null} onClose={() => responseVersionsStore.close()} title="Response versions" titleAlign="left" size="xl" placement="center">
+<Dialog open={target !== null} onClose={() => responseVersionsStore.close()} title="Response versions" size="xl">
 	{#if turn && viewed}
 		<div class="version-heading">
 			<div><p class="version-number">Turn #{ordinal + 1} · Version {viewed.index + 1} of {versions.length}</p>

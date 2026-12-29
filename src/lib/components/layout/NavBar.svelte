@@ -1,19 +1,27 @@
 <script lang="ts">
 	/**
-	 * The touch layout's navigation: one bar along the top edge (the desktop uses the
-	 * TitleBar rail instead). Prompt Debug holds the left end, Settings the right, and the
-	 * Library's shelves, the preset's two screens and the chat's panels sit between them. Icons only. A second
-	 * tap on the lit one closes it, back to whatever was underneath. Preset Controls, Threads and
- * Memory open only over a chat.
+	 * The app's navigation: a bar along the top edge of the touch layout, a rail down the side
+	 * of a desktop (Settings → Interface picks the side). One list for both. Prompt Debug holds
+	 * the first end, Settings the last, and the Library's shelves, the preset's two screens and
+	 * the chat's panels sit between them; the rail adds Home, which touch reaches from Chat
+	 * actions. Icons only, though Settings → Interface can name each one on the rail. A second tap on the lit one closes it, back to whatever was
+	 * underneath. Preset Controls, Threads and Memory open only over a chat.
 	 */
 	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
 	import MemoryNavStatus from '#lib/components/memory/MemoryNavStatus.svelte';
 	import { uiStore, type LibraryTab, type OverlayType } from '#lib/stores/ui.svelte.ts';
 	import { memoryStore } from '#lib/memory/scene-store.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
-	import { builderOpen, flushPanels, toggleSettingsTab } from './nav-actions.ts';
+	import { viewport } from '#lib/stores/viewport.svelte.ts';
+	import { desktopLayoutStore } from '#lib/stores/desktop-layout.svelte.ts';
+	import { shortcutLabel } from '#lib/components/ui/ShortcutsSheet.svelte';
+	import { builderOpen, flushPanels, goHome, panelOpen, toggleSettingsTab } from './nav-actions.ts';
 
-	type Item = { label: string; icon: IconName; active: boolean; disabled?: boolean; act: () => void };
+	// `short` is what the rail writes under an icon whose full name would not fit there.
+	type Item = { label: string; short?: string; icon: IconName; active: boolean; disabled?: boolean; shortcut?: string; act: () => void };
+
+	let rail = $derived(viewport.desktopLayout);
+	let labelled = $derived(rail && desktopLayoutStore.labels);
 
 	// Home counts as no chat, even with one still loaded beneath it.
 	let chatOpen = $derived(!!chatStore.activeChatId && !uiStore.welcomeOpen);
@@ -40,23 +48,24 @@
 	// The builder is a settings page with a button of its own, which is the one it lights.
 	function builder(): Item {
 		const active = builderOpen();
-		return { label: 'Prompt Builder', icon: 'promptBuilder', active, act: () => {
+		return { label: 'Prompt Builder', short: 'Builder', icon: 'promptBuilder', active, act: () => {
 			if (active) uiStore.closeSettings();
 			else uiStore.openBuilder(flushPanels, true);
 		} };
 	}
 
-	let settings = $derived<Item>({ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen && !builderOpen(), act: toggleSettingsTab });
+	let settings = $derived<Item>({ label: 'Settings', icon: 'settings', active: uiStore.settingsOpen && !builderOpen(), shortcut: ',', act: toggleSettingsTab });
+	let home = $derived<Item>({ label: 'Home', icon: 'home', active: uiStore.welcomeOpen && !panelOpen(), act: goHome });
 	let middle = $derived<Item[]>([
 		shelf('characters', 'Characters', 'usersPair'),
 		shelf('lorebooks', 'Lorebooks', 'bookOpen'),
 		shelf('personas', 'Personas', 'face'),
-		panel('presetControls', 'Preset Controls', 'slidersH'),
+		{ ...panel('presetControls', 'Preset Controls', 'slidersH'), short: 'Controls' },
 		builder(),
 		panel('threads', 'Threads', 'threads'),
 		panel('memory', 'Memory', 'brain')
 	]);
-	let debug = $derived<Item>({ label: 'Prompt Debug', icon: 'bug', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
+	let debug = $derived<Item>({ label: 'Prompt Debug', short: 'Debug', icon: 'bug', active: uiStore.debugPanelOpen, act: () => uiStore.toggleDebugPanel(flushPanels) });
 
 	// A finger acts as it lands: waiting for it to lift held every screen back by as long as the
 	// press lasted. The click that follows is spent; a mouse or a keyboard still acts on click.
@@ -75,45 +84,52 @@
 	// Memory says how it stands (working, behind, failing) where it has something to report.
 	let memoryStanding = $derived(memoryStore.standing);
 	function titleFor(item: Item): string {
-		if (item.icon !== 'brain' || memoryStanding.kind === 'idle') return item.label;
-		return `${item.label} · ${memoryStanding.label}`;
+		if (item.icon === 'brain' && memoryStanding.kind !== 'idle') return `${item.label} · ${memoryStanding.label}`;
+		return rail && item.shortcut ? `${item.label} (${shortcutLabel(item.shortcut)})` : item.label;
+	}
+	// A hover bubble that only repeats the name written beside the icon is left out.
+	function hoverFor(item: Item): string | undefined {
+		const title = titleFor(item);
+		return labelled && title === (item.short ?? item.label) ? undefined : title;
 	}
 </script>
 
 {#snippet button(item: Item)}
 	<button
 		type="button"
-		class={['top-bar-btn', { 'is-active': item.active }]}
+		class={['nav-bar-btn', { 'is-active': item.active }]}
 		aria-label={titleFor(item)}
-		title={titleFor(item)}
+		title={hoverFor(item)}
 		aria-pressed={item.active}
 		disabled={item.disabled}
 		onpointerdown={(event) => press(event, item)}
 		onclick={(event) => click(event, item)}
 	>
-		<span class="top-bar-mark">
+		<span class="nav-bar-mark">
 			{#if item.icon === 'brain'}
 				<MemoryNavStatus icon={item.icon} strokeWidth={item.active ? OPEN_STROKE : undefined} />
 			{:else}
 				<Icon name={item.icon} strokeWidth={item.active ? OPEN_STROKE : undefined} class="w-3.5 h-3.5" />
 			{/if}
 		</span>
+		{#if labelled}<span class="nav-bar-label">{item.short ?? item.label}</span>{/if}
 	</button>
 {/snippet}
 
 <!-- The rescue would click a second time what the press has already done. -->
-<nav class="top-bar" aria-label="Main" data-no-tap-rescue>
+<nav class={['nav-bar', { 'is-rail': rail, 'has-labels': labelled }]} aria-label="Main" data-no-tap-rescue>
 	{@render button(debug)}
-	<div class="top-bar-middle">
+	<div class="nav-bar-middle">
 		{#each middle as item (item.label)}
 			{@render button(item)}
 		{/each}
 	</div>
+	{#if rail}{@render button(home)}{/if}
 	{@render button(settings)}
 </nav>
 
 <style>
-	.top-bar {
+	.nav-bar {
 		position: relative;
 		z-index: 80;
 		flex: none;
@@ -130,14 +146,14 @@
 
 	/* The seven in the middle share what the two ends leave, up to a comfortable width each, so
 	   all nine fit the narrowest phone. */
-	.top-bar-middle {
+	.nav-bar-middle {
 		flex: 1;
 		min-width: 0;
 		display: flex;
 		justify-content: center;
 	}
 
-	.top-bar-btn {
+	.nav-bar-btn {
 		/* Anchors the Memory button's status mark. */
 		position: relative;
 		flex: 0 1 2.75rem;
@@ -154,28 +170,108 @@
 	}
 
 	/* The two ends keep their width; only the middle gives way. */
-	.top-bar > .top-bar-btn {
+	.nav-bar > .nav-bar-btn {
 		flex: none;
 		width: 2.5rem;
 	}
 
-	.top-bar-mark {
+	.nav-bar-mark {
 		display: grid;
 		place-items: center;
 	}
 
-	.top-bar-mark :global(svg) {
+	.nav-bar-mark :global(svg) {
 		width: 1rem;
 		height: 1rem;
 	}
 
-	.top-bar-btn:disabled {
+	.nav-bar-btn:disabled {
 		opacity: 0.35;
 		cursor: default;
 	}
 
 	/* The open screen's button is told by accent ink and a heavier line. */
-	.top-bar-btn.is-active {
+	.nav-bar-btn.is-active {
 		color: var(--color-accent);
+	}
+
+	@media (hover: hover) {
+		.nav-bar-btn:hover:not(:disabled):not(.is-active) {
+			color: var(--color-text-primary);
+		}
+	}
+
+	/* The rail: the same bar stood on end. A short window scrolls it. */
+	.nav-bar.is-rail {
+		flex-direction: column;
+		width: 3.25rem;
+		padding: 0.4rem 0;
+		border-bottom: 0;
+		border-right: 1px solid var(--color-border-subtle);
+		overflow-y: auto;
+		scrollbar-width: none;
+	}
+
+	:global(.desktop-right) .nav-bar.is-rail {
+		border-right: 0;
+		border-left: 1px solid var(--color-border-subtle);
+	}
+
+	.is-rail .nav-bar-middle {
+		flex: 1 0 auto;
+		flex-direction: column;
+		align-items: stretch;
+		width: 100%;
+	}
+
+	.nav-bar.is-rail .nav-bar-btn {
+		flex: none;
+		width: 100%;
+		height: 2.65rem;
+	}
+
+	.is-rail .nav-bar-mark :global(svg) {
+		width: 1.3rem;
+		height: 1.3rem;
+	}
+
+	/* The rail scrolls, so a ring drawn outside a button would be clipped away. */
+	.is-rail .nav-bar-btn:focus-visible {
+		outline-offset: -2px;
+	}
+
+	/* Named: the rail widens a little and each icon sits over its name. */
+	.nav-bar.is-rail.has-labels {
+		width: 4.75rem;
+	}
+
+	.nav-bar.is-rail.has-labels .nav-bar-btn {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		height: 3.4rem;
+		padding-inline: 0.15rem;
+	}
+
+	/* The memory mark keeps to the icon's corner, not the far end of the row. */
+	.has-labels .nav-bar-mark {
+		position: relative;
+		flex: none;
+	}
+
+	.has-labels .nav-bar-mark :global(.mem-status) {
+		inset: -0.4rem -0.5rem;
+	}
+
+	.nav-bar-label {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-family: var(--font-ui);
+		font-size: 0.68rem;
+		font-weight: 500;
 	}
 </style>

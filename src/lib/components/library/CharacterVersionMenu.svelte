@@ -139,7 +139,7 @@
 		<span class="version-chip-chevron"><Icon name="chevronDown" class="w-3 h-3" /></span>
 	</button>
 
-	<Dialog {open} onClose={closeMenu} title="Versions" titleAlign="left" size="sm" placement="center" bare>
+	<Dialog {open} onClose={closeMenu} title="Versions" size="sm" bare>
 		<div class="min-h-0 panel-scroll overscroll-contain py-1.5">
 			{#if persona || versions.length === 0}
 				<p class="px-3 py-1.5 text-[11px] leading-relaxed font-ui text-text-muted">
@@ -451,15 +451,15 @@
 		color: var(--color-text-primary);
 	}
 
-	:global(.dialog-panel--ground) .version-list {
+	:global(.dialog-panel) .version-list {
 		margin: 0.5rem 0.875rem;
 	}
 
-	:global(.dialog-panel--ground) .version-sep {
+	:global(.dialog-panel) .version-sep {
 		display: none;
 	}
 
-	:global(.dialog-panel--ground) .version-new {
+	:global(.dialog-panel) .version-new {
 		width: calc(100% - 1.75rem);
 		min-height: 2.75rem;
 		margin: 0.25rem 0.875rem 0.5rem;
