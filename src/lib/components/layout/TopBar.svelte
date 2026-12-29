@@ -18,6 +18,9 @@
 	// Home counts as no chat, even with one still loaded beneath it.
 	let chatOpen = $derived(!!chatStore.activeChatId && !uiStore.welcomeOpen);
 
+	/** The open screen's lines are drawn heavier, so it is not told by colour alone. */
+	const OPEN_STROKE = 2.5;
+
 	// The Library's three shelves each have a button of their own.
 	function shelf(tab: LibraryTab, label: string, icon: IconName): Item {
 		const active = uiStore.libraryOpen && uiStore.libraryTab === tab;
@@ -90,9 +93,9 @@
 	>
 		<span class="top-bar-mark">
 			{#if item.icon === 'brain'}
-				<MemoryNavStatus icon={item.icon} solid={item.active} />
+				<MemoryNavStatus icon={item.icon} strokeWidth={item.active ? OPEN_STROKE : undefined} />
 			{:else}
-				<Icon name={item.icon} solid={item.active} class="w-3.5 h-3.5" />
+				<Icon name={item.icon} strokeWidth={item.active ? OPEN_STROKE : undefined} class="w-3.5 h-3.5" />
 			{/if}
 		</span>
 	</button>
@@ -171,7 +174,7 @@
 		cursor: default;
 	}
 
-	/* The open screen's button is told by its filled glyph and accent ink. */
+	/* The open screen's button is told by accent ink and a heavier line. */
 	.top-bar-btn.is-active {
 		color: var(--color-accent);
 	}

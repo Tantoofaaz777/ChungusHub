@@ -117,67 +117,9 @@
 		name: IconName;
 		class?: string;
 		strokeWidth?: number | string;
-		/** The solid form, for the few glyphs that have one (the touch top bar's). */
-		solid?: boolean;
 	}
 
-	let { name, class: className = '', strokeWidth = 2, solid = false, ...rest }: Props = $props();
-
-	const SOLID: Partial<Record<IconName, { body: string[]; cut?: string[]; hole?: string }>> = {
-		chat: {
-			body: ['M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
-			cut: ['M8 12h.01M12 12h.01M16 12h.01']
-		},
-		usersPair: {
-			body: ['M13 7.5a4 4 0 11-8 0 4 4 0 018 0z', 'M2 20a7 7 0 0114 0H2z', 'M16.5 4a4 4 0 010 7.5z', 'M18.5 14a7 7 0 013.5 6h-3z']
-		},
-		bookOpen: {
-			body: ['M12 6.253C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253c1.168-.776 2.754-1.253 4.5-1.253 1.747 0 3.332.477 4.5 1.253v-13C19.832 5.477 18.247 5 16.5 5c-1.746 0-3.332.477-4.5 1.253z'],
-			cut: ['M12 7v11.5']
-		},
-		face: {
-			body: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-			cut: ['M9 9.5h.01M15 9.5h.01', 'M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2']
-		},
-		settings: {
-			body: ['M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'],
-			hole: 'M14 12a2 2 0 11-4 0 2 2 0 014 0z'
-		},
-		slidersH: {
-			body: [
-				'M4 12h2m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h10',
-				'M4 6h8m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h4',
-				'M4 18h10m0 0a2 2 0 114 0m-4 0a2 2 0 104 0m0 0h2'
-			]
-		},
-		threads: {
-			body: ['M5 3.5h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z', 'M3.5 16.25h17M6 20.25h12'],
-			cut: ['M7 8h.01M11 8h6']
-		},
-		brain: {
-			body: [
-				'M12 5a3 3 0 10-5.997.125 4 4 0 00-2.526 5.77 4 4 0 00.556 6.588A4 4 0 1012 18Z',
-				'M12 5a3 3 0 115.997.125 4 4 0 012.526 5.77 4 4 0 01-.556 6.588A4 4 0 1112 18Z'
-			],
-			cut: ['M12 6v11']
-		},
-		promptBuilder: {
-			body: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z'],
-			cut: [
-				'M10 7c-1.200 0-1.700.6-1.700 1.800v1.400c0 1-.6 1.800-1.500 1.800.9 0 1.500.8 1.500 1.800v1.400c0 1.200.5 1.800 1.700 1.800',
-				'M14 7c1.200 0 1.700.6 1.700 1.800v1.400c0 1 .6 1.800 1.500 1.800-.9 0-1.500.8-1.500 1.800v1.400c0 1.200-.5 1.800-1.700 1.800',
-				'M12 12h.01'
-			]
-		},
-		bug: {
-			body: [
-				'M9 7V6a3 3 0 0 1 6 0v1',
-				'M8 7h8a2 2 0 0 1 2 2v6a6 6 0 0 1-12 0V9a2 2 0 0 1 2-2Z',
-				'M3 13h3M18 13h3M6 10 3 7.500M18 10l3-2.500M6.500 17.500 3 20.500M17.500 17.500l3.500 3'
-			],
-			cut: ['M12 12v6']
-		}
-	};
+	let { name, class: className = '', strokeWidth = 2, ...rest }: Props = $props();
 
 	const icons: Record<IconName, { paths: string[]; fill?: boolean }> = {
 		close: {
@@ -629,15 +571,7 @@
 	const icon = $derived(icons[name]);
 </script>
 
-{#if solid && SOLID[name]}
-	<!-- The shape filled, its details cut back out in the surface's own colour. -->
-	{const shape = $derived(SOLID[name]!)}
-	<svg class={className} viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width={strokeWidth} {...rest}>
-		{#each shape.body as d}<path fill="currentColor" stroke="currentColor" {d} />{/each}
-		{#each shape.cut ?? [] as d}<path fill="none" style="stroke: var(--icon-cut, var(--color-bg-secondary))" {d} />{/each}
-		{#if shape.hole}<path style="fill: var(--icon-cut, var(--color-bg-secondary)); stroke: var(--icon-cut, var(--color-bg-secondary))" d={shape.hole} />{/if}
-	</svg>
-{:else if name === 'stop'}
+{#if name === 'stop'}
 	<svg class={className} fill="currentColor" viewBox="0 0 24 24" {...rest}>
 		<rect x="6" y="6" width="12" height="12" rx="2" />
 	</svg>
