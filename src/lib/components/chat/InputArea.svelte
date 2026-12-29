@@ -895,14 +895,14 @@
 	{#if chatStore.activeChatId}
 		<button
 			type="button"
-			class={['composer-icon-btn', { 'composer-icon-btn--active': contextOpen }]}
+			class={['composer-icon-btn', { 'composer-icon-btn--active': contextOpen, 'composer-context-btn': compact }]}
 			onclick={() => (contextOpen = true)}
 			aria-label={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
 			title={promptTokensStore.warning ? `Context window · ${promptTokensStore.warning}` : 'Context window'}
 			aria-haspopup="dialog"
 			aria-expanded={contextOpen}
 		>
-			<ContextRing />
+			<ContextRing labelled={compact} />
 		</button>
 	{/if}
 {/snippet}
@@ -1594,6 +1594,17 @@
 	.composer-icon-btn:disabled {
 		opacity: 0.45;
 		cursor: not-allowed;
+	}
+
+	/* The labelled ring is its own outline and takes the whole slot. */
+	.composer-icon-btn.composer-context-btn {
+		border: 0;
+		border-radius: var(--radius-full);
+	}
+
+	:global(.chat-center-shell.is-floating) .composer-icon-btn.composer-context-btn > :global(svg) {
+		width: var(--composer-control-size);
+		height: var(--composer-control-size);
 	}
 
 	/* A short screen may not have room for every optional action. The Dialog owns the
