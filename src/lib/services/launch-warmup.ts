@@ -1,0 +1,43 @@
+/**
+ * What the phone's launch card fetches beyond the app's own data: the code of the screens
+ * under the top bar and the pictures they draw, so a first tap finds both already there.
+ * A wait with a ceiling: a slow network or a large library must not hold the app back, so
+ * whatever is still missing at the cap goes on loading behind the workspace.
+ */
+
+/** How long the launch card may stand in all, counted from the page's start. */
+export const LAUNCH_CAP_MS = 6000;
+/** Fewer than the browser's connections to one origin, so the screens are not starved. */
+export const WARM_PARALLEL = 4;
+
+/** Settles when all of the work has, or after `ms`. A failure counts as settled. */
+export function within(ms: number, work: readonly Promise<unknown>[]): Promise<void> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(resolve, Math.max(0, ms));
+		void Promise.allSettled(work).then(() => {
+			clearTimeout(timer);
+			resolve();
+		});
+	});
+}
+
+function fetchImage(url: string): Promise<void> {
+	return new Promise((resolve) => {
+		const image = new Image();
+		image.onload = image.onerror = () => resolve();
+		image.src = url;
+	});
+}
+
+/** Asks for each address once, in the order given, a few at a time. */
+export async function warmThumbnails(
+	urls: readonly string[],
+	load: (url: string) => Promise<unknown> = fetchImage
+): Promise<void> {
+	const queue = [...new Set(urls)];
+	let next = 0;
+	async function worker() {
+		while (next < queue.length) await load(queue[next++]).catch(() => undefined);
+	}
+	await Promise.all(Array.from({ length: Math.min(WARM_PARALLEL, queue.length) }, worker));
+}

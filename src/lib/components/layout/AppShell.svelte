@@ -24,6 +24,11 @@
 	import { lorebookViewPrefs } from '#lib/stores/lorebookViewPrefs.svelte.ts';
 	import { lorebookEntryPrefs } from '#lib/stores/lorebookEntryPrefs.svelte.ts';
 	import { db } from '#lib/services/database.ts';
+	import { imageService } from '#lib/services/imageService.ts';
+	import { LAUNCH_CAP_MS, warmThumbnails, within } from '#lib/services/launch-warmup.ts';
+	import { panels } from '#lib/components/layout/panel-loaders.ts';
+	import { settingsPages } from '#lib/components/settings/page-loaders.ts';
+	import { filterAndSortChats } from '#lib/utils/chat-browser.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
@@ -134,6 +139,36 @@
 		openWelcomeDialog();
 	}
 
+	/** The code of every screen under the phone's top bar, and of the settings pages a phone
+	 *  visits most. */
+	const launchScreens = [
+		panels.library,
+		panels.presetControls,
+		panels.settings,
+		panels.memory,
+		panels.threads,
+		panels.debug,
+		settingsPages['prompt-builder'],
+		settingsPages.connections,
+		settingsPages.interface,
+		settingsPages.chat,
+		settingsPages.general
+	];
+
+	/** The pictures of the phone's first screens: Home's faces ahead of the Library's shelves. */
+	async function launchThumbnails(): Promise<string[]> {
+		const stats = await db.getChatListStats().catch(() => ({}));
+		const written = chatStore.sortedChats.filter((chat) => chat.rootMessageId !== null);
+		// Home's own opening order and length (WelcomeView).
+		const home = filterAndSortChats(written, { query: '', filter: 'all', sort: 'activity', direction: 'desc', stats, twins: {} }).slice(0, 3);
+		const paths = [
+			...home.flatMap((chat) => chatCastStore.charactersForChat(chat.id).map((member) => member.imageUrl)),
+			...characterLibraryStore.entries.map((entry) => entry.identity.imageUrl),
+			...lorebookStore.books.map((book) => book.cover)
+		];
+		return paths.flatMap((path) => imageService.thumbnailUrl(path ?? undefined) ?? []);
+	}
+
 	async function boot() {
 		phase = 'loading';
 		try {
@@ -196,6 +231,13 @@
 			// Build the chat → cast index so the chat lists can show whose
 			// story each one is. Non-fatal: the lists fall back to titles without it.
 			await chatCastStore.load();
+
+			if (!viewport.desktopLayout) {
+				await within(LAUNCH_CAP_MS - performance.now(), [
+					...launchScreens.map((load) => load()),
+					launchThumbnails().then((urls) => warmThumbnails(urls))
+				]);
+			}
 
 			// Land on the welcome screen: the user continues their last story, starts
 			// a fresh one, or jumps into the Chats browser from here.
