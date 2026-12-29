@@ -1237,7 +1237,7 @@
 						</Dialog>
 					</div>
 
-					{@render contextButton()}
+					{#if !compact}{@render contextButton()}{/if}
 					{#if compact && chatStore.activeChatId}
 						<ChatSetupChip touch faceOnly />
 						<span class="composer-divider" aria-hidden="true"></span>
@@ -1256,6 +1256,7 @@
 					{/if}
 				</div>
 				{#if !compact}<ChatSetupChip />{/if}
+				{#if compact}<div class="composer-meta-end">{@render contextButton()}</div>{/if}
 			</div>
 		</div>
 	</div>
@@ -1495,6 +1496,13 @@
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
+	}
+
+	/* Touch: the context ring at the row's far end, centred under the wider Send. */
+	.composer-meta-end {
+		display: flex;
+		margin-left: auto;
+		margin-right: 0.125rem;
 	}
 
 	.composer-feature-group {
