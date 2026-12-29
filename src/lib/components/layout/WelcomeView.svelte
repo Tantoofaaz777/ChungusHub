@@ -303,7 +303,7 @@
 					bind:searchQuery bind:sortKey bind:sortDir bind:filterMode
 					allowMessageSearch={false} mobileActions iconSort compact
 					round
-					{twinsInScope} {selecting} {toggleSelecting} {selectedCount} {allVisibleSelected}
+					{twinsInScope} selecting={selecting && !grid} {toggleSelecting} {selectedCount} {allVisibleSelected}
 					gridView={grid} {toggleView}
 					visibleCount={selectableChats.length} {selectAllVisible}
 					clearSelection={() => (selectedIds = new Set())}
