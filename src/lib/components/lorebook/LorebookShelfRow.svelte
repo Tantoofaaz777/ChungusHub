@@ -67,9 +67,7 @@
 	aria-pressed={selectionMode ? selected : undefined}
 	aria-haspopup={selectionMode ? undefined : 'menu'}
 	{@attach fromAction(contextPress, () => selectionMode ? null : (anchor) => (menuAnchor = anchor))}
-	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 {showCover ? 'px-2' : 'px-4'} py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected
-		? 'bg-accent/10 hover:bg-accent/15'
-		: 'hover:bg-bg-tertiary/55'}"
+	class={['list-card group select-none [-webkit-touch-callout:none] flex items-center gap-3 py-3 cursor-pointer', showCover ? 'px-3' : 'px-4', { 'is-selected': selected }]}
 >
 	<!-- When covers are hidden, the selection indicator occupies its own space. -->
 	{#if showCover}

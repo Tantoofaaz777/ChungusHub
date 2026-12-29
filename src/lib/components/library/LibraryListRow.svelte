@@ -88,7 +88,7 @@
 	aria-pressed={selectionMode ? selected : undefined}
 	aria-haspopup={selectionMode ? undefined : 'menu'}
 	{@attach fromAction(contextPress, () => selectionMode ? null : (anchor) => (menuAnchor = anchor))}
-	class="group select-none [-webkit-touch-callout:none] flex items-center gap-3 px-2 py-3 rounded-[var(--radius-md)] cursor-pointer transition-colors {selected ? 'bg-accent/10 hover:bg-accent/15' : 'hover:bg-bg-tertiary/55'}"
+	class={['list-card group select-none [-webkit-touch-callout:none] flex items-center gap-3 px-3 py-3 cursor-pointer', { 'is-selected': selected }]}
 >
 	<div class={['relative size-[48px] shrink-0 rounded-full bg-bg-tertiary overflow-hidden', {
 		'self-start': reservesNotes

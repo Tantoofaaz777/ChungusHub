@@ -642,7 +642,7 @@
 	     (LibraryEditorOverlay), so it isn't rendered here. -->
 	{#if sectionEntries.length > 0}
 		<!-- Toolbar: search front and center, three quiet disclosures, one primary action.
-		     The entry count lives in the search placeholder. -->
+		     The entry count sits beside the panel's name, in LibraryView. -->
 		<div class="brw-bar">
 			<div class="brw-search">
 				<Icon name="search" class="brw-search-icon w-3.5 h-3.5" />
@@ -650,7 +650,7 @@
 					type="text"
 					value={searchQuery}
 					oninput={handleSearchInput}
-					placeholder="Search {sectionEntries.length} character{sectionEntries.length === 1 ? '' : 's'}…"
+					placeholder="Search…"
 					aria-label="Search characters"
 					class="input-base"
 				/>
@@ -1191,7 +1191,7 @@
 					{/each}
 				</div>
 			{:else}
-				<div class="flex flex-col divide-y divide-border-subtle">
+				<div class="flex flex-col gap-2">
 					{#each paginatedEntries as entry (entry.id)}
 						<LibraryListRow
 							{entry}

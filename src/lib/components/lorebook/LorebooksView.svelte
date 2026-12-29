@@ -333,7 +333,7 @@
 		</div>
 	{:else if books.length > 0}
 		<!-- Toolbar: search front and center, two quiet disclosures, one primary action.
-		     The book count lives in the search placeholder. -->
+		     The book count sits beside the panel's name, in LibraryView. -->
 		<div class="brw-bar">
 			<div class="brw-search">
 				<Icon name="search" class="brw-search-icon w-3.5 h-3.5" />
@@ -344,7 +344,7 @@
 						search = (e.target as HTMLInputElement).value;
 						resetPage();
 					}}
-					placeholder="Search {books.length} lorebook{books.length === 1 ? '' : 's'}…"
+					placeholder="Search…"
 					aria-label="Search lorebooks by name, entry title or keyword"
 					class="input-base"
 				/>
@@ -759,7 +759,7 @@
 			</div>
 			{@render pager()}
 		{:else}
-			<div class="flex flex-col divide-y divide-border-subtle">
+			<div class="flex flex-col gap-2">
 				{#each paged as book (book.id)}
 					<LorebookShelfRow
 						{book}

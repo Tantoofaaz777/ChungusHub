@@ -3,6 +3,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
+	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
 	import CharacterLibraryView from './CharacterLibraryView.svelte';
 	import PersonasView from './PersonasView.svelte';
 	import LorebooksView from '#lib/components/lorebook/LorebooksView.svelte';
@@ -10,6 +11,13 @@
 	// Visited shelves retain filters and scroll. Only the visible shelf owns panel activity.
 	// The navigation bar names the shelves and switches between them.
 	let tab = $derived(uiStore.libraryTab);
+	let heading = $derived(
+		tab === 'characters'
+			? { name: 'Characters', count: characterLibraryStore.characters.length }
+			: tab === 'personas'
+				? { name: 'Personas', count: characterLibraryStore.personas.length }
+				: { name: 'Lorebooks', count: lorebookStore.books.length }
+	);
 
 	// The New chat flow rides this panel: a banner names the current step, picks in the
 	// views drive uiStore's flow state, and leaving its two shelves ends it.
@@ -48,6 +56,12 @@
 				<Icon name="close" class="w-3.5 h-3.5" />
 			</button>
 		</div>
+	{:else}
+		<!-- The flow's banner names the panel while it stands, so the two never stack. -->
+		<header class="overlay-header library-head">
+			<h2 class="overlay-title">{heading.name}</h2>
+			<span class="overlay-count">{heading.count}</span>
+		</header>
 	{/if}
 
 	<div class="flex-1 min-h-0">
@@ -60,6 +74,15 @@
 <style>
 	.library-host {
 		container-type: inline-size;
+	}
+
+	/* The name and the search below it read as one block, the rule falling under both. */
+	.library-head {
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 0;
+		padding: 0.75rem 0.8rem 0;
+		border-bottom: 0;
 	}
 
 	/* New chat flow banner: an accent-tinted strip above the shelf that names the

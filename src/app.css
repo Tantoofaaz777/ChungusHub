@@ -543,7 +543,7 @@
 	}
 
 	/* The panel's name when something more specific outranks it: inline before the
-	   subject in a breadcrumb, or on its own line above it in the stacked form. */
+	   subject in a breadcrumb, quiet. */
 	.overlay-crumb-label,
 	.overlay-title {
 		margin: 0;
@@ -552,6 +552,23 @@
 		font-size: 0.8rem;
 		font-weight: 600;
 		color: var(--color-text-muted);
+	}
+
+	/* A panel's name on its own line: the same size and color on every panel. */
+	.overlay-title {
+		font-size: 0.92rem;
+		color: var(--color-text-primary);
+	}
+
+	/* How many the panel holds, beside its name. */
+	.overlay-count {
+		font-family: var(--font-mono, monospace);
+		font-size: 0.7rem;
+		color: var(--color-text-muted);
+		background: color-mix(in srgb, var(--color-bg-secondary) 70%, transparent);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-full);
+		padding: 0.05rem 0.45rem;
 	}
 
 	/* Icon-only navigation leaves panel names in their own stacked headers at every width. */
@@ -1344,10 +1361,10 @@
 	   quiet icon buttons disclose the power features (filter / view options /
 	   more), New is the one primary action. */
 	.brw {
-		--brw-h: 2.125rem;
+		--brw-h: 2.4rem;
 		/* Thumb-sized toolbar controls on touch; every control keyed to --brw-h follows. */
 		@media (pointer: coarse) {
-			--brw-h: 2.5rem;
+			--brw-h: 2.75rem;
 		}
 		container-type: inline-size;
 		container-name: browse;
@@ -1370,8 +1387,7 @@
 		border-bottom: 1px solid var(--color-border-subtle);
 	}
 
-	/* Search: the front-and-center control, pill-shaped to read distinct from the
-	   square icon buttons beside it. */
+	/* Search: the front-and-center control, pill-shaped like Home's. */
 	.brw-search {
 		position: relative;
 		flex: 1 1 auto;
@@ -1384,7 +1400,7 @@
 		height: var(--brw-h);
 		width: 100%;
 		padding: 0 0.85rem 0 2.1rem;
-		border-radius: 9999px;
+		border-radius: var(--radius-full);
 		font-family: var(--font-ui);
 		font-size: 0.75rem;
 		color: var(--color-text-primary);
@@ -1401,7 +1417,7 @@
 		color: var(--color-text-muted);
 	}
 
-	/* Quiet icon buttons: filter, view options, more */
+	/* Quiet icon buttons: filter, view options, more. The round bubbles Home's controls sit on. */
 	.brw-btn {
 		position: relative;
 		flex-shrink: 0;
@@ -1412,21 +1428,22 @@
 		height: var(--brw-h);
 		/* ~34px is a marginal thumb target. The coarse-pointer bump lives on .brw
 		   (--brw-h) below so the whole toolbar row scales together. */
-		border: 1px solid transparent;
-		border-radius: var(--radius-md);
-		background: transparent;
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--color-bg-secondary) 70%, transparent);
 		color: var(--color-text-muted);
 		cursor: pointer;
 		transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 	}
 
 	.brw-btn:hover {
-		background: color-mix(in srgb, var(--color-bg-tertiary) 86%, transparent);
+		border-color: var(--color-border);
 		color: var(--color-text-primary);
 	}
 
 	.brw-btn.is-active {
-		background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+		border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+		background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 		color: var(--color-accent);
 	}
 
@@ -1457,7 +1474,7 @@
 		gap: 0.35rem;
 		height: var(--brw-h);
 		width: var(--brw-h);
-		border-radius: 9999px;
+		border-radius: var(--radius-full);
 		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
 		border: 1px solid color-mix(in srgb, var(--color-accent) 38%, transparent);
 		color: var(--color-accent);
@@ -2363,6 +2380,25 @@ input[inputmode='decimal'] {
 
 .group:hover .browse-card-portrait {
 	transform: scale(calc(var(--portrait-zoom, 1) * 1.04));
+}
+
+/* One item of the Library's lists, on the same card Home draws a chat on. */
+.list-card {
+	border: 1px solid var(--color-border-subtle);
+	border-radius: var(--radius-lg);
+	background: color-mix(in srgb, var(--color-card-bg) 72%, transparent);
+	transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.list-card:hover {
+	background: var(--color-card-bg);
+	border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+	box-shadow: var(--shadow-sm);
+}
+
+.list-card.is-selected {
+	border-color: var(--color-accent);
+	background: color-mix(in srgb, var(--color-accent) 12%, var(--color-card-bg));
 }
 
 /* Portraits chat style: full-size portrait column. */
