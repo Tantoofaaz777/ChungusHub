@@ -251,11 +251,6 @@
 						<span class="rx-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
 							<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
 						</span>
-						<Toggle
-							checked={rule.enabled}
-							label="Enable {rule.name}"
-							onchange={(on) => regexRulesStore.updateRule(rule.id, { enabled: on })}
-						/>
 						<button
 							type="button"
 							class="rx-rule-main"
@@ -285,6 +280,11 @@
 							{/if}
 							<Icon name="chevronDown" class="w-4 h-4 rx-chevron" />
 						</button>
+						<Toggle
+							checked={rule.enabled}
+							label="Enable {rule.name}"
+							onchange={(on) => regexRulesStore.updateRule(rule.id, { enabled: on })}
+						/>
 					</div>
 
 					{#if expanded}
@@ -346,11 +346,6 @@
 					{const open = $derived(expandedCarriedId === rule.id)}
 					<div class={['rx-carried-rule', { 'is-off': !on, 'is-open': open }]}>
 						<div class="rx-carried-row">
-							<Toggle
-								checked={on}
-								label="Enable {rule.name}"
-								onchange={(next) => regexRulesStore.setCarriedEnabled(rule, next)}
-							/>
 							<button
 								type="button"
 								class="rx-carried-main"
@@ -377,6 +372,11 @@
 								{/if}
 								<Icon name="chevronDown" class="w-4 h-4 rx-chevron" />
 							</button>
+							<Toggle
+								checked={on}
+								label="Enable {rule.name}"
+								onchange={(next) => regexRulesStore.setCarriedEnabled(rule, next)}
+							/>
 						</div>
 
 						<!-- Read, don't edit. The fields are frozen because the rule is the

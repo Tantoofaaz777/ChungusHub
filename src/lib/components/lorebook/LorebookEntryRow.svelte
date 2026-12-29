@@ -848,20 +848,20 @@
 											/>
 										</label>
 										<div class="ed-cascade">
+											<span class="text-xs font-ui text-text-secondary">Prioritize</span>
 											<Toggle
 												checked={entry.groupOverride ?? false}
 												label="Prioritize"
 												onchange={(next) => update({ groupOverride: next })}
 											/>
-											<span class="text-xs font-ui text-text-secondary">Prioritize</span>
 										</div>
 										<div class="ed-cascade">
+											<span class="text-xs font-ui text-text-secondary">Decide by matches</span>
 											<Toggle
 												checked={entry.useGroupScoring ?? false}
 												label="Decide by matches"
 												onchange={(next) => update({ useGroupScoring: next })}
 											/>
-											<span class="text-xs font-ui text-text-secondary">Decide by matches</span>
 										</div>
 									</div>
 								{/if}

@@ -169,18 +169,18 @@
 			<div class="stack option-card">
 				{#each scoped as note (note.id)}
 					<div class={['row', { 'row--off': !note.enabled }]} {@attach fromAction(toggleRow)}>
-						<Toggle
-							checked={note.enabled}
-							size="sm"
-							label={noteLabel(note)}
-							onchange={(on) => steeringStore.update(note.id, { enabled: on })}
-						/>
 						<span class="row-main">
 							<span class="row-title font-ui">{noteLabel(note)}</span>
 							<span class="row-scope font-ui">
 								{bindingLabel(note)}{#if note.mode === 'once'}<span class="row-once">next reply</span>{/if}
 							</span>
 						</span>
+						<Toggle
+							checked={note.enabled}
+							size="sm"
+							label={noteLabel(note)}
+							onchange={(on) => steeringStore.update(note.id, { enabled: on })}
+						/>
 					</div>
 				{/each}
 			</div>
@@ -226,6 +226,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.55rem;
+	}
+
+	/* The cards stand edge to edge with the quick box above them, so no track is reserved
+	   for a bar that is not showing: a long stack narrows only once it scrolls. */
+	.pop-body,
+	.queued-list {
+		scrollbar-gutter: auto;
 	}
 
 	/* The lists take whatever the fixed rows leave, and scroll inside it. */

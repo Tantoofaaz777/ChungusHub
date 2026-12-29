@@ -151,11 +151,6 @@
 						<span class="cr-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
 							<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
 						</span>
-						<Toggle
-							checked={rule.enabled}
-							label="Ship {rule.name} enabled"
-							onchange={(on) => setEnabled(rule.id, on)}
-						/>
 						<button
 							type="button"
 							class="cr-main"
@@ -177,6 +172,11 @@
 							{/if}
 							<Icon name="chevronDown" class="w-4 h-4 cr-chevron" />
 						</button>
+						<Toggle
+							checked={rule.enabled}
+							label="Ship {rule.name} enabled"
+							onchange={(on) => setEnabled(rule.id, on)}
+						/>
 					</div>
 
 					{#if open}

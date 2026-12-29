@@ -82,11 +82,11 @@
 					<div class="library-row">
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<span class="library-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder {noteLabel(note)}" title="Drag to reorder"><Icon name="menu" class="w-4 h-4" /></span>
-						<Toggle checked={note.enabled} size="sm" label={noteLabel(note)} disabled={busy} onchange={(on) => toggle(note, on)} />
 						<button type="button" class={['item-main', { 'is-off': !note.enabled }]} aria-expanded={expandedId === note.id} aria-label="Edit {noteLabel(note)}" onclick={() => { flush(); expandedId = expandedId === note.id ? null : note.id; }}>
 							<span class="item-name">{noteLabel(note)}</span>
 							<span class="item-scope">{bindingLabel(note)}{note.mode === 'once' ? ' · Next reply' : ''}</span>
 						</button>
+						<Toggle checked={note.enabled} size="sm" label={noteLabel(note)} disabled={busy} onchange={(on) => toggle(note, on)} />
 						<button type="button" class="item-action item-delete" aria-label="Delete {noteLabel(note)}" title="Delete steering" disabled={busy} onclick={() => remove(note)}><Icon name="trash" class="w-3.5 h-3.5" /></button>
 					</div>
 					{#if expandedId === note.id}
