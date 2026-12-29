@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChatBrowserControls from '#lib/components/sidebar/ChatBrowserControls.svelte';
+	import ChatBulkBar from '#lib/components/sidebar/ChatBulkBar.svelte';
 	import ChatRowActions, { type ChatRowMenuTarget } from '#lib/components/sidebar/ChatRowActions.svelte';
 	import { contextPress } from '#lib/actions/contextPress.ts';
 	import Alert from '#lib/components/ui/Alert.svelte';
@@ -9,12 +10,14 @@
 	import { holdMsForBlast } from '#lib/components/ui/HoldToConfirmButton.svelte';
 	import { db } from '#lib/services/database.ts';
 	import type { Chat, ChatListStats } from '#lib/types/chat.ts';
-	import { chatTwinCounts, chatActivityAt, filterAndSortChats, type SortKey, type SortDir, type FilterMode } from '#lib/utils/chat-browser.ts';
+	import { chatTwinCounts, chatActivityAt, filterAndSortChats, groupChatsByCharacter, type CharacterChats, type SortKey, type SortDir, type FilterMode } from '#lib/utils/chat-browser.ts';
+	import HomeGrid from '#lib/components/layout/HomeGrid.svelte';
+	import { homeViewPrefs } from '#lib/stores/homeViewPrefs.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ChatAvatars from '#lib/components/sidebar/ChatAvatars.svelte';
 	import { formatRelativeTime } from '#lib/utils/date.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
-	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
+	import { chatCastStore, type ChatCastMember } from '#lib/stores/chatCast.svelte.ts';
 	import { uiStore } from '#lib/stores/ui.svelte.ts';
 	import { failureText } from '#lib/stores/toast.svelte.ts';
 	import { lorebookStore } from '#lib/lorebook/store.svelte.ts';
@@ -59,14 +62,71 @@
 	let selecting = $state(false);
 	let selectedIds = $state<Set<string>>(new Set());
 	let bulkDeleteOpen = $state(false);
-	let browsing = $derived(!!query || filterMode !== 'all' || selecting || sortKey !== 'activity' || sortDir !== 'desc');
+	let grid = $derived(homeViewPrefs.mode === 'grid');
+	let browsing = $derived(!!query || filterMode !== 'all' || (selecting && !grid) || sortKey !== 'activity' || sortDir !== 'desc');
 	let filteredChats = $derived(filterAndSortChats(browsing ? chats : resumable, {
 		query, filter: filterMode, sort: sortKey, direction: sortDir, stats, twins: twinCounts
 	}));
 	let recent = $derived(filteredChats.slice(0, browsing ? browseLimit : expanded ? visibleCount : INITIAL_CHAT_COUNT));
 	// All selects the full filtered set, matching the count in the selection control.
 	let selectableChats = $derived(browsing ? filteredChats : recent);
-	let hasMoreChats = $derived((browsing || expanded) && recent.length < filteredChats.length);
+	let hasMoreChats = $derived(!grid && (browsing || expanded) && recent.length < filteredChats.length);
+	const characterOf = (chatId: string) => chatCastStore.charactersForChat(chatId)[0] ?? null;
+	let characterGroups = $derived(grid ? groupChatsByCharacter(resumable, characterOf, {
+		query, favoritesOnly: filterMode === 'favorites', sort: sortKey, direction: sortDir, stats
+	}) : []);
+
+	// The window over one card of the grid. The key outlives the closing, so the window does
+	// not empty while it fades.
+	let groupKey = $state('');
+	let groupOpen = $state(false);
+	// Every chat with that character, whatever the search or the filter left on the grid.
+	let openGroup = $derived(grid ? groupChatsByCharacter(resumable, characterOf, {
+		query: '', favoritesOnly: false, sort: sortKey, direction: sortDir, stats
+	}).find((group) => (group.member?.libraryEntryId ?? '') === groupKey) : undefined);
+
+	// A window that has lost its last chat is shut, or a later chat with that character would
+	// bring it back unasked.
+	$effect(() => {
+		if (groupOpen && !openGroup) closeGroup();
+	});
+
+	function closeGroup() {
+		groupOpen = false;
+		if (!grid) return;
+		selecting = false;
+		selectedIds = new Set();
+	}
+
+	/** From a row's menu in the window, or a held card with one chat: the window, picking. */
+	function selectInGroup(chatId: string) {
+		groupKey = characterOf(chatId)?.libraryEntryId ?? '';
+		groupOpen = true;
+		selecting = true;
+		selectedIds = new Set([chatId]);
+	}
+
+	function openCard(group: CharacterChats<ChatCastMember>) {
+		if (group.chats.length === 1) {
+			continueStory(group.chats[0].id);
+			return;
+		}
+		groupKey = group.member?.libraryEntryId ?? '';
+		groupOpen = true;
+	}
+
+	function toggleView() {
+		menu = null;
+		selecting = false;
+		selectedIds = new Set();
+		if (filterMode === 'duplicates') filterMode = 'all';
+		homeViewPrefs.setMode(grid ? 'list' : 'grid');
+	}
+
+	function newChatWith(characterId: string) {
+		closeGroup();
+		uiStore.startNewChat(() => lorebookStore.flush(), characterId);
+	}
 	$effect(() => {
 		void query; void sortKey; void sortDir; void filterMode; void browsing;
 		browseLimit = CHAT_BATCH_SIZE;
@@ -129,7 +189,10 @@
 	// Opening a chat is what retires the landing, and chatStore handles the dismissal.
 	function continueStory(chatId: string) {
 		if (selecting) toggleSelect(chatId);
-		else chatStore.selectChat(chatId);
+		else {
+			groupOpen = false;
+			chatStore.selectChat(chatId);
+		}
 	}
 
 	function startRename(chat: Chat) {
@@ -179,6 +242,49 @@
 	</button>
 {/snippet}
 
+<!-- One chat, on the list and in the window a grid card opens. -->
+{#snippet chatRow(chat: Chat, faces: boolean)}
+	{const cast = $derived(chatCastStore.charactersForChat(chat.id))}
+	{const persona = $derived(chatCastStore.personaForChat(chat.id))}
+	{const pathCount = $derived(stats[chat.id]?.path ?? 0)}
+	<button
+		type="button"
+		class={['recent-card', { 'is-selected': selecting && selectedIds.has(chat.id) }]}
+		aria-pressed={selecting ? selectedIds.has(chat.id) : undefined}
+		aria-haspopup={selecting ? undefined : 'menu'}
+		aria-expanded={selecting ? undefined : menu?.chatId === chat.id}
+		{@attach fromAction(contextPress, () => selecting ? null : anchor => (menu = { chatId: chat.id, anchor }))}
+		onclick={() => continueStory(chat.id)}
+	>
+		{#if selecting}
+			<span class={['selection-check', { 'is-checked': selectedIds.has(chat.id) }]} aria-hidden="true">
+				{#if selectedIds.has(chat.id)}<Icon name="check" class="w-3.5 h-3.5" />{/if}
+			</span>
+		{/if}
+		{#if faces}
+			<div class="recent-faces">
+				{#if cast.length}
+					<ChatAvatars members={cast} size={40} max={3} />
+				{:else}
+					<div class="recent-icon"><Icon name="chat" class="w-5 h-5" /></div>
+				{/if}
+			</div>
+		{/if}
+		<div class="recent-text">
+			<span class="recent-title">{chat.title}</span>
+			<span class="recent-meta">
+				{formatRelativeTime(chatActivityAt(chat, stats))}{#if persona}<span class="recent-meta-sep" aria-hidden="true">·</span>as {persona.name}{/if}
+			</span>
+		</div>
+		<span class="recent-count" title="{pathCount} message{pathCount === 1 ? '' : 's'} in this chat">
+			<Icon name="chat" class="w-3.5 h-3.5" />
+			{pathCount}
+		</span>
+		{#if chat.isFavorite}<Icon name="heart" class="w-4 h-4 fill-current text-accent shrink-0" />{/if}
+		{#if !selecting}<Icon name="arrowRight" class="w-4 h-4 recent-arrow" />{/if}
+	</button>
+{/snippet}
+
 <div class="welcome panel-scroll" bind:this={welcomeEl} onscroll={scrollChats}>
 	<div class="welcome-inner">
 		<div class="welcome-top">
@@ -198,53 +304,22 @@
 					allowMessageSearch={false} mobileActions iconSort compact
 					round
 					{twinsInScope} {selecting} {toggleSelecting} {selectedCount} {allVisibleSelected}
+					gridView={grid} {toggleView}
 					visibleCount={selectableChats.length} {selectAllVisible}
 					clearSelection={() => (selectedIds = new Set())}
 					requestDelete={() => (bulkDeleteOpen = true)}
 				/>
 			</div>
 
-			{#if recent.length}
+			{#if grid && characterGroups.length}
+				<section class="recent" aria-label="Characters with chats">
+					<HomeGrid groups={characterGroups} onOpen={openCard} onChatMenu={(chatId, anchor) => (menu = { chatId, anchor })} />
+				</section>
+			{:else if !grid && recent.length}
 				<section class="recent" aria-label="Recent chats">
 					<div class="recent-list">
 						{#each recent as chat (chat.id)}
-							{const cast = $derived(chatCastStore.charactersForChat(chat.id))}
-							{const persona = $derived(chatCastStore.personaForChat(chat.id))}
-							{const pathCount = $derived(stats[chat.id]?.path ?? 0)}
-							<button
-								type="button"
-								class={['recent-card', { 'is-selected': selecting && selectedIds.has(chat.id) }]}
-								aria-pressed={selecting ? selectedIds.has(chat.id) : undefined}
-								aria-haspopup={selecting ? undefined : 'menu'}
-								aria-expanded={selecting ? undefined : menu?.chatId === chat.id}
-								{@attach fromAction(contextPress, () => selecting ? null : anchor => (menu = { chatId: chat.id, anchor }))}
-								onclick={() => continueStory(chat.id)}
-							>
-								{#if selecting}
-									<span class={['selection-check', { 'is-checked': selectedIds.has(chat.id) }]} aria-hidden="true">
-										{#if selectedIds.has(chat.id)}<Icon name="check" class="w-3.5 h-3.5" />{/if}
-									</span>
-								{/if}
-								<div class="recent-faces">
-									{#if cast.length}
-										<ChatAvatars members={cast} size={40} max={3} />
-									{:else}
-										<div class="recent-icon"><Icon name="chat" class="w-5 h-5" /></div>
-									{/if}
-								</div>
-								<div class="recent-text">
-									<span class="recent-title">{chat.title}</span>
-									<span class="recent-meta">
-										{formatRelativeTime(chatActivityAt(chat, stats))}{#if persona}<span class="recent-meta-sep" aria-hidden="true">·</span>as {persona.name}{/if}
-									</span>
-								</div>
-								<span class="recent-count" title="{pathCount} message{pathCount === 1 ? '' : 's'} in this chat">
-									<Icon name="chat" class="w-3.5 h-3.5" />
-									{pathCount}
-								</span>
-								{#if chat.isFavorite}<Icon name="heart" class="w-4 h-4 fill-current text-accent shrink-0" />{/if}
-								{#if !selecting}<Icon name="arrowRight" class="w-4 h-4 recent-arrow" />{/if}
-							</button>
+							{@render chatRow(chat, true)}
 						{/each}
 					</div>
 
@@ -261,7 +336,7 @@
 				</section>
 			{:else}
 				<section class="empty" aria-label={query ? 'No matching chats' : 'No chats yet'}>
-					<p class="empty-text">{query ? 'No chats match your search' : filterMode === 'favorites' ? 'No favorites yet' : filterMode === 'duplicates' ? 'No identical chats' : 'No chats yet'}</p>
+					<p class="empty-text">{query ? (grid ? 'No characters match your search' : 'No chats match your search') : filterMode === 'favorites' ? 'No favorites yet' : filterMode === 'duplicates' ? 'No identical chats' : 'No chats yet'}</p>
 				</section>
 			{/if}
 		</div>
@@ -271,11 +346,47 @@
 	</div>
 </div>
 
+<Dialog
+	open={groupOpen && openGroup !== undefined}
+	onClose={closeGroup}
+	title={openGroup?.member ? openGroup.member.name || 'Unnamed Character' : 'No character'}
+>
+	{#if selecting && openGroup}
+		{const inWindow = $derived(openGroup.chats)}
+		<div class="character-bulk">
+			<ChatBulkBar
+				{selectedCount}
+				visibleCount={inWindow.length}
+				allVisibleSelected={inWindow.every((chat) => selectedIds.has(chat.id))}
+				selectAllVisible={() => (selectedIds = new Set(inWindow.map((chat) => chat.id)))}
+				clearSelection={() => (selectedIds = new Set())}
+				requestDelete={() => (bulkDeleteOpen = true)}
+				done={toggleSelecting}
+			/>
+		</div>
+	{/if}
+	<div class="recent-list character-chats">
+		{#each openGroup?.chats ?? [] as chat (chat.id)}
+			{@render chatRow(chat, false)}
+		{/each}
+	</div>
+	{#if openGroup?.member && !selecting}
+		{const characterId = $derived(openGroup.member.libraryEntryId)}
+		<div class="character-new">
+			<button type="button" class="action action-primary action-labelled" onclick={() => newChatWith(characterId)}>
+				<Icon name="plus" class="w-4 h-4" />
+				<span>New Chat</span>
+			</button>
+		</div>
+	{/if}
+</Dialog>
+
 <ChatRowActions
 	{menu} {chats} {stats}
 	onClose={() => (menu = null)}
 	onOpen={continueStory}
 	onRename={startRename}
+	onSelect={grid ? selectInGroup : undefined}
 />
 
 <Dialog open={renameTarget !== null} onClose={closeRename} title="Rename chat">
@@ -589,6 +700,36 @@
 		color: var(--color-text-primary);
 		border-color: var(--color-border);
 		background: color-mix(in srgb, var(--color-bg-tertiary) 85%, transparent);
+	}
+
+	/* In the window, the rows sit on the dialog's own card color. */
+	.character-chats .recent-card {
+		background: var(--option-card-bg);
+		border-color: var(--option-card-border);
+	}
+
+	.character-chats .recent-card:hover {
+		border-color: color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
+	}
+
+	.character-chats .recent-card.is-selected {
+		border-color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-accent) 12%, var(--color-card-bg));
+	}
+
+	.character-bulk {
+		margin-bottom: 0.7rem;
+	}
+
+	/* The bar's own top margin is for standing under the controls. */
+	.character-bulk :global(.chats-bulk) {
+		margin-top: 0;
+	}
+
+	.character-new {
+		display: flex;
+		justify-content: center;
+		margin-top: 0.9rem;
 	}
 
 	/* ===== Empty state (no resumable chats yet) ===== */

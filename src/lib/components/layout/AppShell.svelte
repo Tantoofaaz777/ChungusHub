@@ -29,7 +29,8 @@
 	import { sortLorebooks } from '#lib/lorebook/types.ts';
 	import { panels } from '#lib/components/layout/panel-loaders.ts';
 	import { settingsPages } from '#lib/components/settings/page-loaders.ts';
-	import { filterAndSortChats } from '#lib/utils/chat-browser.ts';
+	import { filterAndSortChats, groupChatsByCharacter } from '#lib/utils/chat-browser.ts';
+	import { homeViewPrefs } from '#lib/stores/homeViewPrefs.svelte.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
 	import { chatCastStore } from '#lib/stores/chatCast.svelte.ts';
@@ -161,8 +162,15 @@
 	async function launchThumbnails(): Promise<string[]> {
 		const stats = await db.getChatListStats().catch(() => ({}));
 		const written = chatStore.sortedChats.filter((chat) => chat.rootMessageId !== null);
-		// Home's own opening order and length (WelcomeView).
-		const home = filterAndSortChats(written, { query: '', filter: 'all', sort: 'activity', direction: 'desc', stats, twins: {} }).slice(0, 3);
+		// Home's own opening view (WelcomeView): the first three chats as a list, or the head of
+		// its character cards as a grid.
+		const characterOf = (chatId: string) => chatCastStore.charactersForChat(chatId)[0] ?? null;
+		const faces = homeViewPrefs.mode === 'grid'
+			? shelfHeads([groupChatsByCharacter(written, characterOf, { query: '', favoritesOnly: false, sort: 'activity', direction: 'desc', stats })])
+				.map((group) => group.member?.imageUrl)
+			: filterAndSortChats(written, { query: '', filter: 'all', sort: 'activity', direction: 'desc', stats, twins: {} })
+				.slice(0, 3)
+				.map((chat) => characterOf(chat.id)?.imageUrl);
 		const [messageCounts, lastTalked] = await Promise.all([
 			db.getMessageCounts(),
 			db.getLastUserMessageTimes()
@@ -172,7 +180,7 @@
 		const personas = sortEntries(characterLibraryStore.personas, personasViewPrefs.sort);
 		const books = sortLorebooks(lorebookStore.books, lorebookViewPrefs.order);
 		const paths = [
-			...home.flatMap((chat) => chatCastStore.charactersForChat(chat.id).map((member) => member.imageUrl)),
+			...faces,
 			...shelfHeads([characters, personas]).map((entry) => entry.identity.imageUrl),
 			...shelfHeads([books]).map((book) => book.cover)
 		];
@@ -216,6 +224,7 @@
 				await libraryViewPrefs.initialize();
 				await personasViewPrefs.initialize();
 				await lorebookViewPrefs.initialize();
+				await homeViewPrefs.initialize();
 				await lorebookEntryPrefs.initialize();
 				await presetService.initialize();
 				// Named connections + surface bindings ride the settings spine; load them

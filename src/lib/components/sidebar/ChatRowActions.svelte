@@ -24,9 +24,11 @@
 		onClose: () => void;
 		onOpen: (chatId: string) => void;
 		onRename: (chat: Chat) => void;
+		/** Starts picking several chats, this one first. Given where no button does it. */
+		onSelect?: (chatId: string) => void;
 	}
 
-	let { menu, chats, stats, onClose, onOpen, onRename }: Props = $props();
+	let { menu, chats, stats, onClose, onOpen, onRename, onSelect }: Props = $props();
 	const panelActive = panelActivity();
 	const EDGE = 8;
 	let chat = $derived(menu ? chats.find(c => c.id === menu?.chatId) : undefined);
@@ -157,6 +159,11 @@
 		<button type="button" role="menuitem" onclick={() => run(target, chat => onOpen(chat.id))}>
 			<Icon name="chat" class="w-4 h-4" /><span>Open</span>
 		</button>
+		{#if onSelect}
+			<button type="button" role="menuitem" onclick={() => run(target, chat => onSelect(chat.id))}>
+				<Icon name="checkCircle" class="w-4 h-4" /><span>Select</span>
+			</button>
+		{/if}
 		<button type="button" role="menuitem" onclick={() => run(target, onRename)}>
 			<Icon name="pencil" class="w-4 h-4" /><span>Rename</span>
 		</button>

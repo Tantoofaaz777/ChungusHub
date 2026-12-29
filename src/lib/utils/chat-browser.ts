@@ -29,6 +29,62 @@ export function chatActivityAt(chat: Chat, stats: Record<string, ChatListStats>)
 	return stats[chat.id]?.lastAt ?? chat.updatedAt;
 }
 
+/** One card of Home's grid: a character, and the chats there are with them. */
+export interface CharacterChats<M> {
+	member: M | null;
+	chats: Chat[];
+}
+
+/**
+ * Home's grid. A character stands where its first chat would stand in the list, so favorites
+ * lead and the sort means the same in both, except under Title and Message count, which rank
+ * the character itself: by name, and by everything said with them. The search reads names, and
+ * the favorites filter picks characters without trimming their chats.
+ */
+export function groupChatsByCharacter<M extends { libraryEntryId: string; name: string }>(
+	chats: Chat[],
+	memberOf: (chatId: string) => M | null,
+	options: {
+		query: string;
+		favoritesOnly: boolean;
+		sort: SortKey;
+		direction: SortDir;
+		stats: Record<string, ChatListStats>;
+	}
+): CharacterChats<M>[] {
+	const ordered = filterAndSortChats(chats, {
+		query: '', filter: 'all', sort: options.sort, direction: options.direction, stats: options.stats, twins: {}
+	});
+	const byCharacter = new Map<string, CharacterChats<M>>();
+	for (const chat of ordered) {
+		const member = memberOf(chat.id);
+		const key = member?.libraryEntryId ?? '';
+		const group = byCharacter.get(key);
+		if (group) group.chats.push(chat);
+		else byCharacter.set(key, { member, chats: [chat] });
+	}
+	const matcher = buildSearchRegex(options.query.trim(), { matchCase: false, wholeWord: false });
+	const groups = [...byCharacter.values()].filter((group) => {
+		if (options.favoritesOnly && !group.chats.some((chat) => chat.isFavorite)) return false;
+		if (!matcher) return true;
+		matcher.lastIndex = 0;
+		return matcher.test(group.member?.name ?? '');
+	});
+	if (options.sort !== 'title' && options.sort !== 'messages') return groups;
+
+	const direction = options.direction === 'asc' ? 1 : -1;
+	const favorite = (group: CharacterChats<M>) => (group.chats.some((chat) => chat.isFavorite) ? 1 : 0);
+	const said = (group: CharacterChats<M>) =>
+		group.chats.reduce((total, chat) => total + (options.stats[chat.id]?.path ?? 0), 0);
+	return groups.sort((a, b) => {
+		const pinned = options.favoritesOnly ? 0 : favorite(b) - favorite(a);
+		if (pinned !== 0) return pinned;
+		return direction * (options.sort === 'title'
+			? (a.member?.name ?? '').localeCompare(b.member?.name ?? '')
+			: said(a) - said(b));
+	});
+}
+
 /** Shared by the welcome list and the full browser; message hits are opt-in. */
 export function filterAndSortChats(
 	chats: Chat[],

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { menuMotion } from '#lib/components/ui/menu-motion.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import ChatBulkBar from './ChatBulkBar.svelte';
 	import { SORT_OPTIONS, type SortKey, type SortDir, type FilterMode } from '#lib/utils/chat-browser.ts';
 
 	let {
@@ -29,7 +30,9 @@
 		listboxId,
 		activeDescendant,
 		compact = false,
-		round = false
+		round = false,
+		gridView = false,
+		toggleView
 	}: {
 		searchQuery?: string;
 		searchInMessages?: boolean;
@@ -59,6 +62,11 @@
 		compact?: boolean;
 		/** One row of pill-shaped controls: search, favorites, select, sort (Home). */
 		round?: boolean;
+		/** The grid draws characters, not chats: the search reads names, and picking chats and
+		 *  the identical-chats filter have nothing to act on there. */
+		gridView?: boolean;
+		/** Given by a surface that offers both views (Home). */
+		toggleView?: () => void;
 	} = $props();
 	let moreMenuOpen = $state(false);
 	let moreButton = $state<HTMLButtonElement>();
@@ -119,11 +127,11 @@
 		<input
 			bind:this={searchInputEl}
 			type="text"
-			placeholder={searchInMessages ? 'Search titles and messages…' : 'Search chats…'}
+			placeholder={searchInMessages ? 'Search titles and messages…' : gridView ? 'Search characters…' : 'Search chats…'}
 			bind:value={searchQuery}
 			class="chats-search-input"
 			role={listboxId ? 'combobox' : 'searchbox'}
-			aria-label="Search chats"
+			aria-label={gridView ? 'Search characters' : 'Search chats'}
 			onkeydown={(event) => {
 				if (!listboxId && event.key === 'Escape') {
 					if (sortMenuOpen || moreMenuOpen) closeMenus(event);
@@ -180,7 +188,7 @@
 	<!-- Kept on screen while its own filter is on, even once the scope holds no
 	     twins: a flip of the switch would otherwise take the only control that
 	     can turn it back off away with it. -->
-	{#if twinsInScope || filterMode === 'duplicates'}
+	{#if !gridView && (twinsInScope || filterMode === 'duplicates')}
 		<button
 			type="button"
 			class={['chats-toggle', { 'mobile-secondary': !mobileActions, 'is-on': filterMode === 'duplicates' }]}
@@ -193,16 +201,30 @@
 		</button>
 	{/if}
 
-	<button
-		type="button"
-		class={['chats-toggle', { 'mobile-secondary': !mobileActions, 'is-on': selecting }]}
-		aria-pressed={selecting}
-		title="Pick several chats"
-		aria-label="Pick several chats"
-		onclick={toggleSelecting}
-	>
-		<Icon name="checkCircle" class="w-4 h-4" />
-	</button>
+	{#if !gridView}
+		<button
+			type="button"
+			class={['chats-toggle', { 'mobile-secondary': !mobileActions, 'is-on': selecting }]}
+			aria-pressed={selecting}
+			title="Pick several chats"
+			aria-label="Pick several chats"
+			onclick={toggleSelecting}
+		>
+			<Icon name="checkCircle" class="w-4 h-4" />
+		</button>
+	{/if}
+
+	{#if toggleView}
+		<button
+			type="button"
+			class="chats-toggle"
+			title={gridView ? 'Show chats as a list' : 'Show characters as a grid'}
+			aria-label={gridView ? 'Show chats as a list' : 'Show characters as a grid'}
+			onclick={toggleView}
+		>
+			<Icon name={gridView ? 'list' : 'grid'} class="w-4 h-4" />
+		</button>
+	{/if}
 
 	<div class="chats-sort" bind:this={sortRoot}>
 		<button
@@ -307,39 +329,8 @@
 	{/if}
 </div>
 
-<!-- The picking bar: count and scope on the left, the one destructive action on the
-     right. It replaces nothing above it, so the search and the filters keep working
-     while a selection is being built across several queries. -->
 {#if selecting}
-	<div class="chats-bulk">
-		<span class="chats-bulk-count"><b>{selectedCount}</b> selected</span>
-		<button
-			type="button"
-			class="chats-bulk-link"
-			onclick={selectAllVisible}
-			disabled={allVisibleSelected}
-		>
-			All ({visibleCount})
-		</button>
-		<button
-			type="button"
-			class="chats-bulk-link"
-			onclick={clearSelection}
-			disabled={selectedCount === 0}
-		>
-			None
-		</button>
-		<div class="chats-bulk-spacer"></div>
-		<button
-			type="button"
-			class="chats-bulk-delete"
-			onclick={requestDelete}
-			disabled={selectedCount === 0}
-		>
-			<Icon name="trash" class="w-3.5 h-3.5" />
-			Delete {selectedCount}
-		</button>
-	</div>
+	<ChatBulkBar {selectedCount} {visibleCount} {allVisibleSelected} {selectAllVisible} {clearSelection} {requestDelete} />
 {/if}
 
 <style>
@@ -523,66 +514,6 @@
 		color: var(--color-accent);
 		border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
 		background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-	}
-
-	.chats-bulk {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin-top: 0.6rem;
-		padding: 0.4rem 0.5rem;
-		border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-		border-radius: var(--radius-lg);
-		background: color-mix(in srgb, var(--color-accent) 9%, transparent);
-		font-family: var(--font-ui);
-		font-size: 0.75rem;
-	}
-
-	.chats-bulk-count {
-		color: var(--color-text-secondary);
-	}
-	.chats-bulk-count b {
-		color: var(--color-text-primary);
-		font-weight: 600;
-	}
-
-	.chats-bulk-link {
-		color: var(--color-text-muted);
-		cursor: pointer;
-		transition: color 120ms ease;
-	}
-	.chats-bulk-link:hover:not(:disabled) {
-		color: var(--color-text-primary);
-	}
-	.chats-bulk-link:disabled {
-		opacity: 0.45;
-		cursor: default;
-	}
-
-	.chats-bulk-spacer {
-		flex: 1;
-	}
-
-	.chats-bulk-delete {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0.25rem 0.6rem;
-		border: 1px solid color-mix(in srgb, var(--color-error) 38%, transparent);
-		border-radius: var(--radius-md);
-		background: color-mix(in srgb, var(--color-error) 9%, transparent);
-		color: var(--color-error);
-		font-weight: 600;
-		cursor: pointer;
-		transition: background-color 120ms ease, border-color 120ms ease;
-	}
-	.chats-bulk-delete:hover:not(:disabled) {
-		border-color: color-mix(in srgb, var(--color-error) 60%, transparent);
-		background: color-mix(in srgb, var(--color-error) 16%, transparent);
-	}
-	.chats-bulk-delete:disabled {
-		opacity: 0.45;
-		cursor: default;
 	}
 
 	.chats-menu-item {
