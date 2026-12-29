@@ -89,11 +89,11 @@ describe('retained panel motion lifecycle', () => {
 		const f = fixture();
 		f.screenOpen('shown');
 		expect(f.animations[0].frames[0]).toEqual({ opacity: '0', transform: 'none' });
-		expect(f.animations[0].options.duration).toBe(90);
+		expect(f.animations[0].options.duration).toBe(180);
 		f.animations[0].finish(); await Promise.resolve();
 		f.screenClose('shown');
 		expect(f.animations[1].frames[1]).toEqual({ opacity: '0', transform: 'none' });
-		expect(f.animations[1].options.duration).toBe(70);
+		expect(f.animations[1].options.duration).toBe(140);
 		f.destroy();
 	});
 	test('a screen replaced by another goes at once', async () => {

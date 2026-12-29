@@ -615,7 +615,7 @@
 
 	:global(.touch-shell) .chat-host-covered,
 	:global(.touch-shell) .welcome-hidden {
-		transition: visibility 0s linear 90ms;
+		transition: visibility 0s linear 180ms;
 	}
 
 	:global([data-motion='reduced'] .touch-shell) .chat-host-covered,

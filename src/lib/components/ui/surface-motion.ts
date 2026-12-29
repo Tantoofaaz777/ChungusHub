@@ -36,8 +36,8 @@ export const SCREEN_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 export const VIEW_SLIDE_MS = 300;
 
 /** The touch layout's screens only fade, briefly enough that nobody waits on one. */
-export const SCREEN_IN_MS = 90;
-export const SCREEN_OUT_MS = 70;
+export const SCREEN_IN_MS = 180;
+export const SCREEN_OUT_MS = 140;
 
 /** How a screen is moving, read as its motion starts: `docked` sits beside the chat and takes
  *  the plain surface motion; `replaced` is making way for another screen and goes at once, so
