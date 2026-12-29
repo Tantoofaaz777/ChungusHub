@@ -582,7 +582,7 @@
 		'scroll-jump--glass': !viewport.desktopLayout
 	}]} onclick={jumpToFirst}
 		aria-label="Jump to first message" title="Jump to first message">
-		<Icon name="chevronUp" class="w-3.5 h-3.5" />
+		<Icon name="chevronUp" class="scroll-jump-arrow w-3.5 h-3.5" />
 	</button>
 {/if}
 {#if showJumpToLatest}
@@ -590,7 +590,7 @@
 		'scroll-jump--glass': !viewport.desktopLayout
 	}]} onclick={jumpToLatest}
 		aria-label="Jump to latest message" title="Jump to latest message">
-		<Icon name="chevronDown" class="w-3.5 h-3.5" />
+		<Icon name="chevronDown" class="scroll-jump-arrow w-3.5 h-3.5" />
 		{#if hasUnseen}<span>New</span>{/if}
 	</button>
 {/if}
@@ -657,6 +657,23 @@
 		-webkit-backdrop-filter: var(--backdrop-blur);
 		backdrop-filter: var(--backdrop-blur);
 		box-shadow: var(--shadow-sm);
+		/* Drawn small, so it hides less of the story. */
+		min-width: 2rem;
+		min-height: 2rem;
+		padding: 0.25rem 0.55rem;
+	}
+
+	/* A finger still gets the full 2.75rem around the small circle. */
+	.scroll-jump--glass::after {
+		content: '';
+		position: absolute;
+		inset: -0.4375rem; /* measured from inside the 1px border */
+		border-radius: inherit;
+	}
+
+	.scroll-jump--glass :global(.scroll-jump-arrow) {
+		width: 0.75rem;
+		height: 0.75rem;
 	}
 
 	/* The transcript's content column: capped and centered inside the chat column,
