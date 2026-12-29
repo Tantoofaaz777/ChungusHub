@@ -21,9 +21,14 @@ export function within(ms: number, work: readonly Promise<unknown>[]): Promise<v
 	});
 }
 
+/** Held for the life of the page. A picture let go of is dropped from memory, and the screen
+ *  that draws it later has to load it again, on the tap that opens it. */
+const held: HTMLImageElement[] = [];
+
 function fetchImage(url: string): Promise<void> {
 	return new Promise((resolve) => {
 		const image = new Image();
+		held.push(image);
 		image.onload = image.onerror = () => resolve();
 		image.src = url;
 	});
