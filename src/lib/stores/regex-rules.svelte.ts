@@ -11,12 +11,26 @@ import {
 	rulesForChat,
 	type RegexRule
 } from '#lib/utils/regex-rules.ts';
+import {
+	buildRegexLayout,
+	createRegexFolder,
+	flattenRegexLayout,
+	normalizeRegexFolders,
+	normalizeRegexOrder,
+	rulesInFolders,
+	type RegexArrangement,
+	type RegexEntry,
+	type RegexFolder
+} from '#lib/utils/regex-folders.ts';
 
 const SETTINGS_KEY = 'regexRules';
 const SAVE_DEBOUNCE_MS = 400;
 
 interface RegexRulesBlob {
 	rules: RegexRule[];
+	/** The reader's folders and the order of the top level (utils/regex-folders.ts). */
+	folders: RegexFolder[];
+	order: string[];
 	/** Where the reader disagrees with a preset about one of the rules it carries, by rule
 	 *  id. **Sparse**: a rule nobody touched is absent and follows whatever the author
 	 *  shipped, so a preset that improves a rule's default in its next version reaches
@@ -29,6 +43,8 @@ interface RegexRulesBlob {
 class RegexRulesStore {
 	rules = $state<RegexRule[]>([]);
 	carriedOverrides = $state<Record<string, boolean>>({});
+	folders = $state<RegexFolder[]>([]);
+	private order = $state<string[]>([]);
 	// One blob, so one unnamed key. Editor keystrokes sit in its window; the writer
 	// commits them rather than let a backgrounded tab lose them or replay them later
 	// over a remote change.
@@ -49,6 +65,8 @@ class RegexRulesStore {
 			if (this.writer.pending()) return;
 			this.rules = normalizeRegexRules(raw?.rules);
 			this.carriedOverrides = normalizeCarriedOverrides(raw?.carriedOverrides);
+			this.folders = normalizeRegexFolders(raw?.folders);
+			this.order = normalizeRegexOrder(raw?.order);
 		});
 	}
 
@@ -89,7 +107,7 @@ class RegexRulesStore {
 	 * presentation layer can never apply on one surface and not another.
 	 */
 	effectiveFor(preset: PromptPreset | null, card?: RegexRule[]): RegexRule[] {
-		return rulesForChat(this.rules, this.carriedFrom(preset), card, this.carriedOverrides);
+		return rulesForChat(rulesInFolders(this.rules, this.folders), this.carriedFrom(preset), card, this.carriedOverrides);
 	}
 
 	/** Display-side transform for the chat transcript, under the preset the chat runs. Reads
@@ -118,50 +136,106 @@ class RegexRulesStore {
 
 	removeRule(id: string): void {
 		this.rules = this.rules.filter((r) => r.id !== id);
-		this.persist();
+		this.arrange(this.layout());
 	}
 
+	/** The copy lands right under its source, in the same folder. */
 	duplicateRule(id: string): RegexRule | null {
-		const index = this.rules.findIndex((r) => r.id === id);
-		if (index === -1) return null;
-		const { id: _sourceId, ...source } = this.rules[index];
+		const source = this.rules.find((r) => r.id === id);
+		if (!source) return null;
+		const { id: _sourceId, ...fields } = source;
 		const copy = createRegexRule({
-			...source,
+			...fields,
 			name: `${source.name} (copy)`,
 			targets: [...source.targets],
 			scopes: [...source.scopes]
 		});
-		this.rules.splice(index + 1, 0, copy);
-		this.persist();
+		const entries = this.layout();
+		for (const [index, entry] of entries.entries()) {
+			if (entry.kind === 'rule' && entry.id === id) {
+				entries.splice(index + 1, 0, { id: copy.id, kind: 'rule', rule: copy });
+				break;
+			}
+			if (entry.kind === 'folder') {
+				const at = entry.rules.findIndex((r) => r.id === id);
+				if (at !== -1) {
+					entry.rules.splice(at + 1, 0, copy);
+					break;
+				}
+			}
+		}
+		this.arrange(entries);
 		return copy;
 	}
 
-	/** Rules apply in list order, so order is part of the configuration. */
-	reorder(ids: string[]): void {
-		const byId = new Map(this.rules.map((r) => [r.id, r]));
-		const next: RegexRule[] = [];
-		for (const id of ids) {
-			const rule = byId.get(id);
-			if (!rule) continue;
-			byId.delete(id);
-			next.push(rule);
-		}
+	/** The list as shown: loose rules and folders, in running order. A fresh copy each call. */
+	layout(): RegexEntry[] {
+		return buildRegexLayout({ rules: this.rules, folders: this.folders, order: this.order });
+	}
+
+	/** Store a layout. Rules apply in list order, so order is part of the configuration. */
+	arrange(entries: RegexEntry[]): void {
 		// Rules the caller didn't know about (e.g. a concurrent sync) keep a spot at the end
-		// rather than being dropped: reorder must never lose rules.
-		next.push(...byId.values());
-		this.rules = next;
+		// rather than being dropped: arranging must never lose rules.
+		const next = flattenRegexLayout(entries);
+		const known = new Set(next.rules.map((r) => r.id));
+		const live = new Set(this.rules.map((r) => r.id));
+		this.rules = [...next.rules.filter((r) => live.has(r.id)), ...this.rules.filter((r) => !known.has(r.id))];
+		this.folders = next.folders;
+		this.order = next.order;
 		this.persist();
 	}
 
-	/** Append imported rules (ids already freshened by the import parser). */
-	importRules(rules: RegexRule[]): void {
-		this.rules.push(...rules);
+	addFolder(): RegexFolder {
+		const folder = createRegexFolder();
+		this.arrange([...this.layout(), { id: folder.id, kind: 'folder', folder, rules: [] }]);
+		return folder;
+	}
+
+	updateFolder(id: string, patch: Partial<Pick<RegexFolder, 'name' | 'enabled' | 'collapsed'>>): void {
+		const folder = this.folders.find((f) => f.id === id);
+		if (!folder) return;
+		Object.assign(folder, patch);
 		this.persist();
+	}
+
+	/** Remove the folder and leave its rules where it stood. */
+	removeFolder(id: string): void {
+		const entries = this.layout().flatMap((entry): RegexEntry[] =>
+			entry.kind === 'folder' && entry.id === id
+				? entry.rules.map((rule) => ({ id: rule.id, kind: 'rule', rule }))
+				: [entry]
+		);
+		this.folders = this.folders.filter((f) => f.id !== id);
+		this.arrange(entries);
+	}
+
+	/** Move one rule to the end of a folder, or out to the end of the list. */
+	moveRule(ruleId: string, folderId: string | null): void {
+		const rule = this.rules.find((r) => r.id === ruleId);
+		if (!rule) return;
+		const entries = this.layout().filter((e) => e.id !== ruleId);
+		for (const entry of entries) {
+			if (entry.kind === 'folder') entry.rules = entry.rules.filter((r) => r.id !== ruleId);
+		}
+		const target = entries.find((e) => e.kind === 'folder' && e.id === folderId);
+		if (target?.kind === 'folder') target.rules.push(rule);
+		else entries.push({ id: rule.id, kind: 'rule', rule });
+		this.arrange(entries);
+	}
+
+	/** Append an import, folders and all (ids already freshened by the parser). */
+	importRules(imported: RegexArrangement): void {
+		const entries = this.layout();
+		this.rules.push(...imported.rules);
+		this.arrange([...entries, ...buildRegexLayout(imported)]);
 	}
 
 	/** Replace everything with a fresh copy of the shipped starter pack. */
 	restoreDefaults(): void {
 		this.rules = defaultRegexRules();
+		this.folders = [];
+		this.order = [];
 		this.persist();
 	}
 
@@ -178,6 +252,8 @@ class RegexRulesStore {
 	private write(): Promise<void> {
 		return writeSetting(SETTINGS_KEY, {
 			rules: this.rules,
+			folders: this.folders,
+			order: this.order,
 			carriedOverrides: this.carriedOverrides
 		} satisfies RegexRulesBlob);
 	}

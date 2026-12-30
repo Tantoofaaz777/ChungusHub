@@ -7,7 +7,7 @@
 	import { holdMsForBlast } from '#lib/components/ui/HoldToConfirmButton.svelte';
 	import RegexRuleEditor from '#lib/components/regex/RegexRuleEditor.svelte';
 	import RegexRoutingIcons from '#lib/components/regex/RegexRoutingIcons.svelte';
-	import { dragHandle, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandle, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
 	import { presetService } from '#lib/services/presets.svelte.ts';
 	import { chatStore } from '#lib/stores/chat.svelte.ts';
@@ -15,27 +15,49 @@
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
 	import {
 		isRuleInert,
-		parseRegexRulesImport,
 		regexRuleError,
 		routingSentence,
 		serializeRegexRules,
 		type RegexRule
 	} from '#lib/utils/regex-rules.ts';
+	import {
+		flattenRegexLayout,
+		parseRegexImport,
+		rulesInFolders,
+		serializeRegexExport,
+		type RegexEntry,
+		type RegexFolder
+	} from '#lib/utils/regex-folders.ts';
 	import { regexSample } from '#lib/stores/regexSample.svelte.ts';
 	import { fromAction } from 'svelte/attachments';
 	import { dragZone } from '#lib/actions/dragZone.ts';
 
 	const flipDurationMs = 160;
 
-	// Local list the drag zone reorders; synced with the store between drags.
+	/** What both zones drag. One shape for the two, because the library marks the item it is
+	 *  carrying on the object itself, and rebuilding it between zones loses that mark. */
+	type RuleRow = { id: string; kind: 'rule'; rule: RegexRule };
+	type Row = RuleRow | { id: string; kind: 'folder'; folder: RegexFolder; rows: RuleRow[] };
+
+	const ruleRow = (rule: RegexRule): RuleRow => ({ id: rule.id, kind: 'rule', rule });
+	const toRows = (entries: RegexEntry[]): Row[] =>
+		entries.map((e) => (e.kind === 'rule' ? e : { id: e.id, kind: 'folder', folder: e.folder, rows: e.rules.map(ruleRow) }));
+
+	// Local copy the drag zones reorder; synced with the store between drags.
 	// Seeded synchronously (the store loads during boot) so the empty state
 	// never flashes before the first $effect run.
-	let list = $state<RegexRule[]>([...regexRulesStore.rules]);
+	let list = $state<Row[]>(toRows(regexRulesStore.layout()));
 	$effect(() => {
-		list = [...regexRulesStore.rules];
+		list = toRows(regexRulesStore.layout());
 	});
 
-	let activeCount = $derived(regexRulesStore.rules.filter((r) => r.enabled).length);
+	let total = $derived(regexRulesStore.rules.length);
+	let folders = $derived(regexRulesStore.folders);
+	let activeCount = $derived(rulesInFolders(regexRulesStore.rules, folders).filter((r) => r.enabled).length);
+
+	// Folders only go on the top level, so their own zones refuse one being dragged.
+	let draggingFolder = $state(false);
+	let renamingId = $state<string | null>(null);
 
 	// The active preset's own rules, listed but never edited (see the markup's note). The
 	// count reads switches, exactly like the own list's above it; a rule that is on but
@@ -91,6 +113,26 @@
 		expandedId = rule.id;
 	}
 
+	function handleAddFolder(): void {
+		renamingId = regexRulesStore.addFolder().id;
+	}
+
+	function commitName(folder: RegexFolder, value: string): void {
+		if (renamingId !== folder.id) return;
+		renamingId = null;
+		if (value.trim()) regexRulesStore.updateFolder(folder.id, { name: value.trim() });
+	}
+
+	function focusName(node: HTMLInputElement): void {
+		node.focus();
+		node.select();
+	}
+
+	function removeFolder(folder: RegexFolder): void {
+		regexRulesStore.removeFolder(folder.id);
+		toastStore.success(`Removed “${folder.name}”. Its rules stayed in the list.`);
+	}
+
 	function handleDuplicate(rule: RegexRule): void {
 		const copy = regexRulesStore.duplicateRule(rule.id);
 		if (copy) expandedId = copy.id;
@@ -112,7 +154,7 @@
 	// Restoring over an existing list wipes it, so confirm first. From an empty
 	// list there's nothing to lose, so the starter pack comes straight back.
 	function handleRestore(): void {
-		if (regexRulesStore.rules.length === 0) restoreDefaults();
+		if (total === 0 && folders.length === 0) restoreDefaults();
 		else confirmRestore = true;
 	}
 
@@ -122,13 +164,38 @@
 		regexRulesStore.restoreDefaults();
 	}
 
-	function consider(e: CustomEvent<DndEvent<RegexRule>>): void {
+	function consider(e: CustomEvent<DndEvent<Row>>): void {
+		draggingFolder = folders.some((f) => f.id === e.detail.info.id);
 		list = e.detail.items;
 	}
 
-	function finalize(e: CustomEvent<DndEvent<RegexRule>>): void {
-		list = e.detail.items;
-		regexRulesStore.reorder(list.map((r) => r.id));
+	function setFolderRows(folderId: string, rows: RuleRow[]): void {
+		list = list.map((r) => (r.kind === 'folder' && r.id === folderId ? { ...r, rows } : r));
+	}
+
+	/**
+	 * A drop, on the top level (`folderId` null) or in a folder. A move between two zones
+	 * finalizes both, and only the destination is believed: the zone the item left can still
+	 * report it, so it is ignored, and the item is cleared from everywhere else.
+	 */
+	function drop(e: CustomEvent<DndEvent<Row>>, folderId: string | null): void {
+		const { id, trigger } = e.detail.info;
+		if (trigger === TRIGGERS.DROPPED_INTO_ANOTHER) return;
+		if (folderId === null) list = e.detail.items;
+		else setFolderRows(folderId, e.detail.items as RuleRow[]);
+		list = list
+			.filter((r) => folderId === null || r.id !== id)
+			.map((r) => (r.kind === 'folder' && r.id !== folderId ? { ...r, rows: r.rows.filter((row) => row.id !== id) } : r));
+		commitDrag();
+	}
+
+	function commitDrag(): void {
+		draggingFolder = false;
+		regexRulesStore.arrange(
+			list.map((r): RegexEntry =>
+				r.kind === 'rule' ? r : { id: r.id, kind: 'folder', folder: r.folder, rules: r.rows.map((row) => row.rule) }
+			)
+		);
 	}
 
 	function openImport(): void {
@@ -150,7 +217,7 @@
 	}
 
 	function exportAll(): void {
-		download(serializeRegexRules(regexRulesStore.rules), 'regex-rules.json');
+		download(serializeRegexExport(flattenRegexLayout(regexRulesStore.layout())), 'regex-rules.json');
 	}
 
 	function exportOne(rule: RegexRule): void {
@@ -164,9 +231,11 @@
 		if (!file) return;
 		try {
 			if (file.size > 2 * 1024 * 1024) throw new Error('Rule files must be smaller than 2 MB.');
-			const imported = parseRegexRulesImport(await file.text());
+			const imported = parseRegexImport(await file.text());
 			regexRulesStore.importRules(imported);
-			toastStore.success(`Imported ${imported.length} rule${imported.length === 1 ? '' : 's'}`);
+			const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+			const inFolders = imported.folders.length ? ` in ${count(imported.folders.length, 'folder')}` : '';
+			toastStore.success(`Imported ${count(imported.rules.length, 'rule')}${inFolders}`);
 		} catch (e) {
 			toastStore.failed('import those rules', e);
 		}
@@ -181,15 +250,171 @@
 	onchange={importFile}
 />
 
+{#snippet ruleCard(rule: RegexRule, stoodDown: boolean)}
+	{const error = $derived(regexRuleError(rule))}
+	{const inert = $derived(isRuleInert(rule))}
+	{const expanded = $derived(expandedId === rule.id)}
+	<div class={['rx-rule', { 'rx-rule-open': expanded, 'rx-rule-off': !rule.enabled || stoodDown }]}>
+		<div class="rx-row">
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<span class="rx-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
+				<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
+			</span>
+			<button
+				type="button"
+				class="rx-rule-main"
+				onclick={() => (expandedId = expanded ? null : rule.id)}
+				aria-expanded={expanded}
+			>
+				<span class="rx-rule-text">
+					<span class="rx-rule-name">
+						<span class="rx-name-text">{rule.name}</span>
+						{#if error}
+							<span class="rx-pill rx-pill-error" title={error}>
+								<Icon name="warning" class="w-3 h-3" />
+								invalid
+							</span>
+						{:else if inert}
+							<span class="rx-pill rx-pill-warn" title={routingSentence(rule)}>
+								inert
+							</span>
+						{/if}
+					</span>
+					{#if rule.description}
+						<span class="rx-rule-desc" title={rule.description}>{rule.description}</span>
+					{/if}
+				</span>
+				{#if !inert}
+					<RegexRoutingIcons {rule} />
+				{/if}
+				<Icon name="chevronDown" class="w-4 h-4 rx-chevron" />
+			</button>
+			<Toggle
+				checked={rule.enabled}
+				label="Enable {rule.name}"
+				onchange={(on) => regexRulesStore.updateRule(rule.id, { enabled: on })}
+			/>
+		</div>
+
+		{#if expanded}
+			<div class="rx-editor-shell">
+				<RegexRuleEditor
+					{rule}
+					onPatch={(patch) => regexRulesStore.updateRule(rule.id, patch)}
+					bind:sampleText={regexSample.text}
+					{lastReply}
+				>
+					{#snippet footer()}
+						<div class="rx-foot-group">
+							<button type="button" class="rx-btn" onclick={() => handleDuplicate(rule)}>
+								<Icon name="copy" class="w-3.5 h-3.5" />
+								Duplicate
+							</button>
+							<button type="button" class="rx-btn" onclick={() => exportOne(rule)} title="Download this rule as JSON">
+								<Icon name="download" class="w-3.5 h-3.5" />
+								Export
+							</button>
+							{#if folders.length > 0}
+								<select
+									class="rx-btn rx-move"
+									aria-label="Folder of {rule.name}"
+									value={folders.find((f) => f.ruleIds.includes(rule.id))?.id ?? ''}
+									onchange={(e) => regexRulesStore.moveRule(rule.id, e.currentTarget.value || null)}
+								>
+									<option value="">No folder</option>
+									{#each folders as f (f.id)}
+										<option value={f.id}>{f.name}</option>
+									{/each}
+								</select>
+							{/if}
+						</div>
+						<button type="button" class="rx-btn rx-btn-danger" onclick={() => (deleteTarget = rule)}>
+							<Icon name="trash" class="w-3.5 h-3.5" />
+							Delete
+						</button>
+					{/snippet}
+				</RegexRuleEditor>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet folderCard(folder: RegexFolder, rows: RuleRow[])}
+	<div class={['rx-folder', { 'is-off': !folder.enabled }]}>
+		<div class="rx-row">
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<span class="rx-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
+				<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
+			</span>
+			{#if renamingId === folder.id}
+				<input
+					class="rx-folder-input"
+					aria-label="Folder name"
+					value={folder.name}
+					{@attach focusName}
+					onblur={(e) => commitName(folder, e.currentTarget.value)}
+					onkeydown={(e) => {
+						e.stopPropagation();
+						if (e.key === 'Enter') commitName(folder, e.currentTarget.value);
+						else if (e.key === 'Escape') renamingId = null;
+					}}
+				/>
+			{:else}
+				<button
+					type="button"
+					class={['rx-rule-main', 'rx-folder-main', { 'is-collapsed': folder.collapsed }]}
+					onclick={() => regexRulesStore.updateFolder(folder.id, { collapsed: !folder.collapsed })}
+					aria-expanded={!folder.collapsed}
+				>
+					<Icon name="chevronDown" class="w-4 h-4 rx-chevron" />
+					<Icon name="folder" class="w-3.5 h-3.5 flex-shrink-0" />
+					<span class="rx-name-text rx-folder-name">{folder.name}</span>
+					<span class="rx-carried-count">
+						{folder.enabled ? rows.filter((r) => r.rule.enabled).length : 0}/{rows.length} on
+					</span>
+				</button>
+			{/if}
+			<button type="button" class="rx-icon-btn" onclick={() => (renamingId = folder.id)} aria-label="Rename {folder.name}" title="Rename folder">
+				<Icon name="pencil" class="w-3.5 h-3.5" />
+			</button>
+			<button type="button" class="rx-icon-btn" onclick={() => removeFolder(folder)} aria-label="Remove {folder.name}" title="Remove folder, keeping its rules">
+				<Icon name="trash" class="w-3.5 h-3.5" />
+			</button>
+			<Toggle
+				checked={folder.enabled}
+				label="Enable folder {folder.name}"
+				onchange={(on) => regexRulesStore.updateFolder(folder.id, { enabled: on })}
+			/>
+		</div>
+		{#if !folder.collapsed}
+			<div class="rx-folder-body">
+				<div
+					class="rx-list rx-folder-list"
+					{@attach dragZone(() => ({ items: rows, type: 'regex-rules', flipDurationMs, dropTargetStyle: {}, dropFromOthersDisabled: draggingFolder }))}
+					onconsider={(e) => setFolderRows(folder.id, e.detail.items)}
+					onfinalize={(e) => drop(e as CustomEvent<DndEvent<Row>>, folder.id)}
+				>
+					{#each rows as row (row.id)}
+						<div>{@render ruleCard(row.rule, !folder.enabled)}</div>
+					{/each}
+				</div>
+				{#if rows.length === 0}
+					<p class="rx-folder-hint">Drag rules here</p>
+				{/if}
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
 <section class="card rx-card space-y-3" data-setting="regex-rules">
 	<header class="rx-header">
 		<div class="rx-title">
 			<span class="card-title">Regex Rules</span>
 			<InfoTip
-				text="The saved messages are never modified, so switching a rule off restores the original text instantly. SillyTavern regex scripts import directly."
+				text="Display and prompt rules never modify saved messages, so switching one off restores the original text. Response rules rewrite new replies for good. SillyTavern regex scripts import directly."
 			/>
-			{#if list.length > 0}
-				<span class="rx-count" title="Enabled rules">{activeCount}/{list.length} on</span>
+			{#if total > 0}
+				<span class="rx-count" title="Enabled rules">{activeCount}/{total} on</span>
 			{/if}
 		</div>
 		<div class="rx-tools">
@@ -201,9 +426,13 @@
 				<Icon name="upload" class="w-3.5 h-3.5" />
 				<span class="rx-btn-label">Import</span>
 			</button>
-			<button type="button" class="rx-btn" onclick={exportAll} disabled={list.length === 0} title="Download every rule as JSON">
+			<button type="button" class="rx-btn" onclick={exportAll} disabled={total === 0} title="Download every rule and folder as JSON">
 				<Icon name="download" class="w-3.5 h-3.5" />
 				<span class="rx-btn-label">Export</span>
+			</button>
+			<button type="button" class="rx-btn" onclick={handleAddFolder} title="Group rules in a folder">
+				<Icon name="folder" class="w-3.5 h-3.5" />
+				<span class="rx-btn-label">New folder</span>
 			</button>
 			<button type="button" class="rx-btn rx-btn-primary" onclick={handleAdd}>
 				<Icon name="plus" class="w-3.5 h-3.5" />
@@ -212,11 +441,11 @@
 		</div>
 	</header>
 
-	{#if list.length === 0}
+	{#if total === 0 && folders.length === 0}
 		<div class="rx-empty">
 			<EmptyState icon="filter" size="sm" title="No rules yet">
 				Find & replace over chat text as it flows: what you read, what the model reads, or both.
-				The saved messages are never touched.
+				Saved messages stay untouched unless a rule rewrites the response.
 				{#snippet actions()}
 					<button type="button" class="rx-btn rx-btn-primary" onclick={handleAdd}>
 						<Icon name="plus" class="w-3.5 h-3.5" />
@@ -239,85 +468,19 @@
 			class="rx-list"
 			{@attach dragZone(() => ({ items: list, type: 'regex-rules', flipDurationMs, dropTargetStyle: {} }))}
 			onconsider={consider}
-			onfinalize={finalize}
+			onfinalize={(e) => drop(e, null)}
 		>
-			{#each list as rule (rule.id)}
-				{const error = $derived(regexRuleError(rule))}
-				{const inert = $derived(isRuleInert(rule))}
-				{const expanded = $derived(expandedId === rule.id)}
-				<div class={['rx-rule', { 'rx-rule-open': expanded, 'rx-rule-off': !rule.enabled }]}>
-					<div class="rx-row">
-						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<span class="rx-grip" {@attach fromAction(dragHandle)} aria-label="Drag to reorder" title="Drag to reorder">
-							<Icon name="menu" class="w-4 h-4" strokeWidth={1.5} />
-						</span>
-						<button
-							type="button"
-							class="rx-rule-main"
-							onclick={() => (expandedId = expanded ? null : rule.id)}
-							aria-expanded={expanded}
-						>
-							<span class="rx-rule-text">
-								<span class="rx-rule-name">
-									<span class="rx-name-text">{rule.name}</span>
-									{#if error}
-										<span class="rx-pill rx-pill-error" title={error}>
-											<Icon name="warning" class="w-3 h-3" />
-											invalid
-										</span>
-									{:else if inert}
-										<span class="rx-pill rx-pill-warn" title={routingSentence(rule)}>
-											inert
-										</span>
-									{/if}
-								</span>
-								{#if rule.description}
-									<span class="rx-rule-desc" title={rule.description}>{rule.description}</span>
-								{/if}
-							</span>
-							{#if !inert}
-								<RegexRoutingIcons {rule} />
-							{/if}
-							<Icon name="chevronDown" class="w-4 h-4 rx-chevron" />
-						</button>
-						<Toggle
-							checked={rule.enabled}
-							label="Enable {rule.name}"
-							onchange={(on) => regexRulesStore.updateRule(rule.id, { enabled: on })}
-						/>
-					</div>
-
-					{#if expanded}
-						<div class="rx-editor-shell">
-							<RegexRuleEditor
-								{rule}
-								onPatch={(patch) => regexRulesStore.updateRule(rule.id, patch)}
-								bind:sampleText={regexSample.text}
-								{lastReply}
-							>
-								{#snippet footer()}
-									<div class="rx-foot-group">
-										<button type="button" class="rx-btn" onclick={() => handleDuplicate(rule)}>
-											<Icon name="copy" class="w-3.5 h-3.5" />
-											Duplicate
-										</button>
-										<button type="button" class="rx-btn" onclick={() => exportOne(rule)} title="Download this rule as JSON">
-											<Icon name="download" class="w-3.5 h-3.5" />
-											Export
-										</button>
-									</div>
-									<button type="button" class="rx-btn rx-btn-danger" onclick={() => (deleteTarget = rule)}>
-										<Icon name="trash" class="w-3.5 h-3.5" />
-										Delete
-									</button>
-								{/snippet}
-							</RegexRuleEditor>
-						</div>
+			{#each list as entry (entry.id)}
+				<div>
+					{#if entry.kind === 'folder'}
+						{@render folderCard(entry.folder, entry.rows)}
+					{:else}
+						{@render ruleCard(entry.rule, false)}
 					{/if}
 				</div>
 			{/each}
 		</div>
-		{#if list.length > 1}
+		{#if total > 1}
 			<p class="rx-order-note">
 				Rules run top to bottom, and each one sees the previous one's output.
 			</p>
@@ -429,11 +592,11 @@
 <ConfirmDialog
 	open={confirmRestore}
 	title="Restore default rules"
-	message={`Replace all ${list.length} rule${list.length === 1 ? '' : 's'} with the shipped starter pack? Every one goes, including rules you created. Export first if you might want them back.`}
+	message={`Replace all ${total} rule${total === 1 ? '' : 's'} and remove every folder, leaving the shipped starter pack? Every one goes, including rules you created. Export first if you might want them back.`}
 	confirmLabel="Restore defaults"
 	variant="danger"
 	destructive
-	holdMs={holdMsForBlast(list.length)}
+	holdMs={holdMsForBlast(total)}
 	onConfirm={restoreDefaults}
 	onCancel={() => (confirmRestore = false)}
 />
@@ -820,6 +983,78 @@
 
 	.rx-rule-open .rx-rule-main :global(.rx-chevron) {
 		transform: rotate(180deg);
+	}
+
+	/* --- Folders --- */
+
+	.rx-folder {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+	}
+
+	.rx-folder.is-off .rx-folder-main {
+		opacity: 0.55;
+	}
+
+	.rx-folder-name {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.rx-folder-main.is-collapsed :global(.rx-chevron) {
+		transform: rotate(-90deg);
+	}
+
+	.rx-folder-input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.25rem 0.45rem;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-accent);
+		background: var(--color-bg-tertiary);
+		color: var(--color-text-primary);
+		font-family: var(--font-ui);
+		font-size: 0.82rem;
+	}
+
+	.rx-icon-btn {
+		flex-shrink: 0;
+		display: inline-flex;
+		padding: 0.25rem;
+		border: none;
+		background: transparent;
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+
+	.rx-icon-btn:hover {
+		color: var(--color-text-primary);
+	}
+
+	.rx-folder-body {
+		position: relative;
+		padding: 0 0.45rem 0.45rem 1.1rem;
+	}
+
+	.rx-folder-list {
+		min-height: 2.4rem;
+	}
+
+	.rx-folder-hint {
+		position: absolute;
+		inset: 0 0 0.45rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: 0;
+		pointer-events: none;
+		font-family: var(--font-ui);
+		font-size: 0.68rem;
+		color: var(--color-text-muted);
+	}
+
+	.rx-move {
+		max-width: 11rem;
 	}
 
 	/* --- Inline editor --- */
