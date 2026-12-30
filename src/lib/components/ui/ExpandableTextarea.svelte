@@ -50,6 +50,7 @@
 
 	let open = $state(false);
 	let inlineTextarea = $state<HTMLTextAreaElement | null>(null);
+	let expandedScroller = $state<HTMLDivElement | null>(null);
 	let expandedMirror = $state<HTMLDivElement | null>(null);
 	let expandedTextarea = $state<HTMLTextAreaElement | null>(null);
 	let findInput = $state<HTMLInputElement | null>(null);
@@ -107,6 +108,7 @@
 		const textarea = expandedTextarea;
 		if (!textarea || readonly || disabled) return;
 		const previousFocus = document.activeElement as HTMLElement | null;
+		const scrollTop = expandedScroller?.scrollTop ?? 0;
 		textarea.focus({ preventScroll: true });
 		textarea.setSelectionRange(start, end);
 		if (!document.execCommand('insertText', false, text)) {
@@ -114,6 +116,7 @@
 			textarea.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText', data: text }));
 		}
 		previousFocus?.focus({ preventScroll: true });
+		void tick().then(() => { if (expandedScroller) expandedScroller.scrollTop = scrollTop; });
 	}
 
 	function replaceCurrent(): void {
@@ -161,7 +164,8 @@
 		void revealNonce;
 		const textarea = expandedTextarea;
 		const mirror = expandedMirror;
-		if (!open || !findOpen || !textarea || !mirror) return;
+		const scroller = expandedScroller;
+		if (!open || !findOpen || !textarea || !mirror || !scroller) return;
 		const { match, index, documentText } = untrack(() => ({ match: matches[current], index: current, documentText: value }));
 		if (!match) return;
 		let cancelled = false;
@@ -170,11 +174,8 @@
 			textarea.setSelectionRange(match.start, match.end);
 			const marker = mirror.querySelector<HTMLElement>(`[data-editor-match="${index}"]`);
 			if (!marker) return;
-			const target = textarea.scrollTop + marker.getBoundingClientRect().top
-				- mirror.getBoundingClientRect().top - textarea.clientHeight * 0.35;
-			textarea.scrollTop = Math.max(0, Math.min(target, textarea.scrollHeight - textarea.clientHeight));
-			mirror.scrollTop = textarea.scrollTop;
-			mirror.scrollLeft = textarea.scrollLeft;
+			scroller.scrollTop += marker.getBoundingClientRect().top
+				- scroller.getBoundingClientRect().top - scroller.clientHeight * 0.35;
 		});
 		return () => { cancelled = true; };
 	});
@@ -190,12 +191,6 @@
 		if (!restoreSelection) return;
 		restoreSelection = false;
 		event.currentTarget.setSelectionRange(selectionStart, selectionEnd);
-	}
-
-	function syncExpandedScroll(event: Event & { currentTarget: HTMLTextAreaElement }): void {
-		if (!expandedMirror) return;
-		expandedMirror.scrollTop = event.currentTarget.scrollTop;
-		expandedMirror.scrollLeft = event.currentTarget.scrollLeft;
 	}
 </script>
 
@@ -239,12 +234,12 @@
 	<div class="expanded-editor" {@attach fromAction(editorShortcuts)}>
 		<div class="editor-tools">
 			<div class="editor-tool-buttons">
-				<Button variant="ghost" size="sm" aria-expanded={findOpen} onclick={() => findOpen ? closeFind() : void showFind()}>
+				<Button variant="secondary" size="sm" aria-expanded={findOpen} onclick={() => findOpen ? closeFind() : void showFind()}>
 					<Icon name="search" class="w-3.5 h-3.5" />
 					Find &amp; replace
 				</Button>
 			{#if macroScope !== 'none'}
-				<Button variant="ghost" size="sm" aria-haspopup="dialog" onclick={() => { macrosOpen = true; }}>
+				<Button variant="secondary" size="sm" aria-haspopup="dialog" onclick={() => { macrosOpen = true; }}>
 					<Icon name="sparkles" class="w-3.5 h-3.5" />
 					Macros
 				</Button>
@@ -272,34 +267,35 @@
 				</div>
 			{/if}
 		</div>
-		<div class="expanded-body">
-			<div
-				bind:this={expandedMirror}
-				aria-hidden="true"
-				class="expanded-mirror panel-scroll {expandedClass}"
-			>
-				{#each paintedSegments as segment}
-					<span class={[`syntax-${segment.kind ?? ''}`, {
-						'editor-match': segment.match !== null,
-						'is-current': segment.match !== null && segment.match === current
-					}]}
-						data-editor-match={segment.match ?? undefined}>{segment.text}</span>
-				{/each}{'\u200b'}
+		<div bind:this={expandedScroller} class="expanded-body panel-scroll">
+			<div class="expanded-layers">
+				<div
+					bind:this={expandedMirror}
+					aria-hidden="true"
+					class="expanded-mirror {expandedClass}"
+				>
+					{#each paintedSegments as segment}
+						<span class={[`syntax-${segment.kind ?? ''}`, {
+							'editor-match': segment.match !== null,
+							'is-current': segment.match !== null && segment.match === current
+						}]}
+							data-editor-match={segment.match ?? undefined}>{segment.text}</span>
+					{/each}{'\u200b'}
+				</div>
+				<textarea
+					bind:this={expandedTextarea}
+					{placeholder}
+					{disabled}
+					{readonly}
+					{spellcheck}
+					{value}
+					oninput={(event) => onValueChange(event.currentTarget.value)}
+					onfocus={restoreCaret}
+					aria-label={dialogTitle}
+					data-dialog-initial-focus
+					class="expanded-textarea {expandedClass}"
+				></textarea>
 			</div>
-			<textarea
-				bind:this={expandedTextarea}
-				{placeholder}
-				{disabled}
-				{readonly}
-				{spellcheck}
-				{value}
-				oninput={(event) => onValueChange(event.currentTarget.value)}
-				onfocus={restoreCaret}
-				onscroll={syncExpandedScroll}
-				aria-label={dialogTitle}
-				data-dialog-initial-focus
-				class="expanded-textarea panel-scroll {expandedClass}"
-			></textarea>
 		</div>
 	</div>
 </Dialog>
@@ -332,13 +328,11 @@
 
 	.editor-tools {
 		flex-shrink: 0;
-		/* The title, this row's icons and the text share one left edge, 1.25rem in: what is
-		   left of it here is made up by each ghost button's own padding. */
-		padding: 0.4rem 0.45rem;
+		padding: 0.5rem 0.45rem;
 		border-bottom: 1px solid var(--color-border-subtle);
 	}
 
-	.editor-tool-buttons { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+	.editor-tool-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 
 	.editor-find {
 		display: flex;
@@ -420,19 +414,26 @@
 		--editor-syntax-bracket: #c792ea;
 		--editor-syntax-heading: #f78c6c;
 
-		position: relative;
 		flex: 1;
+		min-height: 0;
+		overflow-x: hidden;
+		overscroll-behavior: contain;
+	}
+
+	/* One scroller carries both layers, so the painted text moves with the finger. A textarea
+	   scrolling on its own left the mirror to follow from script, a beat behind. The mirror
+	   gives this box its height and the textarea lies over all of it. */
+	.expanded-layers {
+		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr);
-		min-height: 0;
+		min-height: 100%;
 	}
 
 	.expanded-mirror,
 	.expanded-textarea {
-		/* Both layers occupy one grid cell: identical rounding, wrapping and glyph metrics.
+		/* Identical boxes: the same rounding, wrapping and glyph metrics on both layers.
 		   Splitting text into colored spans must never move the native textarea's caret. */
-		grid-area: 1 / 1;
 		box-sizing: border-box;
 		min-width: 0;
 		/* JetBrains Mono, bundled so every platform draws the same face, whatever --font-mono is. */
@@ -455,8 +456,6 @@
 		border: 0;
 		overflow-anchor: none;
 		width: 100%;
-		height: 100%;
-		min-height: 0;
 		padding: clamp(1rem, 2.5vw, 1.75rem) 1.25rem;
 		padding-bottom: max(clamp(1rem, 2.5vw, 1.75rem), env(safe-area-inset-bottom));
 		line-height: 1.6;
@@ -465,23 +464,20 @@
 		word-break: normal;
 		tab-size: 4;
 		text-align: left;
-		scrollbar-gutter: stable;
 	}
 
 	.expanded-mirror {
-		overflow-x: hidden;
-		overflow-y: auto;
 		color: var(--color-text-primary);
 		pointer-events: none;
 		user-select: none;
-		scrollbar-color: transparent transparent;
 	}
 
 	.expanded-textarea {
-		position: relative;
+		position: absolute;
+		inset: 0;
 		z-index: 1;
-		overflow-x: hidden;
-		overflow-y: auto;
+		height: 100%;
+		overflow: hidden;
 		border: 0;
 		border-radius: 0;
 		outline: 0;
@@ -490,7 +486,6 @@
 		-webkit-text-fill-color: transparent;
 		caret-color: var(--color-text-primary);
 		resize: none;
-		overscroll-behavior: contain;
 	}
 
 	.expanded-textarea::placeholder {
@@ -533,8 +528,9 @@
 	}
 
 	@media (forced-colors: active) {
+		/* Hidden but still in flow: it is what gives the textarea its height. */
 		.expanded-mirror {
-			display: none;
+			visibility: hidden;
 		}
 
 		.expanded-textarea {
