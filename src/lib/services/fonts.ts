@@ -1,8 +1,8 @@
 /**
  * On-demand loader for the bundled font families in static/fonts/.
  *
- * app.html links only the default families (Newsreader, Manrope, JetBrains
- * Mono). Alternative body/UI fonts load here the first time the user picks
+ * app.html links only the default families (Newsreader, Manrope, Onest).
+ * Alternative body/UI fonts load here the first time the user picks
  * one, so nobody pays for fonts they never use. Everything is served from
  * this origin, with no network dependency. Each family injects one stylesheet
  * <link>; failures degrade silently to the stack's fallback fonts.

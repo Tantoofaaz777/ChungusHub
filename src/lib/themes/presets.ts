@@ -294,7 +294,8 @@ export const bodyFonts: FontOption[] = [
 	{
 		id: 'jetbrains-mono',
 		label: 'JetBrains Mono (mono)',
-		stack: "'JetBrains Mono', ui-monospace, monospace"
+		stack: "'JetBrains Mono', ui-monospace, monospace",
+		bundledFont: 'jetbrains-mono'
 	},
 	{
 		id: 'system',
@@ -312,7 +313,8 @@ export const uiFonts: FontOption[] = [
 	{
 		id: 'jetbrains-mono',
 		label: 'JetBrains Mono',
-		stack: "'JetBrains Mono', ui-monospace, monospace"
+		stack: "'JetBrains Mono', ui-monospace, monospace",
+		bundledFont: 'jetbrains-mono'
 	},
 	{
 		id: 'poppins',
@@ -381,7 +383,8 @@ export const uiFonts: FontOption[] = [
 	}
 ];
 
-export const FONT_MONO = "'JetBrains Mono', ui-monospace, monospace";
+/** Code and raw text. The name is historic: the face is Onest, which is not monospaced. */
+export const FONT_MONO = "'Onest', 'Segoe UI', system-ui, sans-serif";
 
 /** The house tint for quoted speech. A fixed hue, deliberately not the theme accent:
  *  story text must not shift because the chrome did (see `ProseColorSource`). */

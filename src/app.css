@@ -127,7 +127,7 @@
 	--theme-font-body: 'Newsreader', 'Iowan Old Style', Georgia, serif;
 	--theme-font-body-weight: 400;
 	--theme-font-ui: 'Manrope', 'Segoe UI', system-ui, sans-serif;
-	--theme-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+	--theme-font-mono: 'Onest', 'Segoe UI', system-ui, sans-serif;
 
 	/* User appearance knobs (see AppearanceState). */
 	--user-font-scale: 1;
@@ -2303,8 +2303,8 @@ input:not(
 	font-variant-ligatures: none !important;
 }
 
-/* Fields where characters must be told apart or line up (code, patterns, addresses, ids,
-   keys, raw prompts, numbers) stay monospaced: mark them with `font-mono`. */
+/* Fields of raw text (code, patterns, addresses, ids, keys, raw prompts, numbers) take the
+   face of --font-mono whatever the UI font is: mark them with `font-mono`. */
 :is(input, textarea).font-mono,
 input[type='number'],
 input[inputmode='numeric'],

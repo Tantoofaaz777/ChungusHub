@@ -436,8 +436,8 @@
 		   Splitting text into colored spans must never move the native textarea's caret. */
 		box-sizing: border-box;
 		min-width: 0;
-		/* JetBrains Mono, bundled so every platform draws the same face, whatever --font-mono is. */
-		font-family: 'JetBrains Mono', monospace !important;
+		/* Onest, bundled so every platform draws the same face, whatever --font-mono is. */
+		font-family: 'Onest', sans-serif !important;
 		font-size: 0.875rem;
 		font-weight: 400;
 		font-style: normal;
