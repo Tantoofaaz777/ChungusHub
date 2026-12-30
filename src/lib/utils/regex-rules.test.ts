@@ -533,6 +533,21 @@ describe('a carried rule the author shipped off', () => {
 	});
 });
 
+describe('\\u in a replacement', () => {
+	const filler = (over = {}) => rule({ pattern: '(^|["“.!?]\\s*)for the record,\\s*(\\w)', flags: 'gim', replacement: '$1\\u$2', scopes: ['display', 'response'], ...over });
+
+	test('capitalizes what the group brings in, on screen and in the saved reply', () => {
+		const line = '"For the record, you started it." For the record, ébrio.';
+		const want = '"You started it." Ébrio.';
+		expect(applyRegexRules(line, [filler({ pattern: '(^|["“.!?]\\s*)for the record,\\s*(\\p{L})', flags: 'gimu' })], 'assistant', 'display', 0)).toBe(want);
+		expect(applyResponseRegex('"For the record, you won." Ok.', [filler()], 'm')).toBe('"You won." Ok.');
+	});
+
+	test('is ordinary text unless a group reference follows', () => {
+		expect(applyRegexRules('a', [filler({ pattern: 'a', replacement: '\\ux' })], 'assistant', 'display', 0)).toBe('\\ux');
+	});
+});
+
 describe('applyResponseRegex', () => {
 	const ban = (over = {}) => rule({ pattern: '\\bChloe\\b', replacement: '{{pick:Maya,Nina,Lara,Iris,Vera}}', scopes: ['response'], flags: 'gi', ...over });
 

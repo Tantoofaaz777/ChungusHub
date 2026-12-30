@@ -355,6 +355,21 @@ function ruleApplies(rule: RegexRule, role: string, scope: RegexRuleScope, depth
  * alone. The rule editor's tester is not a caller: it runs the pattern directly,
  * because you are testing what it finds, not where it is allowed to look.
  */
+/** Stands where a `\u` was until the groups around it are filled in. Private-use characters,
+ *  so no story text collides with it. */
+const UPPER_MARK = '\uF8F0\uF8F1';
+
+/**
+ * `String.replace` with one addition: `\u` right before a `$` reference (`\u$1`, `\u$&`)
+ * capitalizes the first character it brings in. Anywhere else `\u` is ordinary text.
+ */
+export function replaceWithCase(text: string, re: RegExp, replacement: string): string {
+	if (!replacement.includes('\\u$')) return text.replace(re, replacement);
+	return text
+		.replace(re, replacement.replaceAll('\\u$', () => `${UPPER_MARK}$`))
+		.replace(new RegExp(`${UPPER_MARK}(.?)`, 'gsu'), (_, first: string) => first.toUpperCase());
+}
+
 export function applyRegexRules(
 	text: string,
 	rules: RegexRule[],
@@ -368,7 +383,7 @@ export function applyRegexRules(
 		if (!ruleApplies(rule, role, scope, depth)) continue;
 		const re = compile(rule.pattern, rule.flags);
 		if (!re) continue;
-		out = out.replace(re, rule.replacement);
+		out = replaceWithCase(out, re, rule.replacement);
 	}
 	return out;
 }
@@ -405,7 +420,7 @@ export function applyResponseRegex(text: string, rules: RegexRule[], messageSeed
 				(whole, name: string) => resolveCardCbs(name, { seed })?.replaceAll('$', '$$$$') ?? whole
 			);
 			at.lastIndex = match.index;
-			const replaced = source.replace(at, template);
+			const replaced = replaceWithCase(source, at, template);
 			const end = match.index + match[0].length;
 			next += source.slice(cursor, match.index) + replaced.slice(match.index, replaced.length - (source.length - end));
 			cursor = end;

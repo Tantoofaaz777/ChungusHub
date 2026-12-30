@@ -25,6 +25,7 @@
 		depthSentence,
 		normalizeRuleFlags,
 		regexRuleError,
+		replaceWithCase,
 		type RegexRule,
 		type RegexRuleRole,
 		type RegexRuleScope
@@ -104,7 +105,7 @@
 	// testing the pattern, not the routing.
 	let testOutput = $derived.by(() => {
 		if (error) return null;
-		return sampleText.replace(new RegExp(rule.pattern, rule.flags), rule.replacement);
+		return replaceWithCase(sampleText, new RegExp(rule.pattern, rule.flags), rule.replacement);
 	});
 
 	// DOM-sanity bound for the highlight layer, not a correctness limit: a match-everything
@@ -226,7 +227,7 @@
 				onValueChange={(value) => onPatch?.({ replacement: value })}
 				dialogTitle="Replace with"
 				expandLabel="Expand replacement text"
-				placeholder="$& = whole match, $1 = first group, empty removes the match"
+				placeholder="$& = whole match, $1 = first group, \\u$1 = capitalized, empty removes the match"
 				{readonly}
 				spellcheck={false}
 				rows={1}
