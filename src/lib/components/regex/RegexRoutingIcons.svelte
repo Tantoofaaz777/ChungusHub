@@ -26,7 +26,7 @@
 	<span class="rx-routing-sep"></span>
 	{#if rule.scopes.includes('display')}<Icon name="eye" class="w-3 h-3" />{/if}
 	{#if rule.scopes.includes('prompt')}<Icon name="upload" class="w-3 h-3" />{/if}
-	{#if rule.scopes.includes('response')}<Icon name="pencil" class="w-3 h-3" />{/if}
+	{#if rule.scopes.includes('response')}<Icon name="save" class="w-3 h-3" />{/if}
 	{#if bounded}
 		<span class="rx-routing-sep"></span>
 		<Icon name="clock" class="w-3 h-3" />

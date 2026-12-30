@@ -13,6 +13,7 @@
 		| 'trash'
 		| 'edit'
 		| 'pencil'
+		| 'save'
 		| 'bookOpen'
 		| 'users'
 		| 'user'
@@ -357,6 +358,12 @@
 		download: {
 			paths: [
 				'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4'
+			]
+		},
+		save: {
+			paths: [
+				'M5 4h11l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z',
+				'M8 4v5h7V4M8 20v-6h8v6'
 			]
 		},
 		upload: {

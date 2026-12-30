@@ -64,10 +64,10 @@
 		{ role: 'assistant', label: 'AI replies', icon: 'sparkles' }
 	];
 
-	const SCOPE_OPTIONS: { scope: RegexRuleScope; label: string; icon: 'eye' | 'upload' | 'pencil'; hint: string }[] = [
+	const SCOPE_OPTIONS: { scope: RegexRuleScope; label: string; icon: 'eye' | 'upload' | 'save'; hint: string }[] = [
 		{ scope: 'display', label: 'Chat display', icon: 'eye', hint: 'What you read in the transcript' },
 		{ scope: 'prompt', label: 'Outgoing prompt', icon: 'upload', hint: 'What the model receives as history' },
-		{ scope: 'response', label: 'Response', icon: 'pencil', hint: 'Permanently rewrites new AI replies as they are saved' }
+		{ scope: 'response', label: 'Response', icon: 'save', hint: 'Permanently rewrites new AI replies as they are saved' }
 	];
 
 	/** Toggle membership while keeping the canonical order stable. */
