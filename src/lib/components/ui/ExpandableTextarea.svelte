@@ -437,7 +437,7 @@
 		min-width: 0;
 		/* JetBrains Mono, bundled so every platform draws the same face, whatever --font-mono is. */
 		font-family: 'JetBrains Mono', monospace !important;
-		font-size: 1rem;
+		font-size: 0.875rem;
 		font-weight: 400;
 		font-style: normal;
 		font-kerning: none;
@@ -516,18 +516,14 @@
 	.syntax-separator { color: color-mix(in srgb, var(--color-text-muted) 60%, transparent) !important; }
 	.syntax-delimiter { color: color-mix(in srgb, var(--color-text-muted) 55%, transparent) !important; }
 
-	/* app.css raises touch form controls to 16px; the editor goes under that floor. The
-	   visible text belongs to the mirror rather than the textarea, so both layers must take
-	   the same size or the native caret wraps against different font metrics. */
 	@media (pointer: coarse) {
 		.editor-find-nav { width: 2.3rem; height: 2.3rem; }
-		.expanded-mirror,
-		.expanded-textarea {
-			font-size: 1rem;
-		}
 	}
 
-	/* iOS alone keeps the floor: Safari zooms the page into a focused field under 16px.
+	/* The editor goes under the 16px floor app.css puts on touch form controls. The visible
+	   text belongs to the mirror rather than the textarea, so both layers must always take
+	   the same size or the native caret wraps against different font metrics.
+	   iOS alone keeps the floor: Safari zooms the page into a focused field under 16px.
 	   The feature query is one only its engine on touch devices answers. */
 	@supports (-webkit-touch-callout: none) {
 		.expanded-mirror,
