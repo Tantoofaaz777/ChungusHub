@@ -23,6 +23,7 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 	const paint = new Uint8Array(text.length);
 	const lines: { start: number; end: number; body: number }[] = [];
 	const boundaries = new Set<number>();
+	const headings: [number, number][] = [];
 	let fence: { char: string; width: number; start: number } | null = null;
 
 	// Block syntax is line-local. A fence protects even an unfinished block while typing.
@@ -55,6 +56,7 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 			const rule = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(rest);
 			const list = /^[ \t]*([-+*]|\d{1,9}[.)])(?=[ \t]|$)/.exec(rest);
 			if (heading) {
+				headings.push([offset, start + line.length]);
 				const index = offset + heading[0].length - heading[1].length;
 				paint.fill(HEADING, index, index + heading[1].length);
 				const closing = /[ \t]+(#+)[ \t]*$/.exec(rest.slice(heading[0].length));
@@ -240,6 +242,9 @@ export function tokenizeEditorSyntax(text: string): EditorSyntaxSegment[] {
 		if (opens && remaining) stack.push({ start: i + width - remaining, remaining, width, closes });
 		i += width;
 	}
+
+	// A heading's words take its color last, so whatever it holds has kept its own.
+	for (const [start, end] of headings) for (let j = start; j < end; j++) paint[j] ||= HEADING;
 
 	const segments: EditorSyntaxSegment[] = [];
 	for (let start = 0; start < text.length;) {

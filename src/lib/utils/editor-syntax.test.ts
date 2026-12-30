@@ -66,10 +66,12 @@ describe('expanded editor paint-only syntax', () => {
 		expect(painted(String.raw`\\**bold**`, 'delimiter')).toBe('**|**');
 	});
 
-	test('headings color only their opening and optional closing markers', () => {
+	test('headings color their markers and words, and what they hold keeps its own color', () => {
 		const text = '# Title\n  ###### Deep title ##\n####### Not a heading\n#hashtag';
-		expect(painted(text, 'heading')).toBe('#|######|##');
-		expect(kindAt(text, 'Title')).toBe('plain');
+		expect(painted(text, 'heading')).toBe('# Title|  ###### Deep title ##');
+		expect(kindAt(text, 'Title')).toBe('heading');
+		expect(kindAt(text, 'Not a heading')).toBe('plain');
+		expect(painted('## Meet {{char}}\nbody', 'heading')).toBe('## Meet ');
 	});
 
 	test('unordered, numbered, task lists, nested quotes and rules color only their markers', () => {
