@@ -64,9 +64,10 @@
 		{ role: 'assistant', label: 'AI replies', icon: 'sparkles' }
 	];
 
-	const SCOPE_OPTIONS: { scope: RegexRuleScope; label: string; icon: 'eye' | 'upload'; hint: string }[] = [
+	const SCOPE_OPTIONS: { scope: RegexRuleScope; label: string; icon: 'eye' | 'upload' | 'pencil'; hint: string }[] = [
 		{ scope: 'display', label: 'Chat display', icon: 'eye', hint: 'What you read in the transcript' },
-		{ scope: 'prompt', label: 'Outgoing prompt', icon: 'upload', hint: 'What the model receives as history' }
+		{ scope: 'prompt', label: 'Outgoing prompt', icon: 'upload', hint: 'What the model receives as history' },
+		{ scope: 'response', label: 'Response', icon: 'pencil', hint: 'Permanently rewrites new AI replies as they are saved' }
 	];
 
 	/** Toggle membership while keeping the canonical order stable. */
@@ -266,7 +267,7 @@
 						disabled={readonly}
 						aria-pressed={rule.scopes.includes(opt.scope)}
 						title={opt.hint}
-						onclick={() => onPatch?.({ scopes: toggled(rule.scopes, opt.scope, ['display', 'prompt']) })}
+						onclick={() => onPatch?.({ scopes: toggled(rule.scopes, opt.scope, ['display', 'prompt', 'response']) })}
 					>
 						<Icon name={opt.icon} class="w-3 h-3" />
 						{opt.label}
@@ -275,6 +276,8 @@
 			</div>
 			{#if rule.scopes.length === 0}
 				<span class="rx-warn">Nothing selected, the rule is inert.</span>
+			{:else if rule.scopes.includes('response')}
+				<span class="rx-warn">Response edits new AI replies for good: turning the rule off won't restore them.</span>
 			{/if}
 		</div>
 

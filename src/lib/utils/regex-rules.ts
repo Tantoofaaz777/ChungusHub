@@ -7,15 +7,17 @@
  * the settings spine; this module is what the display path and prompt assembly
  * actually run.
  *
- * Rules are deliberately non-destructive: they rewrite what is DISPLAYED in the
- * chat transcript and/or what is SENT in the outgoing prompt, never the stored
- * message rows. Toggling a rule off instantly restores the original text.
+ * The 'display' and 'prompt' scopes are non-destructive: they rewrite what is shown
+ * in the transcript and/or sent in the outgoing prompt, never the stored message
+ * rows, so toggling a rule off restores the original text. The 'response' scope is
+ * the exception: it rewrites a new AI reply as the server saves it, for good.
  */
 
+import { resolveCardCbs } from '#lib/card-cbs.ts';
 import type { Message } from '#lib/types/chat.ts';
 
 export type RegexRuleRole = 'user' | 'assistant';
-export type RegexRuleScope = 'display' | 'prompt';
+export type RegexRuleScope = 'display' | 'prompt' | 'response';
 
 export interface RegexRule {
 	id: string;
@@ -52,7 +54,9 @@ export interface RegexRule {
 export const ALLOWED_RULE_FLAGS = 'gimsu';
 
 const ALL_ROLES: RegexRuleRole[] = ['user', 'assistant'];
-const ALL_SCOPES: RegexRuleScope[] = ['display', 'prompt'];
+const ALL_SCOPES: RegexRuleScope[] = ['display', 'prompt', 'response'];
+/** What a rule naming no scopes gets. 'response' edits saved text, so it is only ever opted into. */
+const DEFAULT_SCOPES: RegexRuleScope[] = ['display', 'prompt'];
 
 /** The starter pack: worked examples of common LLM-output cleanups, every one
  *  shipped disabled so nothing rewrites anyone's text until they opt in. They
@@ -183,7 +187,7 @@ function normalizeRoles(raw: unknown): RegexRuleRole[] {
 }
 
 function normalizeScopes(raw: unknown): RegexRuleScope[] {
-	if (!Array.isArray(raw)) return [...ALL_SCOPES];
+	if (!Array.isArray(raw)) return [...DEFAULT_SCOPES];
 	return ALL_SCOPES.filter((s) => raw.includes(s));
 }
 
@@ -311,7 +315,8 @@ export function routingSentence(rule: RuleReach): string {
 			: 'Applies to nothing: pick who it touches and where it rewrites.';
 	}
 	const who = rule.targets.map((t) => (t === 'user' ? 'your messages' : 'AI replies')).join(' & ');
-	const where = rule.scopes.map((s) => (s === 'display' ? 'chat display' : 'outgoing prompt')).join(' & ');
+	const names: Record<RegexRuleScope, string> = { display: 'chat display', prompt: 'outgoing prompt', response: 'saved reply' };
+	const where = rule.scopes.map((s) => names[s]).join(' & ');
 	const depth = depthSentence(rule);
 	return `Applies to ${who} · rewrites ${where}${depth ? ` · ${depth}` : ''}`;
 }
@@ -364,6 +369,46 @@ export function applyRegexRules(
 		const re = compile(rule.pattern, rule.flags);
 		if (!re) continue;
 		out = out.replace(re, rule.replacement);
+	}
+	return out;
+}
+
+/** The rules that can touch a reply as it is saved. A new reply is always turn 0. */
+export function responseRules(rules: RegexRule[]): RegexRule[] {
+	return rules.filter((rule) => ruleApplies(rule, 'assistant', 'response', 0));
+}
+
+/**
+ * Response-side application: the rewrite that gets stored. `{{pick}}` and the other draws in a
+ * replacement are resolved here, so the saved text holds the result. `{{pick}}` is seeded by the
+ * chat and the matched text (ignoring case), so one name keeps one substitute for the whole chat.
+ * Macros already in the reply are left alone.
+ */
+export function applyResponseRegex(text: string, rules: RegexRule[], chatId: string): string {
+	let out = text;
+	for (const rule of responseRules(rules)) {
+		const re = compile(rule.pattern, rule.flags);
+		if (!re) continue;
+		// Sticky, so each match is replaced where it stands: lookarounds still see their context.
+		const at = new RegExp(rule.pattern, rule.flags.replace('g', '') + 'y');
+		const source = out;
+		re.lastIndex = 0;
+		const matches = re.global ? [...source.matchAll(re)] : [re.exec(source)].filter((m) => m !== null);
+		let next = '';
+		let cursor = 0;
+		for (const match of matches) {
+			const seed = `${chatId}\0${match[0].toLowerCase()}`;
+			const template = rule.replacement.replace(
+				/\{\{\s*((?:random|pick|roll):[^{}]*?)\s*\}\}/gi,
+				(whole, name: string) => resolveCardCbs(name, { seed })?.replaceAll('$', '$$$$') ?? whole
+			);
+			at.lastIndex = match.index;
+			const replaced = source.replace(at, template);
+			const end = match.index + match[0].length;
+			next += source.slice(cursor, match.index) + replaced.slice(match.index, replaced.length - (source.length - end));
+			cursor = end;
+		}
+		out = next + source.slice(cursor);
 	}
 	return out;
 }
@@ -428,7 +473,7 @@ function isSillyTavernScript(raw: Record<string, unknown>): boolean {
  * and the depth bounds carry across unchanged: both formats count turns back
  * from the newest, so the numbers mean the same thing on both sides.
  * ST's "neither markdownOnly nor promptOnly" means a permanent edit of the
- * stored message. We never mutate stored rows, so it maps to both scopes.
+ * stored message. An import never turns that on by itself: it maps to display and prompt.
  */
 function fromSillyTavernScript(raw: SillyTavernRegexScript): RegexRule | null {
 	if (typeof raw.findRegex !== 'string' || raw.findRegex.length === 0) return null;

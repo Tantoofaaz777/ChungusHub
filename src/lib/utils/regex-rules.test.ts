@@ -13,6 +13,7 @@ import { describe, expect, test } from 'bun:test';
 import {
 	applyPromptRegex,
 	applyRegexRules,
+	applyResponseRegex,
 	createRegexRule,
 	DEFAULT_REGEX_RULES,
 	depthInverted,
@@ -529,5 +530,32 @@ describe('a carried rule the author shipped off', () => {
 
 	test('a shipped-on rule stops when the reader switches it off', () => {
 		expect(run({ always: false })).toBe('foo baz');
+	});
+});
+
+describe('applyResponseRegex', () => {
+	const ban = (over = {}) => rule({ pattern: '\\bChloe\\b', replacement: '{{pick:Maya,Nina,Lara,Iris,Vera}}', scopes: ['response'], flags: 'gi', ...over });
+
+	test('gives one name one substitute per chat, across replies and casing', () => {
+		const first = applyResponseRegex('Chloe smiled. "CHLOE?"', [ban()], 'chat-a');
+		const name = first.split(' ')[0];
+		expect(first).toBe(`${name} smiled. "${name}?"`);
+		expect(applyResponseRegex('Later, Chloe left.', [ban()], 'chat-a')).toBe(`Later, ${name} left.`);
+		const names = new Set(Array.from({ length: 40 }, (_, i) => applyResponseRegex('Chloe', [ban()], `chat-${i}`)));
+		expect(names.size).toBeGreaterThan(1);
+	});
+
+	test('keeps groups and lookarounds, and leaves other macros alone', () => {
+		const r = ban({ pattern: '(?<=Dr\\. )(Chen)', replacement: '$1-{{pick:Ito}} {{user}}', flags: 'g' });
+		expect(applyResponseRegex('Dr. Chen and Chen {{random:a,b}}', [r], 'c')).toBe('Dr. Chen-Ito {{user}} and Chen {{random:a,b}}');
+	});
+
+	test('runs only for enabled rules that target replies, in the response scope, at depth 0', () => {
+		for (const over of [{ enabled: false }, { targets: ['user'] }, { scopes: ['display', 'prompt'] }, { minDepth: 1 }])
+			expect(applyResponseRegex('Chloe', [ban(over)], 'c')).toBe('Chloe');
+	});
+
+	test('is never on by default', () => {
+		expect(parseRegexRulesImport(JSON.stringify({ pattern: 'a' }))[0].scopes).toEqual(['display', 'prompt']);
 	});
 });

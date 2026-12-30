@@ -21,6 +21,7 @@ import { db } from '#lib/services/database.ts';
 import { presetService } from '#lib/services/presets.svelte.ts';
 import { lorebookSettingsStore } from '#lib/lorebook/settings.svelte.ts';
 import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
+import { responseRules, type RegexRule } from '#lib/utils/regex-rules.ts';
 import { featurePromptsStore } from '#lib/stores/featurePrompts.svelte.ts';
 import {
 	chatLorebookClaim,
@@ -74,6 +75,8 @@ export interface BuiltPrompt {
 	 *  the turn's commit spends exactly what rode it, and the texts stay here for the chat's
 	 *  reuse list, which is per-chat state the server does not author (architecture/engines.md). */
 	oneShotSteering: { id: string; text: string }[];
+	/** 'response'-scope regex rules in force for this chat, for the commit to apply. */
+	responseRules?: RegexRule[];
 }
 
 /**
@@ -188,6 +191,7 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 	// composer's meter runs, so the price on screen is the price of the request.
 	const promptTarget = resolvePromptTarget(chat, context.target ?? 'primary');
 
+	const regexRules = regexRulesStore.effectiveFor(preset, character?.identity.regexRules);
 	const { messages, lorebook, continuationSent } = await withTokenizers(() => assemblePrompt({
 		authorsNote: chatAuthorsNote(chat),
 		// Read against the turns this request carries, so a regenerated reply never sees an
@@ -210,7 +214,7 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 		model: promptTarget.model,
 		postProcessing: promptTarget.postProcessing,
 		contextBudget: promptTarget.contextBudget,
-		regexRules: regexRulesStore.effectiveFor(preset, character?.identity.regexRules),
+		regexRules,
 		continuation: context.continuation,
 		steering: resolvedSteering.length
 			? {
@@ -220,5 +224,5 @@ export async function buildPromptMessages(context: PromptBuildContext): Promise<
 			: undefined
 	}));
 
-	return { messages, target: promptTarget.target, lorebook, continuationSent, oneShotSteering };
+	return { messages, target: promptTarget.target, lorebook, continuationSent, oneShotSteering, responseRules: responseRules(regexRules) };
 }

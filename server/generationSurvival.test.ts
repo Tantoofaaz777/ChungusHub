@@ -274,6 +274,24 @@ afterAll(async () => {
 });
 
 describe('a generation outlives its socket (architecture/server-core.md, WebSocket protocol)', () => {
+	test('response-scope regex rules rewrite what is stored, for a new reply and a continuation', async () => {
+		const responseRules = [{ id: 'ban', pattern: '\\bworld\\b', flags: 'g', replacement: '{{pick:moon}}', enabled: true, targets: ['assistant'], scopes: ['response'] }];
+		const { chatId, userTurnId } = await seedChat(), socket = await openSocket();
+		try {
+			const done = collect(socket, frames => frames.some(frame => frame.t === 'llm-done'));
+			socket.send(generateRequest(crypto.randomUUID(), { chatId, parentId: userTurnId, expectedLeafId: userTurnId,
+				claimsRoot: false, spendSteeringIds: [], responseRules, placement: await rpc('getConversationPlacement', [chatId, 'append']) }));
+			await done;
+			expect((await rpc('getMessagesByChat', [chatId]) as any[]).at(-1)!.content).toBe('Hello moon.');
+
+			const { chatId: continued, continuation } = await seedContinuation();
+			const extended = collect(socket, frames => frames.some(frame => frame.t === 'llm-done'));
+			socket.send(continueRequest(crypto.randomUUID(), { ...continuation, responseRules }));
+			await extended;
+			expect((await rpc('getMessagesByChat', [continued]) as any[]).at(-1)!.content).toBe('Start. Hello moon.');
+		} finally { socket.close(); }
+	}, 30_000);
+
 	test('an old client cannot mutate the new conversation format', async () => {
 		const before = await rpc('getAllChats', []);
 		const response = await fetch(`${origin}/api/rpc/db`, { method: 'POST', headers: { 'Content-Type': 'application/json' },

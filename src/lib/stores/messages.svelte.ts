@@ -233,7 +233,8 @@ class MessageStore {
 					replaceMessageIds: placement?.replaceMessageIds,
 					claimsRoot: parentId === null,
 					lorebook,
-					spendSteeringIds: oneShotSteering.map((note) => note.id)
+					spendSteeringIds: oneShotSteering.map((note) => note.id),
+					responseRules: prompt.responseRules
 				}
 			});
 
@@ -785,7 +786,7 @@ class MessageStore {
 			const result = await llmService.complete(callTarget, {
 				messages,
 				source: 'continue',
-				continuation: continuation ? { ...continuation, continuationSent: continuationSent ?? target.content, spendSteeringIds: oneShotSteering.map(note => note.id) } : undefined,
+				continuation: continuation ? { ...continuation, continuationSent: continuationSent ?? target.content, spendSteeringIds: oneShotSteering.map(note => note.id), responseRules: prompt.responseRules } : undefined,
 				onToken: (token) => {
 					chatStore.appendStreamingContent(token);
 				},
@@ -914,7 +915,7 @@ class MessageStore {
 			// {{chatHistory}} injects the direction as the one user turn. Rides the engine
 			// target: Opening Scene resolves to its own assignment on the Connections page,
 			// and assembly must follow the serving connection.
-			const { messages, target: callTarget, lorebook, oneShotSteering } = await buildPromptMessages({
+			const { messages, target: callTarget, lorebook, oneShotSteering, responseRules } = await buildPromptMessages({
 				chatId: chat.id,
 				chatMessages: [virtualUserMessage],
 				target: { engine: 'opening-scene' }
@@ -952,7 +953,8 @@ class MessageStore {
 						: undefined,
 					claimsRoot: true,
 					lorebook,
-					spendSteeringIds: oneShotSteering.map((note) => note.id)
+					spendSteeringIds: oneShotSteering.map((note) => note.id),
+					responseRules
 				}
 			});
 

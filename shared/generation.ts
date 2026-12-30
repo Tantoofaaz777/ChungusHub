@@ -12,6 +12,7 @@ import { isContinuationContext, isConversationPlacement, type ContinuationContex
 export interface ContinuationCommit extends ContinuationContext {
 	continuationSent: string;
 	spendSteeringIds: string[];
+	responseRules?: unknown[];
 }
 export interface ContinuationBase {
 	content: string;
@@ -46,6 +47,8 @@ export interface GenerationCommit {
 	spendSteeringIds: string[];
 	/** Snapshot of sibling subtrees to replace, only after a complete reply is saved. */
 	replaceMessageIds?: string[];
+	/** 'response'-scope regex rules, applied to the reply before it is written. */
+	responseRules?: unknown[];
 }
 
 /** Whether an inbound placement is shaped like one. Every field is checked, `spendSteeringIds`
