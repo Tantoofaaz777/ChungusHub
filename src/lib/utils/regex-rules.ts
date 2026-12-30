@@ -381,10 +381,12 @@ export function responseRules(rules: RegexRule[]): RegexRule[] {
 /**
  * Response-side application: the rewrite that gets stored. `{{pick}}` and the other draws in a
  * replacement are resolved here, so the saved text holds the result. `{{pick}}` is seeded by the
- * chat and the matched text (ignoring case), so one name keeps one substitute for the whole chat.
+ * message and the matched text (ignoring case), so one name keeps one substitute throughout that
+ * message, and the next message draws again. `messageSeed` is the reply's variant id, which a
+ * continuation of it shares.
  * Macros already in the reply are left alone.
  */
-export function applyResponseRegex(text: string, rules: RegexRule[], chatId: string): string {
+export function applyResponseRegex(text: string, rules: RegexRule[], messageSeed: string): string {
 	let out = text;
 	for (const rule of responseRules(rules)) {
 		const re = compile(rule.pattern, rule.flags);
@@ -397,7 +399,7 @@ export function applyResponseRegex(text: string, rules: RegexRule[], chatId: str
 		let next = '';
 		let cursor = 0;
 		for (const match of matches) {
-			const seed = `${chatId}\0${match[0].toLowerCase()}`;
+			const seed = `${messageSeed}\0${match[0].toLowerCase()}`;
 			const template = rule.replacement.replace(
 				/\{\{\s*((?:random|pick|roll):[^{}]*?)\s*\}\}/gi,
 				(whole, name: string) => resolveCardCbs(name, { seed })?.replaceAll('$', '$$$$') ?? whole

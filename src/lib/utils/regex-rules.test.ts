@@ -536,12 +536,12 @@ describe('a carried rule the author shipped off', () => {
 describe('applyResponseRegex', () => {
 	const ban = (over = {}) => rule({ pattern: '\\bChloe\\b', replacement: '{{pick:Maya,Nina,Lara,Iris,Vera}}', scopes: ['response'], flags: 'gi', ...over });
 
-	test('gives one name one substitute per chat, across replies and casing', () => {
-		const first = applyResponseRegex('Chloe smiled. "CHLOE?"', [ban()], 'chat-a');
+	test('gives one name one substitute per message, whatever its casing', () => {
+		const first = applyResponseRegex('Chloe smiled. "CHLOE?"', [ban()], 'message-a');
 		const name = first.split(' ')[0];
 		expect(first).toBe(`${name} smiled. "${name}?"`);
-		expect(applyResponseRegex('Later, Chloe left.', [ban()], 'chat-a')).toBe(`Later, ${name} left.`);
-		const names = new Set(Array.from({ length: 40 }, (_, i) => applyResponseRegex('Chloe', [ban()], `chat-${i}`)));
+		expect(applyResponseRegex('Later, Chloe left.', [ban()], 'message-a')).toBe(`Later, ${name} left.`);
+		const names = new Set(Array.from({ length: 40 }, (_, i) => applyResponseRegex('Chloe', [ban()], `message-${i}`)));
 		expect(names.size).toBeGreaterThan(1);
 	});
 

@@ -31,6 +31,7 @@ import {
 } from './access';
 import * as security from './security';
 import { installInfo } from './about';
+import { randomUUID } from 'node:crypto';
 import { LATEST_SCHEMA_VERSION, MUTATION_SCOPES, OPTIMIZE_INTERVAL_MS, callDbMethod, schemaVersionOnDisk, hasLegacyConversationsOnDisk, serverDb } from './db';
 import type { SyncScope } from '../shared/sync';
 import { isGenerationCommit, isContinuationCommit, type GenerationCommit, type ContinuationCommit, type ContinuationBase } from '../shared/generation';
@@ -1102,10 +1103,10 @@ async function handleApi(req: Request, url: URL, clientIp: string | null): Promi
  * (architecture/chat-sessions.md).
  */
 /** The reply as it gets stored. A rule that fails must never cost a reply already paid for. */
-function rewriteReply(content: string, rules: unknown[] | undefined, chatId: string): string {
+function rewriteReply(content: string, rules: unknown[] | undefined, variantId: string): string {
 	if (!Array.isArray(rules)) return content;
 	try {
-		return applyResponseRegex(content, normalizeRegexRules(rules), chatId);
+		return applyResponseRegex(content, normalizeRegexRules(rules), variantId);
 	} catch (error) {
 		console.warn('[regex] could not rewrite a reply:', error);
 		return content;
@@ -1122,13 +1123,16 @@ function commitGeneration(
 	// has nothing worth a row.
 	if (result.finishReason === 'cancelled' && !result.content.trim()) return null;
 
+	// Chosen here so the response rules can draw by it before the reply is written.
+	const variantId = randomUUID();
 	const landed = serverDb.commitGeneratedTurn({
+		variantId,
 		chatId: commit.chatId,
 		placement: commit.placement,
 		parentId: commit.parentId,
 		expectedLeafId: commit.expectedLeafId,
 		claimsRoot: commit.claimsRoot,
-		content: rewriteReply(result.content, commit.responseRules, commit.chatId),
+		content: rewriteReply(result.content, commit.responseRules, variantId),
 		thinking: result.thinking ?? null,
 		model: result.model,
 		provider: result.provider,
@@ -1419,7 +1423,7 @@ async function handleLlm(ws: ServerWebSocket<SocketData>, msg: {
 				})
 			: msg.continuation && continuationBase
 				? serverDb.commitMessageContinuation(msg.continuation, continuationBase, {
-					content: rewriteReply(result.content, msg.continuation.responseRules, msg.continuation.chatId), thinking: result.thinking ?? null,
+					content: rewriteReply(result.content, msg.continuation.responseRules, msg.continuation.variantId), thinking: result.thinking ?? null,
 					tokensPrompt: result.usage.promptTokens, tokensCompletion: result.usage.completionTokens,
 					finishReason: result.finishReason, generationMs: Math.round(performance.now() - startedAt),
 					reasoningMs: thinkingFirstAt === null || thinkingLastAt === null ? null : Math.round(thinkingLastAt - thinkingFirstAt)

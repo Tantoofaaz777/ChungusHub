@@ -1,3 +1,4 @@
+import { applyResponseRegex } from '../src/lib/utils/regex-rules';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -275,20 +276,34 @@ afterAll(async () => {
 
 describe('a generation outlives its socket (architecture/server-core.md, WebSocket protocol)', () => {
 	test('response-scope regex rules rewrite what is stored, for a new reply and a continuation', async () => {
-		const responseRules = [{ id: 'ban', pattern: '\\bworld\\b', flags: 'g', replacement: '{{pick:moon}}', enabled: true, targets: ['assistant'], scopes: ['response'] }];
+		const list = Array.from({ length: 200 }, (_, i) => `moon${i}`).join(',');
+		const responseRules = [{ id: 'ban', pattern: '\\bworld\\b', flags: 'g', replacement: `{{pick:${list}}}`, enabled: true, targets: ['assistant'], scopes: ['response'] }];
 		const { chatId, userTurnId } = await seedChat(), socket = await openSocket();
 		try {
 			const done = collect(socket, frames => frames.some(frame => frame.t === 'llm-done'));
 			socket.send(generateRequest(crypto.randomUUID(), { chatId, parentId: userTurnId, expectedLeafId: userTurnId,
 				claimsRoot: false, spendSteeringIds: [], responseRules, placement: await rpc('getConversationPlacement', [chatId, 'append']) }));
 			await done;
-			expect((await rpc('getMessagesByChat', [chatId]) as any[]).at(-1)!.content).toBe('Hello moon.');
+			const reply = (await rpc('getMessagesByChat', [chatId]) as any[]).at(-1)!;
+			// Drawn by the variant id the reply ends up with, which is what a continuation draws by.
+			const drawn = (seed: string) => applyResponseRegex('Hello world.', responseRules as any, seed);
+			expect(reply.content).toBe(drawn(reply.selectedVariantId ?? reply.id));
+
+			// A swipe is stored by another path, and is drawn by its own id too.
+			const swiped = collect(socket, frames => frames.some(frame => frame.t === 'llm-done'));
+			socket.send(generateRequest(crypto.randomUUID(), { chatId, parentId: userTurnId, expectedLeafId: reply.id,
+				claimsRoot: false, spendSteeringIds: [], responseRules, placement: await rpc('getConversationPlacement', [chatId, 'add_variant']) }));
+			await swiped;
+			const swipe = (await rpc('getMessagesByChat', [chatId]) as any[]).at(-1)!;
+			expect(swipe.selectedVariantId).not.toBe(reply.selectedVariantId);
+			expect(swipe.content).toBe(drawn(swipe.selectedVariantId));
 
 			const { chatId: continued, continuation } = await seedContinuation();
 			const extended = collect(socket, frames => frames.some(frame => frame.t === 'llm-done'));
 			socket.send(continueRequest(crypto.randomUUID(), { ...continuation, responseRules }));
 			await extended;
-			expect((await rpc('getMessagesByChat', [continued]) as any[]).at(-1)!.content).toBe('Start. Hello moon.');
+			const after = (await rpc('getMessagesByChat', [continued]) as any[]).at(-1)!;
+			expect(after.content).toBe(`Start. ${drawn(continuation.variantId)}`);
 		} finally { socket.close(); }
 	}, 30_000);
 

@@ -174,10 +174,9 @@ export class ConversationStorage {
 		if (variant.id === turn.selected_variant_id) return;
 		this.project(turn, variant.id, variant, this.bump(turn.chat_id));
 	}
-	add(messageId: string, payload: Row, select = true): string {
+	add(messageId: string, payload: Row, select = true, id: string = randomUUID()): string {
 		const turn = this.turn(messageId);
 		this.assertLast(turn);
-		const id = randomUUID();
 		const ordinal = this.one('SELECT COALESCE(MAX(ordinal), -1) + 1 AS n FROM message_variants WHERE message_id = ?', [messageId])!.n;
 		this.insert('message_variants', { id, message_id: messageId, ordinal, payload_json: JSON.stringify(payload) });
 		const rev = this.bump(turn.chat_id);

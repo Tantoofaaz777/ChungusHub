@@ -1481,6 +1481,8 @@ class ServerDatabase {
 	 * to hang is a real failure rather than a race to absorb quietly.
 	 */
 	commitGeneratedTurn(commit: {
+		/** The id the new reply takes: its variant's, and its row's when it is a new turn. */
+		variantId?: string;
 		placement?: ConversationPlacement;
 		chatId: string;
 		/** The row the turn hangs under; null lands a root sibling (an opening scene). */
@@ -1539,7 +1541,7 @@ class ServerDatabase {
 				}
 			}
 
-			const messageId = randomUUID();
+			const messageId = commit.variantId ?? randomUUID();
 			this.insertMessage({
 				id: messageId,
 				chatId: commit.chatId,
@@ -1727,7 +1729,7 @@ class ServerDatabase {
 			if (conflict) return { recoveryId: this.conversations.recover(commit.chatId, conflict, commit), conflict };
 			let messageId: string;
 			if (placement.operation === 'append') {
-				messageId = randomUUID();
+				messageId = commit.variantId ?? randomUUID();
 				this.insertMessage({ ...commit, id: messageId, chatId: commit.chatId, parentId: current!.expectedLeafId,
 					role: 'assistant', createdAt: Date.now() });
 				this.updateChat({ id: commit.chatId, activeLeafId: messageId,
@@ -1741,7 +1743,7 @@ class ServerDatabase {
 					return { recoveryId: this.conversations.recover(commit.chatId, conflict, commit), conflict };
 				}
 				const selected = current!.expectedVariantId === placement.expectedVariantId && current!.expectedRevision === placement.expectedRevision;
-				this.conversations.add(messageId, variantPayload({ ...commit, createdAt: Date.now(), excludedFromPrompt: false, isBookmarked: false }), selected);
+				this.conversations.add(messageId, variantPayload({ ...commit, createdAt: Date.now(), excludedFromPrompt: false, isBookmarked: false }), selected, commit.variantId);
 				if (placement.operation === 'replace_variants') for (const id of replacements) {
 					removedImages.push(...this.conversations.images(previous.find(v => v.id === id)!));
 					this.execute('DELETE FROM message_variants WHERE id = ? AND message_id = ?', [id, messageId]);
