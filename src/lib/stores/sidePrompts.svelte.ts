@@ -3,7 +3,8 @@
  *
  * A run shows in the strip above the composer and opens the dialog once there is an answer to
  * review. Nothing is saved until the reader saves it, and closing the dialog keeps the answer,
- * so a stray click never throws a generation away.
+ * so a stray click never throws a generation away. An answer written by hand goes through the
+ * same review and save, without a run.
  */
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { uiStore } from '#lib/stores/ui.svelte.ts';
@@ -29,6 +30,8 @@ export interface SidePromptDraft {
 	model: string;
 	reasoning: string;
 	response: string;
+	/** Set on an answer written by hand: the text its editor opened with. */
+	written?: string;
 }
 
 class SidePromptStore {
@@ -44,6 +47,8 @@ class SidePromptStore {
 
 	close(): void {
 		this.open = false;
+		// A hand-written answer nobody typed in holds no work, and would block the next run.
+		if (this.draft?.written !== undefined && this.draft.content === this.draft.written) this.draft = null;
 	}
 
 	private async loadOpenChat(): Promise<void> {
@@ -85,6 +90,38 @@ class SidePromptStore {
 		const draft = this.draft;
 		if (!draft) return null;
 		return draft.phase === 'error' ? null : 'Save or discard the current side prompt answer first';
+	}
+
+	/** Write an answer by hand for a range: it opens on the answer in force, ready to rewrite,
+	 *  and saves like a run's. No model is called, so the engine switch does not apply. */
+	async write(promptId: string, from?: number, to?: number): Promise<void> {
+		const refused = this.busy();
+		if (refused) {
+			toastStore.warning(refused);
+			return;
+		}
+		const chatId = chatStore.activeChatId;
+		if (!chatId) return;
+		try { await sidePromptResultsStore.load(chatId); }
+		catch (error) {
+			toastStore.failed('load side prompt results', error);
+			return;
+		}
+		if (chatStore.activeChatId !== chatId || this.busy()) return;
+		const path = chatStore.currentChatState?.activePath ?? [];
+		const range = resolveTurnRange(path.length, from, to);
+		if (!range) {
+			toastStore.warning(path.length ? `This story runs from turn 1 to ${path.length}` : 'This chat has no turns yet');
+			return;
+		}
+		const anchor = path[range.to - 1];
+		const content = activeSideResults(sidePromptResultsStore.results, path).get(promptId)?.content ?? '';
+		this.draft = {
+			id: crypto.randomUUID(), chatId, promptId, from: range.from, to: range.to,
+			anchorId: anchor.id, anchorVariantId: anchor.selectedVariantId ?? null,
+			content, written: content, phase: 'ready', error: '', model: '', reasoning: '', response: ''
+		};
+		this.open = true;
 	}
 
 	async run(promptId: string, from?: number, to?: number): Promise<void> {

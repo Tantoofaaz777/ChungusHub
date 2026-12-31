@@ -24,6 +24,10 @@ The prompt is the `system` message; the range, minus turns hidden from the promp
 
 A run shows in a strip above the composer ([`SidePromptPanel.svelte`](../src/lib/components/chat/SidePromptPanel.svelte)), where it can be stopped or retried; the dialog opens by itself once the answer is ready to review.
 
+## Writing by hand
+
+The pencil beside the run button in the dialog (**Write by hand**) skips the request. It opens the review editor on the answer in force (empty when there is none), anchored like a run over the same range, and saves the same way. It works with the engine off, since nothing is sent. Closing the dialog without changing the text drops the draft.
+
 ## Which answer prints
 
 An answer is anchored on the last turn of its range and on that turn's response version. `activeSideResults` picks, per prompt, the newest answer whose anchor is on the path being sent, so a swipe or a branch never prints an answer read from the other one, and regenerating a reply reads the answer from before it. Saving again up to the same response replaces that answer; answers anchored elsewhere are kept. Editing an anchor turn's text does not retire its answer.

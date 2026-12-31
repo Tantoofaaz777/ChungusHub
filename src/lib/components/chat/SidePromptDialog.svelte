@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * The open chat's side prompts: run one over a range, review the answer before it is
-	 * saved, and read or rewrite what is saved. Reached by the chat menu, and by `/sideprompt` while an answer waits.
+	 * The open chat's side prompts: run one over a range or write its answer by hand, review it
+	 * before it is saved, and read or rewrite what is saved. Reached by the chat menu, and by `/sideprompt` while an answer waits.
 	 */
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -74,9 +74,11 @@
 				class="input-base px-3 py-2 text-text-primary side-content" />
 			<div class="actions">
 				<Button variant="ghost" size="sm" onclick={() => sidePromptStore.discard()} disabled={sidePromptStore.saving}>Discard</Button>
-				<Button variant="secondary" size="sm" onclick={() => sidePromptStore.regenerate()} disabled={sidePromptStore.saving}>
-					<Icon name="refresh" class="w-4 h-4" />Regenerate
-				</Button>
+				{#if draft.written === undefined}
+					<Button variant="secondary" size="sm" onclick={() => sidePromptStore.regenerate()} disabled={sidePromptStore.saving}>
+						<Icon name="refresh" class="w-4 h-4" />Regenerate
+					</Button>
+				{/if}
 				<Button size="sm" onclick={() => sidePromptStore.save()} disabled={sidePromptStore.saving || !draft.content.trim()}>
 					{sidePromptStore.saving ? 'Saving…' : 'Save'}
 				</Button>
@@ -99,8 +101,10 @@
 								<strong>{prompt.name}</strong>
 								<span>{result ? `Saved from messages ${result.fromTurn}-${result.toTurn}` : 'Nothing saved on this branch'}</span>
 							</div>
-							<Button variant="secondary" size="sm" disabled={!featurePromptsStore.sidePromptsEnabled || !path.length}
-								onclick={() => sidePromptStore.run(prompt.id, from ?? undefined, to ?? undefined)}>Run</Button>
+							<Button variant="ghost" size="sm" class="row-action" disabled={!path.length} aria-label="Write {prompt.name} by hand" title="Write by hand"
+								onclick={() => sidePromptStore.write(prompt.id, from ?? undefined, to ?? undefined)}><Icon name="pencil" class="w-4 h-4" /></Button>
+							<Button variant="secondary" size="sm" class="row-action" disabled={!featurePromptsStore.sidePromptsEnabled || !path.length} aria-label="Run {prompt.name}" title="Run"
+								onclick={() => sidePromptStore.run(prompt.id, from ?? undefined, to ?? undefined)}><Icon name="play" class="w-4 h-4" /></Button>
 						</div>
 						{#if result}
 							{const text = $derived(edits[result.id] ?? result.content)}
@@ -142,6 +146,8 @@
 	ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 	li { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.65rem 0.75rem; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-tertiary); }
 	.row { display: flex; align-items: center; gap: 0.75rem; }
+	.row :global(.row-action) { width: 2.1rem; height: 2.1rem; flex-shrink: 0; padding: 0; }
+	@media (pointer: coarse) { .row :global(.row-action) { width: 2.3rem; height: 2.3rem; } }
 	.name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 	.name strong { font-size: 0.85rem; color: var(--color-text-primary); }
 	.name span { font-size: 0.72rem; color: var(--color-text-muted); }
