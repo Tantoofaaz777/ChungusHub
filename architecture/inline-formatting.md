@@ -25,4 +25,8 @@ Position, offsets, z-index, transforms, dimensions, display/flex/grid, floats, a
 
 Details panels retain their dark/accent defaults. Inline formatting may customize typography, spacing, borders and backgrounds, but the summary's end padding reserves the arrow slot. The arrow stays centred with multiline titles and custom font sizes. The existing DOM patcher preserves open/closed state when streaming text is reconciled.
 
+## Icons
+
+A reply or a display regex cannot bring its own images or SVG. It can ask for one of the app's icons with an empty span: `<span class="cg-icon cg-icon-time"></span>` (sun on the horizon), `cg-icon-weather` (thermometer), `cg-icon-location` (pin on the ground), `cg-icon-date` (calendar) or `cg-icon-biohazard`. `app.css` draws them as masks, so they follow the text's size and colour (`style="color: ..."` works on the span) and load nothing. A new icon is one more `.cg-icon-*` rule there; the sanitizer needs no change.
+
 `inline-decoration.test.ts` covers imported panel headers, all supported property groups, numeric boundaries, idempotent font-size clamps, malformed gradients, unknown properties and resource/positioning payloads. Browser validation must also exercise actual display-regex replacements, details toggling and narrow viewports.
