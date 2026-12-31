@@ -127,6 +127,20 @@
 		overflow: auto;
 		font-size: 0.84rem;
 		line-height: 1.5;
+		/* A link or a marker with no spaces breaks, rather than widening the whole box. */
+		overflow-wrap: anywhere;
+	}
+
+	/* Drafts land in code blocks (an indented line is enough), and are read, not copied
+	   column by column: they wrap like the rest. */
+	.reasoning-content :global(pre) {
+		white-space: pre-wrap;
+	}
+
+	/* The numbers hang in this indent, and the scroll box cuts whatever sticks out of it:
+	   the story's indent is too narrow for two digits, so "12." read as "2.". */
+	.reasoning-content :global(ol) {
+		padding-left: 2.3em;
 	}
 
 	.reasoning-content :global(p) {
