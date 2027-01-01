@@ -695,7 +695,7 @@ class ChatStore {
 				// The active chat was deleted elsewhere. Fall to another chat of
 				// the same character when one survives, else land on welcome: a sync
 				// must neither invent new rows nor teleport into an unrelated story.
-				const sibling = prevCharacterId
+				const sibling = prevCharacterId && !uiStore.welcomeOpen
 					? this.sortedChats.find((c) => c.characterId === prevCharacterId)
 					: undefined;
 				if (sibling) {
@@ -818,10 +818,14 @@ class ChatStore {
 	 * character deletion) return to the welcome landing, never teleport into an unrelated
 	 * story. Called with the row already out of `this.chats`, so the sibling search cannot
 	 * pick what was just deleted.
+	 *
+	 * None of that applies while Home covers the chat (Android's back button leaves it open
+	 * underneath): the reader is managing the list, so nothing opens and nothing is born.
 	 */
 	private async routeAfterDelete(chat: Chat): Promise<void> {
 		// The living bound character, or null when the chat had none / it was deleted.
 		const characterId =
+			!uiStore.welcomeOpen &&
 			chat.characterId !== null &&
 			characterLibraryStore.entries.some((e) => e.id === chat.characterId)
 				? chat.characterId

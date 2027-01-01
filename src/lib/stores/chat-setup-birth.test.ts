@@ -941,3 +941,16 @@ describe("a chat's preset controls", () => {
 		expect(sent(chatId, APP_PRESET)).toEqual({ tone: 'warm' });
 	});
 });
+
+test('deleting the open chat from Home stays on Home and starts no chat', async () => {
+	const characterId = await character();
+	const first = await chatStore.createChat({ characterId, personaId: appPersonaId });
+	const second = await chatStore.createChat({ characterId, personaId: appPersonaId });
+	uiStore.openWelcome();
+
+	await chatStore.deleteChats([first, second]);
+
+	expect(server.chats.size).toBe(0);
+	expect(chatStore.activeChatId).toBeNull();
+	expect(uiStore.welcomeOpen).toBe(true);
+});
