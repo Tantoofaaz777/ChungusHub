@@ -4,7 +4,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { openChatSetup } from '#lib/stores/openChatSetup.svelte.ts';
 	import { regexRulesStore } from '#lib/stores/regex-rules.svelte.ts';
-	import { storyRoleName } from '#lib/types/library.ts';
+	import { personaForms, storyRoleName } from '#lib/types/library.ts';
 	import { displaySelfRefs } from '#lib/macros.ts';
 	import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
 	import { presetToggles } from '#lib/utils/chat-toggles.ts';
@@ -22,7 +22,7 @@
 	const preset = $derived(openChatSetup.preset);
 	const cardRules = $derived(characterLibraryStore.regexRulesFor(chatStore.activeChat?.characterId));
 	const html = $derived(renderMarkdown(displaySelfRefs(
-		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset, cardRules), presetToggles(preset, chatStore.activeChat)), charName, userName, openChatSetup.persona?.identity.pronouns)));
+		applyIfBlocks(regexRulesStore.forDisplay(message.content, message.role, depth, preset, cardRules), presetToggles(preset, chatStore.activeChat)), charName, userName, openChatSetup.persona ? personaForms(openChatSetup.persona.identity) : undefined)));
 	const images = $derived((message.attachments ?? []).filter(attachment => attachment.kind === 'image').map(attachment => attachment.path));
 	let viewerIndex = $state<number | null>(null);
 	$effect(() => { void message.selectedVariantId; viewerIndex = null; });

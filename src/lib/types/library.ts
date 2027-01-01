@@ -24,6 +24,13 @@ export interface PersonaPronouns {
 	possessivePronoun: string;
 }
 
+/** What the persona macros read besides the name: the pronoun forms and the surname. */
+export type PersonaForms = Partial<PersonaPronouns> & { surname?: string };
+
+export function personaForms(identity: Pick<LibraryEntryIdentity, 'pronouns' | 'surname'>): PersonaForms {
+	return { ...identity.pronouns, surname: identity.surname };
+}
+
 /** Identity fields used by character/persona library entries */
 export interface LibraryEntryIdentity {
 	name: string;
@@ -34,6 +41,8 @@ export interface LibraryEntryIdentity {
 	alias?: string;
 	/** Chungus-only persona pronouns. Absent personas read as the neutral defaults. */
 	pronouns?: Partial<PersonaPronouns>;
+	/** Persona family name, printed by `{{surname}}` only; `{{user}}` never carries it. */
+	surname?: string;
 	/** Path to image stored in app data folder */
 	imageUrl?: string;
 	/** User-defined tags for organization */

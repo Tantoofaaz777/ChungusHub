@@ -5,7 +5,7 @@
 import { db } from '#lib/services/database.ts';
 import { reloadSettings } from '#lib/services/syncedSetting.ts';
 import { characterLibraryStore } from './characterLibrary.svelte';
-import { storyRoleName, type LibraryEntry } from '#lib/types/library.ts';
+import { personaForms, storyRoleName, type LibraryEntry } from '#lib/types/library.ts';
 import type { PromptCharacter } from '#lib/macros.ts';
 
 const ACTIVE_PERSONA_KEY = 'activePersonaId';
@@ -58,7 +58,7 @@ class PersonaStore {
 		return {
 			name: storyRoleName(entry.identity),
 			traits: entry.data.traits,
-			pronouns: entry.identity.pronouns,
+			pronouns: personaForms(entry.identity),
 			storyNotes: ''
 		};
 	}

@@ -16,7 +16,7 @@
 import type { Chat } from '#lib/types/chat.ts';
 import { normalizeChatFeatureState } from '#lib/types/chat.ts';
 import type { PromptPreset } from '#lib/types/database.ts';
-import { storyRoleName, type CharacterVersion, type LibraryEntry, type LibraryEntryData } from '#lib/types/library.ts';
+import { personaForms, storyRoleName, type CharacterVersion, type LibraryEntry, type LibraryEntryData } from '#lib/types/library.ts';
 import type { CallTarget, PromptPostProcessingMode } from '#lib/types/llm.ts';
 import type { PromptCharacter } from '#lib/macros.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
@@ -199,7 +199,7 @@ export function toPromptCharacter(
 			greetings: [(data ?? entry.data).traits.firstMessage ?? '', ...((data ?? entry.data).alternateGreetings ?? [])],
 			userIconName: (data ?? entry.data).cardMetadata?.userIconName
 		} : {}),
-		pronouns: entry.type === 'persona' ? entry.identity.pronouns : undefined,
+		pronouns: entry.type === 'persona' ? personaForms(entry.identity) : undefined,
 		storyNotes: ''
 	};
 }

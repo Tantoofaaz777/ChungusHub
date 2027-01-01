@@ -9,7 +9,7 @@
 	import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 	import { openChatSetup } from '#lib/stores/openChatSetup.svelte.ts';
 	import { toastStore } from '#lib/stores/toast.svelte.ts';
-	import { storyRoleName } from '#lib/types/library.ts';
+	import { personaForms, storyRoleName } from '#lib/types/library.ts';
 	import type { Message } from '#lib/types/chat.ts';
 	import { displaySelfRefs } from '#lib/macros.ts';
 	import { applyIfBlocks } from '#lib/utils/if-blocks.ts';
@@ -36,7 +36,7 @@
 	}
 	function preview(message: Message): string {
 		const shown = applyIfBlocks(message.content, presetToggles(openChatSetup.preset, chatStore.activeChat));
-		const text = displaySelfRefs(shown.slice(0, 5000), charName, userName, openChatSetup.persona?.identity.pronouns);
+		const text = displaySelfRefs(shown.slice(0, 5000), charName, userName, openChatSetup.persona ? personaForms(openChatSetup.persona.identity) : undefined);
 		return stripMarkdown(text).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280)
 			|| (message.attachments?.length ? 'Image attachment' : 'Empty message');
 	}

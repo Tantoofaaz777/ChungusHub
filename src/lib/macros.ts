@@ -16,7 +16,7 @@
 import type {
 	CharacterTraits,
 	PermanentTraitDef,
-	PersonaPronouns,
+	PersonaForms,
 	TraitKey
 } from '#lib/types/library.ts';
 import { PERMANENT_TRAITS } from '#lib/types/library.ts';
@@ -95,6 +95,7 @@ export const MACROS: readonly MacroDef[] = [
 	{ name: 'model', description: 'The model this request is sent to, as its connection names it.', engine: true, group: 'names' },
 	{ name: 'user', description: 'Persona / protagonist name.', engine: true, group: 'names' },
 	{ name: 'userLower', description: 'Persona / protagonist name in lowercase.', engine: true, group: 'names' },
+	{ name: 'surname', description: 'Persona surname, as set in the persona editor.', engine: true, group: 'names' },
 	{ name: 'char', description: 'Character name (resolved per-character inside their own fields).', engine: true, group: 'names' },
 	{ name: 'charLower', description: 'Character name in lowercase (resolved per-character inside their own fields).', engine: true, group: 'names' },
 	{ name: 'sub', description: 'Persona subjective pronoun, such as she.', engine: true, group: 'persona-pronoun' },
@@ -239,7 +240,7 @@ function renderTranscript(
 	user: string,
 	char: string,
 	lastN?: number,
-	userPronouns?: Partial<PersonaPronouns>
+	userPronouns?: PersonaForms
 ): string {
 	const turns = messages.filter((m) => m.role === 'user' || m.role === 'assistant');
 	const kept = lastN === undefined ? turns : lastN > 0 ? turns.slice(-lastN) : [];
@@ -472,7 +473,7 @@ export interface PromptCharacter {
 	greetings?: string[];
 	userIconName?: string;
 	/** Present for personas; absent data resolves through the neutral pronoun defaults. */
-	pronouns?: Partial<PersonaPronouns>;
+	pronouns?: PersonaForms;
 	storyNotes?: string;
 }
 
@@ -650,6 +651,8 @@ function resolveMacro(name: string, context: MacroContext): string | undefined {
 			const userName = resolvedPersona?.name || context.fallbackNames?.user || '';
 			return name === 'userLower' ? userName.toLowerCase() : userName;
 		}
+		case 'surname':
+			return resolvedPersona?.pronouns?.surname?.trim() ?? '';
 		case 'char':
 		case 'charLower': {
 			const charName = resolvedCharacters?.[0]?.name || context.fallbackNames?.char || '';
@@ -827,7 +830,7 @@ export function expandSelfRefs(
 	text: string,
 	charName: string,
 	userName: string,
-	userPronouns?: Partial<PersonaPronouns>,
+	userPronouns?: PersonaForms,
 	mode: CardTextMode = 'prompt'
 ): string {
 	if (!text) return text;
@@ -844,6 +847,7 @@ export function expandSelfRefs(
 		values.poss = pronouns?.possessive.trim() ?? '';
 		values.ref = pronouns?.reflexive.trim() ?? '';
 		values.poss_p = pronouns?.possessivePronoun.trim() ?? '';
+		values.surname = userPronouns?.surname?.trim() ?? '';
 	}
 	const template = expandCardCbs(text, { mode, seed: text }).replace(LEGACY_CHARACTER_REF, '{{char}}');
 	return substitute(template, values, mode);
@@ -864,7 +868,7 @@ export function expandAuthorsNote(
 }
 
 /** Display keeps inline comments visible; prompts and lorebook matching use the core above. */
-export function displaySelfRefs(text: string, char: string, user: string, pronouns?: Partial<PersonaPronouns>): string {
+export function displaySelfRefs(text: string, char: string, user: string, pronouns?: PersonaForms): string {
 	return expandSelfRefs(text, char, user, pronouns, 'display');
 }
 
@@ -893,7 +897,7 @@ function formatExampleDialogue(
 		dropOldest?: number;
 		charName: string;
 		personaName: string;
-		personaPronouns?: Partial<PersonaPronouns>;
+		personaPronouns?: PersonaForms;
 	}
 ): string {
 	let blocks = splitExampleBlocks(raw);
@@ -920,7 +924,7 @@ function formatSingleCharacter(
 	charName: string,
 	userName: string,
 	exampleSeparator: string,
-	userPronouns?: Partial<PersonaPronouns>,
+	userPronouns?: PersonaForms,
 	storyNotes?: string
 ): string[] {
 	const lines: string[] = [`**Name:** ${name}`];
@@ -981,7 +985,7 @@ function formatCharacters(
 	characters: PromptCharacter[],
 	userName: string,
 	exampleSeparator: string,
-	userPronouns?: Partial<PersonaPronouns>
+	userPronouns?: PersonaForms
 ): string {
 	return characters
 		.filter((char) => char.name)

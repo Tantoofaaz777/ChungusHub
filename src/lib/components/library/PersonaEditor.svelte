@@ -71,6 +71,7 @@
 		entry
 			? {
 					name: entry.identity.name,
+					surname: entry.identity.surname,
 					alias: entry.identity.alias,
 					pronouns: entry.identity.pronouns,
 					imageUrl: versionPortrait?.imageUrl ?? entry.identity.imageUrl,
@@ -111,7 +112,7 @@
 	}
 
 	// Typing is debounced; the lorebook links are a discrete pick and write at once.
-	function handleIdentityChange(field: 'name' | 'alias', value: string) {
+	function handleIdentityChange(field: 'name' | 'alias' | 'surname', value: string) {
 		if (!entry) return;
 		characterLibraryStore.scheduleIdentityEdit(entry.id, { [field]: value });
 	}
@@ -461,6 +462,21 @@
 							<Icon name="user" class="w-3.5 h-3.5 text-accent" />
 							<span class="text-xs font-ui font-semibold uppercase tracking-wide text-accent">Persona</span>
 							<span class="flex-1 border-t border-border-subtle/70 ml-1"></span>
+						</div>
+
+						<div class="rounded-[var(--radius-lg)] border border-border-subtle bg-bg-secondary/40 p-3 space-y-3">
+							<div>
+								<label for="persona-surname-{entry.id}" class="block text-sm font-ui font-medium text-text-primary">Surname</label>
+								<div class="text-xs font-ui text-text-muted">Used by {'{{surname}}'}</div>
+							</div>
+							<input
+								id="persona-surname-{entry.id}"
+								type="text"
+								value={snapshot.surname ?? ''}
+								oninput={(e) => handleIdentityChange('surname', (e.target as HTMLInputElement).value)}
+								placeholder="Family name"
+								class="input-base w-full px-3 py-2 text-text-primary font-ui text-sm placeholder:text-text-muted"
+							/>
 						</div>
 
 						<div class="rounded-[var(--radius-lg)] border border-border-subtle bg-bg-secondary/40 p-3 space-y-3">

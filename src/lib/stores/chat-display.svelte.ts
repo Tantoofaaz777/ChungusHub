@@ -1,5 +1,5 @@
 import { displaySelfRefs } from '#lib/macros.ts';
-import { storyRoleName } from '#lib/types/library.ts';
+import { personaForms, storyRoleName } from '#lib/types/library.ts';
 import { characterLibraryStore } from '#lib/stores/characterLibrary.svelte.ts';
 import { chatStore } from '#lib/stores/chat.svelte.ts';
 import { openChatSetup } from '#lib/stores/openChatSetup.svelte.ts';
@@ -14,7 +14,7 @@ class ChatDisplay {
 		return entry ? storyRoleName(entry.identity) || 'Character' : 'Character';
 	});
 	private user = $derived(openChatSetup.persona ? storyRoleName(openChatSetup.persona.identity) || 'You' : 'You');
-	private pronouns = $derived(openChatSetup.persona ? openChatSetup.persona.identity.pronouns ?? {} : undefined);
+	private pronouns = $derived(openChatSetup.persona ? personaForms(openChatSetup.persona.identity) : undefined);
 
 	expand(content: string): string {
 		const shown = applyIfBlocks(content, presetToggles(openChatSetup.preset, chatStore.activeChat));

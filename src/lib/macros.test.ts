@@ -141,3 +141,8 @@ describe('preset controls inside card fields', () => {
 			.toBe('A B A {{pov}}');
 	});
 });
+
+test('surname comes from the persona and is never part of {{user}}', () => {
+	expect(expandSelfRefs('{{user}} / Mrs. {{ Surname }}', 'Narrator', 'Nina', { surname: ' Reyes ' })).toBe('Nina / Mrs. Reyes');
+	expect(expandSelfRefs('Mrs. {{surname}}.', 'Narrator', 'Nina', {})).toBe('Mrs. .');
+});
