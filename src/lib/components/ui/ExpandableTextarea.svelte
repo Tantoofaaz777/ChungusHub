@@ -438,7 +438,7 @@
 		min-width: 0;
 		/* Onest, bundled so every platform draws the same face, whatever --font-mono is. */
 		font-family: 'Onest', sans-serif !important;
-		font-size: 0.875rem;
+		font-size: 0.9375rem;
 		font-weight: 400;
 		font-style: normal;
 		font-kerning: none;
